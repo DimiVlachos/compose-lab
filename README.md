@@ -65,6 +65,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam) | `cloudsteam` | `cloudsteam.backup` | A photo library's cloud button where backing up is the water cycle: each photo steams up into the cloud in its own colours; restore and the cloud rains every photo back, drop by drop |
 | [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark) | `watermark` | `watermark.info` | A chat message's info as a bill held up to the window: hold your message and lift it, and the bubble turns to cotton paper with its delivery details showing through as a watermark |
 | [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop) | `marblecrop` | `marblecrop.crop` | A photo editor's Crop screen with the photo set in a block of marble: drive a steel chisel in and the edge breaks away in chips that carry the picture, and Undo flies them back |
+| [Amber pin message](#amber-pin-message-corepresentationcomponentsamberpin) | `amberpin` | `amberpin.pin` | Pin a chat message by holding it: golden resin flows down over the real bubble and sets into amber, which lifts into the pinned bar as a cabochon; hold the bar to warm it and the amber runs off |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -115,6 +116,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam)
 - [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark)
 - [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop)
+- [Amber pin message](#amber-pin-message-corepresentationcomponentsamberpin)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1292,6 +1294,27 @@ The demo, `marblecrop.crop`, is a photo of Cape Alder Light at dusk. Its script 
 ```kotlin
 val crop = remember { MarbleCropState() }
 MarbleChiselCrop(crop, sounds)
+```
+
+## Amber pin message (`core/presentation/components/amberpin/`)
+
+![](docs/media/amberpin.pin.gif)
+
+A family's group chat about a lake weekend, where Aunt Carol has sent the cabin's address and door code. Press and hold her message: the menu opens, and if you keep holding, a bead of golden resin wells up at the top of the bubble and flows down over it, a tongue down the middle first and the sides catching up in slow lobes. It darkens to honey as it sets, with the words caught inside, then the piece lifts off the chat and becomes a small amber cabochon in the pinned bar. The message stays in the chat, marked Pinned. Tap the bar and the chat scrolls to the message, which glows warm; hold the bar and the amber warms, comes back down to the message, softens and runs off in drips.
+
+- **The real bubble.** The message is recorded with `rememberGraphicsLayer()` as it draws, and the resin is poured over that recording, not a copy of it.
+- **The resin.** The prototype's own canvas drawing, on the shared `canvas2d` adapter on both platforms: the bubble seen through a low dome as 44 strips, each a little magnified, under a honey tint that goes from pale liquid to deep amber with `set`, light scattered inside, a bevelled edge, trapped bubbles and a fleck of bark.
+- **One state, keyed moves.** `AmberPinState` is the prototype's timeline as numbers, stepped every frame: the press, the pour, the set, the lift, the descent and the melt. A move on one value takes over from where the running one is, so a second press regrows a sinking bead, and warming and cooling blend.
+- **The flight.** The set piece is drawn once into a bitmap. It flies along a gentle arc into the bar while an oval cut, starting just round the whole slab, tightens to the bezel, and the domed cabochon fades in over the last stretch.
+- **Feel and sound.** A thick hush as it pours, a glassy ring as it sets, a breath as it lifts, a soft knock as it lands, a tick as the menu opens, and a plip for each drip.
+- **Screen readers.** Pin and Unpin are actions on the message and in its menu, so nobody has to hold. The bar says it goes to the message on a tap and unpins on a hold, and "Message pinned" and "Message unpinned" are announced politely.
+- **Reduced motion.** It pins and unpins at once, with no pour or melt.
+
+The demo, `amberpin.pin`, is the "Lake weekend" chat. Its script holds Carol's message until the resin pours, taps the pinned bar to go back to it, then holds the bar until the amber runs off, so it ends as it began. A touch while it plays stops it: a pour it started draws back into the bead, unless the touch holds the message, which carries the pour on.
+
+```kotlin
+val amber = remember { AmberPinState() }
+AmberPinChat(amber, layout, sounds)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
