@@ -90,6 +90,9 @@ import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.core.presentation.ui.ShipBottleColors
@@ -102,6 +105,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+
+internal val ShipBottleSounds =
+    setOf(Sound.ShipFold, Sound.ShipTink, Sound.ShipCreak, Sound.ShipCork, Sound.ShipPop)
 
 internal class ShipBottleText(
     val library: String,
@@ -161,8 +167,8 @@ internal fun ShipBottleReader(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
     places: ShipPlaces = remember { ShipPlaces() },
+    sounds: SoundPlayer = SilentSoundPlayer,
     onTouch: () -> Unit = {},
-    onEvent: (ShipEvent) -> Unit = {},
 ) {
     val density = LocalDensity.current
     val dark = LabTheme.isDark
@@ -176,8 +182,18 @@ internal fun ShipBottleReader(
         state.reducedMotion = reducedMotion
         state.readScroll = { scroll.value.toFloat() }
     }
-    LaunchedEffect(state, onEvent) {
-        val listener: (ShipEvent) -> Unit = { onEvent(it) }
+    LaunchedEffect(state, sounds) {
+        val listener: (ShipEvent) -> Unit = { event ->
+            sounds.play(
+                when (event) {
+                    ShipEvent.Fold -> Sound.ShipFold
+                    ShipEvent.Tink -> Sound.ShipTink
+                    ShipEvent.Creak -> Sound.ShipCreak
+                    ShipEvent.Cork -> Sound.ShipCork
+                    ShipEvent.Pop -> Sound.ShipPop
+                },
+            )
+        }
         state.onEvent = listener
         try {
             awaitCancellation()
