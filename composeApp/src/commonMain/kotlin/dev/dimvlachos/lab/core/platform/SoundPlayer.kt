@@ -161,7 +161,15 @@ internal enum class Sound(val file: String) {
     UnderDrawingNib("underdrawing_nib"),
     UnderDrawingWash("underdrawing_wash"),
     UnderDrawingErase("underdrawing_erase"),
-    UnderDrawingTick("underdrawing_tick");
+    UnderDrawingTick("underdrawing_tick"),
+
+    // Cloud steam backup.
+    CloudHiss("cloud_hiss"),
+    CloudSafe("cloud_safe"),
+    CloudDone("cloud_done"),
+    CloudStart("cloud_start"),
+    CloudRain("cloud_rain"),
+    CloudDrip("cloud_drip");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

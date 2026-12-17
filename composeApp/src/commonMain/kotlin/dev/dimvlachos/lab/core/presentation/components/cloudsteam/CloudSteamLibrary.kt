@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -89,13 +90,25 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.presentation.ui.CloudSteamScreenColors
 import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
-internal class CloudSteamScreenText(
+internal val CloudSteamSounds =
+    setOf(
+        Sound.CloudHiss,
+        Sound.CloudSafe,
+        Sound.CloudDone,
+        Sound.CloudStart,
+        Sound.CloudRain,
+        Sound.CloudDrip,
+    )
+
+internal data class CloudSteamScreenText(
     val strip: CloudSteamText,
     val time: String,
     val title: String,
@@ -146,6 +159,7 @@ internal fun CloudSteamLibrary(
     state: CloudSteamState,
     text: CloudSteamScreenText,
     colors: CloudSteamScreenColors,
+    sounds: SoundPlayer,
     modifier: Modifier = Modifier,
     artwork: CloudSteamArtwork = remember { CloudSteamArtwork() },
     places: CloudSteamPlaces = remember { CloudSteamPlaces() },
@@ -167,11 +181,19 @@ internal fun CloudSteamLibrary(
         delay(30)
         said = pending
     }
-    LaunchedEffect(state, text) {
+    LaunchedEffect(state, sounds, text) {
         val listener: (CloudSteamEvent) -> Unit = { event ->
-            if (event is CloudSteamEvent.Say) {
-                pending = text.say(event.what)
-                sayings++
+            when (event) {
+                is CloudSteamEvent.Say -> {
+                    pending = text.say(event.what)
+                    sayings++
+                }
+                CloudSteamEvent.Start -> sounds.play(Sound.CloudStart)
+                is CloudSteamEvent.Safe -> sounds.play(Sound.CloudSafe, rate = event.rate)
+                CloudSteamEvent.Done -> sounds.play(Sound.CloudDone)
+                CloudSteamEvent.Rain -> sounds.play(Sound.CloudRain)
+                is CloudSteamEvent.Drip ->
+                    sounds.play(Sound.CloudDrip, volume = event.volume, rate = event.rate)
             }
         }
         state.onEvent = listener
@@ -181,26 +203,34 @@ internal fun CloudSteamLibrary(
             if (state.onEvent === listener) state.onEvent = null
         }
     }
+    val hiss = remember(sounds) { sounds.loop(Sound.CloudHiss, 0f) }
+    DisposableEffect(hiss) { onDispose { hiss.stop() } }
     LaunchedEffect(state, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var last = 0L
-            while (true) {
-                if (state.settled) {
-                    val seen = state.version
-                    snapshotFlow { state.version }.first { it != seen }
-                    last = 0L
-                }
-                withFrameNanos { now ->
-                    // The first frame moves nothing, so a stall can't jump the steam.
-                    var left = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
-                    last = now
-                    if (left <= 0f) state.step(0f)
-                    while (left > 1e-6f) {
-                        val h = minOf(left, 1f / 60f)
-                        state.step(h)
-                        left -= h
+            try {
+                while (true) {
+                    if (state.settled) {
+                        hiss.setVolume(0f)
+                        val seen = state.version
+                        snapshotFlow { state.version }.first { it != seen }
+                        last = 0L
                     }
+                    withFrameNanos { now ->
+                        // The first frame moves nothing, so a stall can't jump the steam.
+                        var left = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
+                        last = now
+                        if (left <= 0f) state.step(0f)
+                        while (left > 1e-6f) {
+                            val h = minOf(left, 1f / 60f)
+                            state.step(h)
+                            left -= h
+                        }
+                    }
+                    hiss.setVolume(state.hiss)
                 }
+            } finally {
+                hiss.setVolume(0f)
             }
         }
     }
