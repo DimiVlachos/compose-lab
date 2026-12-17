@@ -164,15 +164,12 @@ internal sealed interface MarbleEvent {
     data class Saved(val crop: CropRect) : MarbleEvent
 }
 
-/**
- * The marble crop: the crop asked for ([crop]), the edge seen chasing it ([visible]), the history,
- * the chips and dust, the chisels' lift and Done's sheen, stepped by [step]. Positions are in dp on
- * the screen, laid out by [layout] as the prototype lays out its block. [onEvent] hears what is
- * heard and said.
- */
-internal class MarbleCropState(private val random: Random = Random(11)) {
+internal class MarbleCropState(private val random: Random = Random.Default) {
     var reducedMotion = false
     var onEvent: ((MarbleEvent) -> Unit)? = null
+
+    // Lets a frame loop that sleeps at rest wake for a touch, a button or a new layout.
+    var onWake: (() -> Unit)? = null
 
     var width = 0f
         private set
@@ -180,7 +177,9 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
     var height = 0f
         private set
 
-    /** The photo's box, and the marble slab round it. */
+    var stage = DpBox(0f, 0f, 0f, 0f)
+        private set
+
     var photo = DpBox(0f, 0f, 0f, 0f)
         private set
 
@@ -217,7 +216,6 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
         val y0: Float,
         val start: CropRect,
         val scripted: Boolean,
-        val pointer: Long,
     )
 
     private var press: Press? = null
@@ -273,17 +271,13 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
                 (0..3).any { jag[it] > 0f || v[it] != c[it] } ||
                 lifts.any { it > 0f && it < 1f }
 
-    /**
-     * Lays the block out on a [width] by [height] dp screen whose stage starts [stageTop] down and
-     * is [stageHeight] tall: the photo is 4:5, 46 dp in from the sides, inside a 16 dp rim. A new
-     * size clears the chips, which carry the old one's places.
-     */
-    fun layout(width: Float, height: Float, stageTop: Float, stageHeight: Float) {
+    fun layout(width: Float, height: Float, stage: DpBox) {
         this.width = width
         this.height = height
-        var pw = width - 2 * Margin
+        this.stage = stage
+        var pw = max(0f, stage.w - 2 * Margin)
         var ph = pw * 1.25f
-        val maxH = stageHeight - 2 * (Rim + 12f)
+        val maxH = max(0f, stage.h - 2 * (Rim + 12f))
         if (ph > maxH) {
             ph = maxH
             pw = ph / 1.25f
@@ -292,18 +286,20 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
         val h = ph.roundToInt().toFloat()
         val p =
             DpBox(
-                ((width - w) / 2).roundToInt().toFloat(),
-                (stageTop + (stageHeight - h) / 2).roundToInt().toFloat(),
+                (stage.x + (stage.w - w) / 2).roundToInt().toFloat(),
+                (stage.y + (stage.h - h) / 2).roundToInt().toFloat(),
                 w,
                 h,
             )
         if (p != photo) {
+            // The chips carry the old size's places.
             if (p.w != photo.w || p.h != photo.h) {
                 chips.clear()
                 dust.clear()
             }
             photo = p
             slab = DpBox(p.x - Rim, p.y - Rim, p.w + 2 * Rim, p.h + 2 * Rim)
+            onWake?.invoke()
         }
     }
 
@@ -358,13 +354,9 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
         return CropRect(l, 0f, l + wn, 1f)
     }
 
-    /**
-     * A finger (or the script's, [scripted]) comes down at ([px], [py]). It takes the chisel under
-     * it, unless a real finger already holds one; a real finger takes over from the script.
-     * Grabbing a chisel mid-motion stops the stone where it is.
-     */
-    fun pressStart(px: Float, py: Float, pointer: Long = 0L, scripted: Boolean = false): Boolean {
+    fun pressStart(px: Float, py: Float, scripted: Boolean = false): Boolean {
         press?.let { if (!it.scripted) return false else pressEnd() }
+        if (photo.w <= 0f || photo.h <= 0f) return false
         val id = hit(px, py) ?: return false
         if (anim != null) {
             v.copyInto(c)
@@ -372,11 +364,12 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
             retireBack()
         }
         vel.fill(0f)
-        press = Press(id, px, py, crop, scripted, pointer)
+        press = Press(id, px, py, crop, scripted)
+        onWake?.invoke()
         return true
     }
 
-    /** Stone only comes away: each edge the chisel carves moves inward, never back out. */
+    // Stone only comes away: an edge moves inward, never back out.
     fun pressMove(px: Float, py: Float) {
         val p = press ?: return
         val dx = (px - p.x0) / photo.w
@@ -390,6 +383,7 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
                 MarbleSide.B -> c[B] = min(c[B], max(s0.b + dy, c[T] + Min))
             }
         }
+        onWake?.invoke()
     }
 
     fun pressEnd() {
@@ -399,6 +393,7 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
             hist.add(p.start)
             onEvent?.invoke(MarbleEvent.Cropped(crop))
         }
+        onWake?.invoke()
     }
 
     fun undo() {
@@ -436,9 +431,9 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
             onEvent?.invoke(MarbleEvent.Polish)
         }
         onEvent?.invoke(MarbleEvent.Saved(crop))
+        onWake?.invoke()
     }
 
-    /** Back to the whole photo at once, with nothing to undo, as a fresh run starts. */
     fun clear() {
         press = null
         chips.clear()
@@ -456,6 +451,7 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
         sheen = -1f
         grid = 0f
         carveAcc = 0f
+        onWake?.invoke()
     }
 
     private fun startAnim(to: CropRect, seconds: Float) {
@@ -466,6 +462,7 @@ internal class MarbleCropState(private val random: Random = Random(11)) {
         anim = CropAnim(from, to, max(.001f, d), v0)
         retireBack()
         scheduleBack(from, to, d)
+        onWake?.invoke()
     }
 
     // Chips still flying home when the motion changes don't vanish: those in the air or landed

@@ -1107,4 +1107,22 @@
     <string name="underdrawing_post_5_place">Mars Hill</string>
     <string name="underdrawing_post_5_title">Creekside cabin at Laurel Fork Hollow</string>
     <string name="underdrawing_post_5_meta">♡ 132 · From $95 a night</string>
+    <string name="marblecrop_cancel">Cancel</string>
+    <string name="marblecrop_title">Crop</string>
+    <string name="marblecrop_done">Done</string>
+    <string name="marblecrop_saved">Saved</string>
+    <string name="marblecrop_photo">Photo of Cape Alder Light at dusk, in a block of marble. Drag a chisel inward from any edge or corner to crop.</string>
+    <string name="marblecrop_caption">Cape Alder Light · Oct 14</string>
+    <string name="marblecrop_dims">%1$s × %2$s</string>
+    <string name="marblecrop_original">Original</string>
+    <string name="marblecrop_square">Square</string>
+    <string name="marblecrop_three_two">3:2</string>
+    <string name="marblecrop_sixteen_nine">16:9</string>
+    <string name="marblecrop_undo">Undo</string>
+    <string name="marblecrop_reset">Reset</string>
+    <string name="marblecrop_cropped_said">Cropped to %1$s</string>
+    <string name="marblecrop_undone_said">Undone · %1$s</string>
+    <string name="marblecrop_reset_said">Reset · %1$s</string>
+    <string name="marblecrop_photo_saved_said">Photo saved</string>
+    <string name="marblecrop_crop_saved_said">Crop saved · %1$s</string>
 </resources>

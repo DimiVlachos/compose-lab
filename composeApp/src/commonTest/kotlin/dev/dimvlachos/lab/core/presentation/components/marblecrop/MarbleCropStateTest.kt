@@ -5,6 +5,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -13,7 +14,7 @@ class MarbleCropStateTest {
     private fun crop(reduced: Boolean = false) =
         MarbleCropState(Random(3)).apply {
             reducedMotion = reduced
-            layout(360f, 760f, 76f, 460f)
+            layout(360f, 760f, DpBox(0f, 76f, 360f, 460f))
         }
 
     private fun MarbleCropState.run(seconds: Float) {
@@ -32,9 +33,9 @@ class MarbleCropStateTest {
         }
     }
 
-    private fun MarbleCropState.drag(chisel: Chisel, dx: Float, dy: Float, pointer: Long = 1L) {
+    private fun MarbleCropState.drag(chisel: Chisel, dx: Float, dy: Float) {
         val h = handle(chisel)
-        assertTrue(pressStart(h.x, h.y, pointer))
+        assertTrue(pressStart(h.x, h.y))
         for (i in 1..5) {
             run(.06f)
             pressMove(h.x + dx * i / 5, h.y + dy * i / 5)
@@ -59,7 +60,7 @@ class MarbleCropStateTest {
     fun theSpringChaseNeverPassesTheTargetAndOnlyMovesInward() {
         val s = crop()
         val h = s.handle(Chisel.B)
-        s.pressStart(h.x, h.y, 1L)
+        s.pressStart(h.x, h.y)
         s.run(.04f)
         s.pressMove(h.x, h.y - s.photo.h * .1f)
         val speeds = mutableListOf<Float>()
@@ -75,7 +76,10 @@ class MarbleCropStateTest {
         val first = speeds.first { it > .5f }
         val peak = speeds.max()
         assertTrue(first < peak * .4f, "the edge leapt off at $first of $peak px/s")
-        assertTrue(peak <= 760f + 1f, "faster than the stone's top speed: $peak")
+        assertTrue(
+            peak <= MarbleCropState.TopSpeed + 1f,
+            "faster than the stone's top speed: $peak",
+        )
         s.pressEnd()
     }
 
@@ -233,8 +237,8 @@ class MarbleCropStateTest {
         val s = crop()
         val b = s.handle(Chisel.B)
         val r = s.handle(Chisel.R)
-        assertTrue(s.pressStart(b.x, b.y, 7L))
-        assertFalse(s.pressStart(r.x, r.y, 8L))
+        assertTrue(s.pressStart(b.x, b.y))
+        assertFalse(s.pressStart(r.x, r.y))
         assertEquals(Chisel.B, s.held)
         s.pressMove(b.x, b.y - 20f)
         s.pressEnd()
@@ -250,7 +254,7 @@ class MarbleCropStateTest {
         val r = s.handle(Chisel.R)
         assertTrue(s.pressStart(b.x, b.y, scripted = true))
         s.pressMove(b.x, b.y - 30f)
-        assertTrue(s.pressStart(r.x, r.y, 4L))
+        assertTrue(s.pressStart(r.x, r.y))
         assertEquals(Chisel.R, s.held)
         assertEquals(1, s.history.size)
         s.pressEnd()
@@ -263,7 +267,7 @@ class MarbleCropStateTest {
         s.reset()
         while (s.anim!!.t < s.anim!!.duration * .4f) s.step(H)
         val h = s.handle(Chisel.B)
-        assertTrue(s.pressStart(h.x, h.y, 2L))
+        assertTrue(s.pressStart(h.x, h.y))
         assertNull(s.anim)
         assertTrue(s.crop.same(s.visible))
         assertTrue(s.chips.none { it.phase == ChipPhase.Back })
@@ -277,7 +281,7 @@ class MarbleCropStateTest {
     fun theHeldChiselLiftsSoftly() {
         val s = crop()
         val h = s.handle(Chisel.B)
-        s.pressStart(h.x, h.y, 1L)
+        s.pressStart(h.x, h.y)
         s.step(H)
         val first = s.lift(Chisel.B)
         assertTrue(first > 0f && first < .6f, "$first")
@@ -308,11 +312,11 @@ class MarbleCropStateTest {
     fun aNewLayoutClearsTheChips() {
         val s = crop()
         val h = s.handle(Chisel.B)
-        s.pressStart(h.x, h.y, 1L)
+        s.pressStart(h.x, h.y)
         s.pressMove(h.x, h.y - 60f)
         s.run(.3f)
         assertTrue(s.chips.isNotEmpty())
-        s.layout(412f, 900f, 76f, 560f)
+        s.layout(412f, 900f, DpBox(0f, 76f, 412f, 560f))
         assertTrue(s.chips.isEmpty() && s.dust.isEmpty())
         s.pressEnd()
     }
@@ -346,6 +350,67 @@ class MarbleCropStateTest {
         s.reset()
         assertEquals(MarbleEvent.Reset, events.last())
         assertTrue(events.any { it is MarbleEvent.Strike })
+    }
+
+    @Test
+    fun theStoneMovesAtThePrototypesPaceSoftened() {
+        assertEquals(1.05f * 1.3f, MarbleCropState.UndoSeconds, 1e-4f)
+        assertEquals(1.25f * 1.3f, MarbleCropState.ResetSeconds, 1e-4f)
+        assertEquals(1.4f * 1.3f, MarbleCropState.AspectSeconds, 1e-4f)
+        assertEquals(1.9f * 1.3f, MarbleCropState.SheenSeconds, 1e-4f)
+        assertEquals(17f / 1.3f, MarbleCropState.W0, 1e-4f)
+        assertEquals(760f / 1.3f, MarbleCropState.TopSpeed, 1e-2f)
+    }
+
+    @Test
+    fun eachRunBreaksItsOwnChips() {
+        val runs =
+            List(2) {
+                MarbleCropState().let { s ->
+                    s.layout(360f, 760f, DpBox(0f, 76f, 360f, 460f))
+                    val h = s.handle(Chisel.B)
+                    s.pressStart(h.x, h.y)
+                    s.pressMove(h.x, h.y - 60f)
+                    s.run(.3f)
+                    s.chips.map { it.points.toList() }
+                }
+            }
+        assertTrue(runs[0].isNotEmpty())
+        assertNotEquals(runs[0], runs[1])
+    }
+
+    @Test
+    fun aTinyStageNeverMakesANegativeBlock() {
+        val s = MarbleCropState(Random(3))
+        s.layout(56f, 56f, DpBox(0f, 46f, 56f, 0f))
+        for (box in listOf(s.photo, s.slab)) assertTrue(box.w >= 0f && box.h >= 0f, "$box")
+        s.aspect(Aspect.Square)
+        s.run(3f)
+        for (side in MarbleSide.entries) assertFalse(s.visible(side).isNaN(), "${s.visible}")
+    }
+
+    @Test
+    fun aWideStageCentresTheBlockInItsOwnArea() {
+        val s = MarbleCropState(Random(3))
+        s.layout(800f, 360f, DpBox(0f, 46f, 480f, 314f))
+        assertEquals(240f, s.photo.x + s.photo.w / 2, 1f)
+        assertEquals(203f, s.photo.y + s.photo.h / 2, 1f)
+        assertTrue(s.slab.x >= 0f && s.slab.x + s.slab.w <= 480f, "${s.slab}")
+        assertTrue(s.slab.y >= 46f && s.slab.y + s.slab.h <= 360f, "${s.slab}")
+    }
+
+    @Test
+    fun aResetAfterADeepCarveKeepsTheChipsWithinTheirCap() {
+        val s = crop()
+        s.drag(Chisel.TL, s.photo.w * .3f, s.photo.h * .3f)
+        s.drag(Chisel.BR, -s.photo.w * .3f, -s.photo.h * .3f)
+        s.reset()
+        var most = s.chips.size
+        while (s.anim != null) {
+            s.step(H)
+            most = maxOf(most, s.chips.size)
+        }
+        assertTrue(most <= MarbleCropState.MaxChips, "$most chips")
     }
 
     private companion object {
