@@ -205,6 +205,7 @@ internal class AmberPinState {
         startStage(Stage.PinScroll)
         ensureVisible()
         sequence()
+        frame++
     }
 
     fun unpin() {
@@ -229,6 +230,7 @@ internal class AmberPinState {
         startStage(Stage.DescScroll)
         ensureVisible()
         sequence()
+        frame++
     }
 
     private fun startStage(s: Stage) {
@@ -295,6 +297,7 @@ internal class AmberPinState {
         val to = (scroll + (ty + msgH / 2) - (BarH + (viewH - BarH) * .45f)).coerceIn(0f, maxScroll)
         scrollTo(to)
         jumping = true
+        frame++
     }
 
     fun pressDown(x: Float, y: Float, scripted: Boolean = false): Boolean {
@@ -307,6 +310,7 @@ internal class AmberPinState {
             p.c0 = cover
         }
         press = p
+        frame++
         return true
     }
 
@@ -373,6 +377,7 @@ internal class AmberPinState {
         hold = h
         warmX = x
         warmY = y
+        frame++
         return true
     }
 
@@ -387,6 +392,7 @@ internal class AmberPinState {
         val t = now - h.t0
         warmTween = Tween(warm, 0f, CoolMs, now)
         if (!cancel && t < TapMs) jump()
+        frame++
     }
 
     private fun holdTick() {
@@ -408,6 +414,7 @@ internal class AmberPinState {
         if (stage == Stage.PinScroll) {
             stage = Stage.None
             if (phase == AmberPhase.Pressing) coverTween = Tween(cover, 0f, SinkMs, now)
+            frame++
             return
         }
         if (phase != AmberPhase.Flow) return
