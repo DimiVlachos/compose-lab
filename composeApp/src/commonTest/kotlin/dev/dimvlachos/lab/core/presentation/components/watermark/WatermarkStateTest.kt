@@ -83,11 +83,27 @@ class WatermarkStateTest {
         assertEquals(0f, s.target)
     }
 
+    // Lifting is by holding only: an upward flick is the chat's scroll, and lifts nothing.
     @Test
-    fun anUpwardFlickLiftsItAtOnceAndAShortLiftSettlesBack() {
-        val (s, _) = message()
+    fun anUpwardFlickLiftsNothing() {
+        val (s, heard) = message()
         s.pressStart(bx, by)
         s.pressMove(bx, by - 16f)
+        assertFalse(s.lifted)
+        s.pressMove(bx, by - 34f)
+        s.run(.65f)
+        s.pressEnd()
+        assertEquals(0f, s.t)
+        assertEquals(0f, s.target)
+        assertTrue(heard.isEmpty())
+        assertFalse(s.hint)
+    }
+
+    @Test
+    fun aShortLiftAfterTheHoldSettlesBack() {
+        val (s, _) = message()
+        s.pressStart(bx, by)
+        s.run(.4f)
         assertTrue(s.lifted)
         s.pressMove(bx, by - 34f)
         s.run(.05f)

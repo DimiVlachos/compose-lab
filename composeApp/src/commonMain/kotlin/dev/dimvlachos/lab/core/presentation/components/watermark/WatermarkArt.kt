@@ -3,6 +3,7 @@ package dev.dimvlachos.lab.core.presentation.components.watermark
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -25,6 +26,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal const val WatermarkSerif = "serif"
 
@@ -88,19 +91,41 @@ private const val ProtoWindowScale = 1.5f
 private const val WindowScale = 1.5f
 private const val ShadowPad = 30f
 
-internal fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): WatermarkArt {
+internal fun watermarkInk(
+    measurer: TextMeasurer,
+    message: String,
+    style: TextStyle,
+    bubbleW: Float,
+    padX: Float,
+    density: Float,
+    fontScale: Float,
+): TextLayoutResult {
+    val inside = (bubbleW * density).roundToInt() - 2 * (padX * density).roundToInt()
+    return measurer.measure(
+        AnnotatedString(message),
+        style,
+        constraints = Constraints(maxWidth = inside.coerceAtLeast(0)),
+        density = Density(density, fontScale),
+    )
+}
+
+// Text is laid out and painted on the caller's (main) thread, as off-main text layout isn't known
+// to be safe on skiko; only the blurs and the pixel reads go to the background.
+internal suspend fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): WatermarkArt {
     val w = spec.bubbleW
     val h = spec.sheetH
     val bh = spec.bubbleH
     val sr = spec.sr
     val blurK = sr / protoSheetScale(spec.lift)
     val ink =
-        measurer.measure(
-            AnnotatedString(spec.message),
+        watermarkInk(
+            measurer,
+            spec.message,
             spec.messageStyle,
-            softWrap = false,
-            constraints = Constraints(),
-            density = Density(spec.density, spec.fontScale),
+            spec.bubbleW,
+            spec.padX,
+            spec.density,
+            spec.fontScale,
         )
     fun inkText(c: Canvas2D, color: Color) {
         c.drawUnder { canvas ->
@@ -129,17 +154,28 @@ internal fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): W
             inkText(this, spec.outInk)
             bitmap
         }
-    val shadow =
-        sheet(w + ShadowPad * 2, bh + ShadowPad * 2).run {
-            filter = "blur(${9f * blurK}px)"
-            fillStyle = "rgba(0,0,0,.9)"
-            beginPath()
-            roundRect(ShadowPad, ShadowPad, w, bh, 16f)
-            fill()
-            filter = "none"
-            bitmap
-        }
     val mask = watermarkMask(spec, sheet(w, h))
+    val blurred =
+        withContext(Dispatchers.Default) {
+            val blur = MaskBlur(mask)
+            Blurred(
+                dark = blur.blurred(1f * blurK, 0x5a3a12),
+                glow3 = blur.blurred(3f * blurK, 0xffffff),
+                glow07 = blur.blurred(.7f * blurK, 0xffffff),
+                glow035 = blur.blurred(.35f * blurK, 0xffffff),
+                shadow =
+                    sheet(w + ShadowPad * 2, bh + ShadowPad * 2).run {
+                        filter = "blur(${9f * blurK}px)"
+                        fillStyle = "rgba(0,0,0,.9)"
+                        beginPath()
+                        roundRect(ShadowPad, ShadowPad, w, bh, 16f)
+                        fill()
+                        filter = "none"
+                        bitmap
+                    },
+                window = windowArt(spec),
+            )
+        }
     val front =
         sheet(w, h).run {
             sheetPath(this, w, h, 12f)
@@ -163,11 +199,6 @@ internal fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): W
             inkText(this, cssColor("#2a2621"))
             bitmap
         }
-    val blur = MaskBlur(mask)
-    val dark = blur.blurred(1f * blurK, 0x5a3a12)
-    val glow3 = blur.blurred(3f * blurK, 0xffffff)
-    val glow07 = blur.blurred(.7f * blurK, 0xffffff)
-    val glow035 = blur.blurred(.35f * blurK, 0xffffff)
     val back =
         sheet(w, h).run {
             sheetPath(this, w, h, 12f)
@@ -225,14 +256,14 @@ internal fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): W
             }
             restore()
             globalAlpha = .5f
-            drawImage(dark, .8f, 1f, w, h)
+            drawImage(blurred.dark, .8f, 1f, w, h)
             globalCompositeOperation = "lighter"
             globalAlpha = .35f
-            drawImage(glow3, 0f, 0f, w, h)
+            drawImage(blurred.glow3, 0f, 0f, w, h)
             globalAlpha = .9f
-            drawImage(glow07, -.3f, -.3f, w, h)
+            drawImage(blurred.glow07, -.3f, -.3f, w, h)
             globalAlpha = .45f
-            drawImage(glow035, -.3f, -.3f, w, h)
+            drawImage(blurred.glow035, -.3f, -.3f, w, h)
             globalCompositeOperation = "source-over"
             globalAlpha = 1f
             restore()
@@ -255,7 +286,6 @@ internal fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): W
             fillRect(0f, 0f, glowR * 2, glowR * 2)
             bitmap
         }
-    val window = windowArt(spec)
     val mote =
         Canvas2D.create(16, 16).run {
             val g = createRadialGradient(8f, 8f, 0f, 8f, 8f, 8f)
@@ -265,9 +295,20 @@ internal fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): W
             fillRect(0f, 0f, 16f, 16f)
             bitmap
         }
+    val shadow = blurred.shadow
+    val window = blurred.window
     for (b in listOf(bubble, shadow, front, back, glow, window, mote)) b.freeze()
     return WatermarkArt(spec, bubble, shadow, front, back, glow, glowR, window, mote)
 }
+
+private class Blurred(
+    val dark: ImageBitmap,
+    val glow3: ImageBitmap,
+    val glow07: ImageBitmap,
+    val glow035: ImageBitmap,
+    val shadow: ImageBitmap,
+    val window: ImageBitmap,
+)
 
 private fun windowArt(spec: WatermarkArtSpec): ImageBitmap {
     val ww0 = spec.width

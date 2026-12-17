@@ -334,13 +334,8 @@ internal class WatermarkState(private val random: Random = Random(9)) {
         val dx = x - pressX
         val dy = y - pressY
         if (!pressLifted) {
-            if (!pressMoved && dy < -FlickDp && abs(dy) > abs(dx) * .8f) {
-                liftStart()
-                pressLy = pressY
-            } else if (hypot(dx, dy) > SlopDp) {
-                pressMoved = true
-            }
-            if (!pressLifted) return
+            if (hypot(dx, dy) > SlopDp) pressMoved = true
+            return
         }
         val up = pressLy - y
         if (abs(up) > 6f) pressDragged = true
@@ -433,7 +428,6 @@ internal class WatermarkState(private val random: Random = Random(9)) {
         const val DownMs = 1235.0
         const val PickMs = 280.0
         const val PickT = .14f
-        const val FlickDp = 12f
         const val SlopDp = 14f
         const val Spring = 24f
         const val CatchSpeed = 2.9f
