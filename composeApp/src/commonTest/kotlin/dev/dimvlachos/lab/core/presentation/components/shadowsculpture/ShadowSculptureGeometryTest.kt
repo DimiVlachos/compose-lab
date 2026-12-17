@@ -83,6 +83,21 @@ class ShadowSculptureGeometryTest {
     }
 
     @Test
+    fun theCompactLayoutFitsDownToItsMeasuredEdge() {
+        val edge = (500..800).first { ShadowSculptureScene.fitsCompact(360f, it.toFloat(), 24f) }
+        val s = ShadowSculptureScene(360f, edge.toFloat())
+        assertTrue(s.compact)
+        val tabTop = s.piece(PieceKind.TabBar).slot.top
+        for (p in s.pieces.filter { it.kind != PieceKind.TabBar && it.kind != PieceKind.Fab }) {
+            assertTrue(p.slot.bottom <= tabTop - 8f, "${p.id} at 360×$edge: ${p.slot}")
+        }
+        val over = ShadowSculptureScene(360f, edge - 1f)
+        assertTrue(
+            over.piece(PieceKind.Photo).slot.bottom > over.piece(PieceKind.TabBar).slot.top - 8f,
+        )
+    }
+
+    @Test
     fun theHomeBarAndItsBandRiseAboveA48DpNavInset() {
         val s = ShadowSculptureScene(360f, 744f, nav = 48f)
         val labels = 744f - 48f - ShadowSculptureScene.TabH + 44f

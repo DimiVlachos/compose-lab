@@ -21,6 +21,7 @@ import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowScu
 import dev.dimvlachos.lab.shadowsculpturedemo.ShadowSculptureDemos
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -104,6 +105,25 @@ class ShadowSculptureDemoUiTest {
             left -= 500
         }
         mainClock.advanceTimeByFrame()
+    }
+
+    @Test
+    fun onALandscapeStageTheLogoLocksInAPhoneSizedSceneScaledToFit() = runComposeUiTest {
+        val launch = ShadowSculptureState()
+        setContent {
+            Box(Modifier.size(844.dp, 390.dp)) { ShadowSculptureDemo(DemoState(), launch) }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        onNodeWithTag("openPorchlight").performClickAction()
+        advance(4_500L)
+        assertEquals(LaunchPhase.LogoLocked, launch.phase)
+        val scene = assertNotNull(launch.scene)
+        assertEquals(360f, scene.width)
+        assertEquals(744f, scene.height)
+        for (p in scene.pieces) assertTrue(p.slot.left >= -.5f && p.slot.right <= 360.5f, p.id)
+        val bar = onNodeWithTag("goHome").fetchSemanticsNode().size.width
+        assertEquals(180f * 390f / 744f * density.density, bar.toFloat(), 1f)
     }
 
     @Composable

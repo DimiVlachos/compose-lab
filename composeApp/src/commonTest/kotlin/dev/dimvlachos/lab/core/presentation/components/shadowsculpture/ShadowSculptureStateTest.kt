@@ -279,6 +279,53 @@ class ShadowSculptureStateTest {
     }
 
     @Test
+    fun aShortPortraitStageScalesThePhoneSceneAndTheLogoLocks() {
+        val fit = stageFit(360f, 540f, 24f)
+        assertEquals(360f, fit.width)
+        assertEquals(744f, fit.height)
+        assertEquals(540f / 744f, fit.scale)
+        val s = ShadowSculptureState()
+        s.scene = ShadowSculptureScene(fit.width, fit.height, 24f / fit.scale, fit.scale)
+        s.onEvent = { e -> events += e }
+        val icon = assertNotNull(s.scene).icon.center
+        s.tap(icon.x, icon.y)
+        s.runUntil { ShadowEvent.Lock in events }
+        s.runUntil { s.phase == LaunchPhase.LogoLocked }
+        val lamp = ShadowSculptureScene.LampHome
+        for (p in assertNotNull(s.scene).pieces) {
+            val wall = ShadowSculptureScene.shadowOf(p, lamp)
+            val logo = ShadowSculptureScene.logoToWall(p.part.x, p.part.y)
+            assertEquals(logo.x, wall.x, 1e-4f, p.id)
+            assertEquals(logo.y, wall.y, 1e-4f, p.id)
+        }
+    }
+
+    @Test
+    fun aNineBySixteenPhoneAndTheNineBySixteenRecordFramesKeepTheirOwnSize() {
+        for ((w, h) in listOf(412f to 915f, 360f to 640f, 412f to 732f)) {
+            val fit = stageFit(w, h, 24f)
+            assertEquals(1f, fit.scale, "$w×$h")
+            assertEquals(w, fit.width, "$w×$h")
+            assertEquals(h, fit.height, "$w×$h")
+        }
+        assertTrue(ShadowSculptureScene(360f, 640f).compact)
+    }
+
+    @Test
+    fun onlyAWideStageOrOneTooShortForTheCompactLayoutIsScaled() {
+        val landscape = stageFit(640f, 270f, 24f)
+        assertEquals(270f / 744f, landscape.scale)
+        assertEquals(360f, landscape.width)
+        val edge = (500..800).first { ShadowSculptureScene.fitsCompact(360f, it.toFloat(), 24f) }
+        assertEquals(1f, stageFit(360f, edge.toFloat(), 24f).scale)
+        val short = stageFit(360f, edge - 1f, 24f)
+        assertEquals((edge - 1f) / 744f, short.scale)
+        assertEquals(744f, short.height)
+        val raised = stageFit(360f, edge.toFloat(), 48f)
+        assertTrue(raised.scale < 1f, "a taller nav inset leaves no room for the compact layout")
+    }
+
+    @Test
     fun aTapOnATabLabelKeepsTheAppOpen() {
         val s = state()
         s.landed()

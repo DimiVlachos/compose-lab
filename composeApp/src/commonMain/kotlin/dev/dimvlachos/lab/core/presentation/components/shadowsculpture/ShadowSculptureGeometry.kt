@@ -368,6 +368,13 @@ internal class ShadowSculptureScene(val width: Float, val height: Float, val nav
             return needed <= height - TabH - nav - 8f
         }
 
+        fun fitsCompact(width: Float, height: Float, nav: Float): Boolean {
+            val iw = width - 32f
+            val needed =
+                34f + 142f + round(iw / 3.5f) + 6f + 72f + 6f + round(iw / 4.6f) + 24f + 48f
+            return needed <= height - TabH - nav - 8f
+        }
+
         // As JavaScript's Math.round: halves go up.
         private fun round(v: Float): Float = floor(v + .5f)
     }

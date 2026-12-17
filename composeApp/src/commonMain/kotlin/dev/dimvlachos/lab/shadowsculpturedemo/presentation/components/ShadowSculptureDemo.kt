@@ -17,8 +17,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.demo.demoInsets
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.LaunchPhase
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureLaunch
+import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureSounds
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureState
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureText
 import dev.dimvlachos.lab.core.presentation.components.touch.drawTouch
@@ -159,6 +161,7 @@ internal fun ShadowSculptureDemo(
     state: DemoState,
     launch: ShadowSculptureState = rememberShadowSculpture(),
 ) {
+    val sounds = rememberSoundPlayer(ShadowSculptureSounds)
     val hand = remember(launch) { ShadowSculptureHand(launch) }
     val turn = remember { Mutex() }
     DisposableEffect(state, hand) {
@@ -200,6 +203,7 @@ internal fun ShadowSculptureDemo(
         modifier =
             Modifier.fillMaxSize()
                 .windowInsetsPadding(demoInsets(state).only(WindowInsetsSides.Horizontal)),
+        sounds = sounds,
         navInset = navInset,
         onTouch = { hand.stop() },
     ) {

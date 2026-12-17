@@ -2146,6 +2146,52 @@ def ship_clips(rng, rate):
     return {name: [v * k for v in clip] for name, clip in clips.items()}
 
 
+# ---------- Shadow sculpture launch ----------
+# A dark room with a small brass spotlight, heard close and quiet: a click and a low warm hum as the
+# lamp comes on, a soft glassy note as the shadow locks into the logo, a dry brush as the lamp is
+# gripped, a light pentatonic note as each piece lands in its slot (the app plays it at the piece's
+# pitch), a hush of air as the pieces gather back, and a small high tone at the Home screen. The
+# prototype's WebAudio tone() and noise(), through the soft toolkit.
+
+
+def sculpture_tone(rate, f0, f1, gain, dur, kind="sine"):
+    """The prototype's tone(): a sine or triangle gliding from f0 to f1 over dur, rising to gain in
+    15 ms and falling to nothing at dur."""
+    n = seconds(dur + 0.03, rate)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / rate
+        f = f0 * (f1 / f0) ** min(1.0, t / dur)
+        phase += f / rate
+        if t < 0.015:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.015)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - 0.015) / (dur - 0.015))
+        else:
+            env = 0.0
+        p = phase % 1.0
+        wave = math.sin(2 * math.pi * phase) if kind == "sine" else 4 * abs(p - 0.5) - 1
+        out.append(wave * env)
+    return out
+
+
+def sculpture_clips(rng, rate):
+    """The launch's clips, from the prototype's snd('on'|'lock'|'grab'|'land'|'gather'|'home')."""
+    clips = {
+        "sculpture_on": (band_mix((1.0, grave_shot(rng, rate, "bandpass", 2400, 2400, 0.03, 0.015, 0.05, 3)), (1.0, sculpture_tone(rate, 140, 120, 0.012, 0.5))), 0.16),
+        "sculpture_lock": (sculpture_tone(rate, 660, 662, 0.014, 0.9, "triangle"), 0.14),
+        "sculpture_grab": (grave_shot(rng, rate, "bandpass", 1800, 1800, 0.012, 0.018, 0.06, 2), 0.12),
+        # G5, the middle of the prototype's pentatonic run; the app resamples it to each piece's note.
+        "sculpture_land": (sculpture_tone(rate, 784, 784 * 1.003, 0.01, 0.35, "triangle"), 0.1),
+        # G6, for the top of the run, which G5 can't reach within the player's rate range.
+        "sculpture_land_high": (sculpture_tone(rate, 1568, 1568 * 1.003, 0.01, 0.35, "triangle"), 0.1),
+        "sculpture_gather": (grave_shot(rng, rate, "bandpass", 700, 700, 0.02, 0.24, 0.8, 0.6), 0.16),
+        "sculpture_home": (sculpture_tone(rate, 880, 880, 0.008, 0.18), 0.12),
+    }
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+            for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2315,6 +2361,8 @@ def main():
     # At 22050 Hz: the clips sit under 4.2 kHz, and the pour's 2.4 s stays small.
     for name, clip in amber_clips(random.Random(1218), soft).items():
         write(name, clip, soft)
+    for name, clip in sculpture_clips(random.Random(1218), fast).items():
+        write(name, clip, fast)
 
 
 if __name__ == "__main__":

@@ -7,12 +7,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -52,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -75,13 +75,35 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.presentation.ui.ShadowSculptureScreenColors
 import dev.dimvlachos.lab.core.presentation.ui.ShadowSculptureScreenColors.Companion as Art
 import dev.dimvlachos.lab.core.presentation.ui.isWideStage
 import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+
+internal val ShadowSculptureSounds =
+    setOf(
+        Sound.SculptureOn,
+        Sound.SculptureLock,
+        Sound.SculptureGrab,
+        Sound.SculptureLand,
+        Sound.SculptureLandHigh,
+        Sound.SculptureGather,
+        Sound.SculptureHome,
+    )
+
+// The prototype's pentatonic run, one note per piece as it lands. The land clip is a G5 and the
+// player resamples by at most 2, so the notes above G6 come from the G6 clip.
+private val LandNotes =
+    floatArrayOf(392f, 440f, 523f, 587f, 659f, 784f, 880f, 1047f, 1175f, 1319f, 1568f, 1760f, 2093f)
+private const val LandClipNote = 784f
+private const val LandHighClipNote = 1568f
 
 internal class ShadowSculptureText(
     val clock: String,
@@ -119,38 +141,63 @@ internal fun ShadowSculptureLaunch(
     text: ShadowSculptureText,
     colors: ShadowSculptureScreenColors,
     modifier: Modifier = Modifier,
+    sounds: SoundPlayer = SilentSoundPlayer,
     navInset: Dp = 0.dp,
     onTouch: () -> Unit = {},
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     BoxWithConstraints(modifier) {
-        // The scene is a phone's screen: on a wide stage it stays a portrait column in the middle.
-        val h = maxHeight
-        val wide = isWideStage(maxWidth, h)
-        val w = if (wide) h * (9f / 18.6f) else maxWidth
-        Box(Modifier.width(w).fillMaxHeight().align(Alignment.Center)) {
-            Scene(state, text, colors, w, h, navInset, onTouch)
-            overlay()
+        // The inset is the real screen's, so the home bar clears it at any scale.
+        val realNav = max(navInset.value, ShadowSculptureScene.Nav)
+        val fit = stageFit(maxWidth.value, maxHeight.value, realNav)
+        val k = fit.scale
+        val w = fit.width.dp
+        val h = fit.height.dp
+        val nav = realNav / k
+        val outer = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(outer.density * k, outer.fontScale),
+        ) {
+            Box(Modifier.size(w, h).align(Alignment.Center)) {
+                Scene(state, text, colors, sounds, w, h, nav, k, onTouch)
+                overlay()
+            }
         }
     }
 }
+
+private const val PhoneWidth = 360f
+private const val PhoneHeight = 744f
+
+internal class StageFit(val width: Float, val height: Float, val scale: Float)
+
+// The shadow logo only works at a phone's proportions: a wide stage, or one too short for even the
+// compact layout, lays the scene out at a phone's size and scales it whole into a column of that
+// shape.
+internal fun stageFit(width: Float, height: Float, nav: Float): StageFit =
+    if (isWideStage(width.dp, height.dp) || !ShadowSculptureScene.fitsCompact(width, height, nav))
+        StageFit(PhoneWidth, PhoneHeight, min(width / PhoneWidth, height / PhoneHeight))
+    else StageFit(width, height, 1f)
 
 @Composable
 private fun Scene(
     state: ShadowSculptureState,
     text: ShadowSculptureText,
     colors: ShadowSculptureScreenColors,
+    sounds: SoundPlayer,
     width: Dp,
     height: Dp,
-    navInset: Dp,
+    nav: Float,
+    scale: Float,
     onTouch: () -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val painter = remember { ShadowSculpturePainter() }
-    val nav = max(navInset.value, ShadowSculptureScene.Nav)
     val scene =
-        remember(width, height, nav) { ShadowSculptureScene(width.value, height.value, nav) }
+        remember(width, height, nav, scale) {
+            ShadowSculptureScene(width.value, height.value, nav, scale)
+        }
     SideEffect { state.scene = scene }
     val room = rememberGraphicsLayer()
     val home = rememberGraphicsLayer()
@@ -169,16 +216,31 @@ private fun Scene(
         delay(30)
         said = text.ready
     }
-    LaunchedEffect(state) {
+    val frames = remember { longArrayOf(0L, -1L) }
+    LaunchedEffect(state, sounds) {
         val listener: (ShadowEvent) -> Unit = { event ->
             when (event) {
+                ShadowEvent.On -> sounds.play(Sound.SculptureOn)
+                ShadowEvent.Lock -> sounds.play(Sound.SculptureLock)
+                ShadowEvent.Grab -> sounds.play(Sound.SculptureGrab)
+                is ShadowEvent.Land ->
+                    // A step can land several pieces at once: one note a frame.
+                    if (frames[1] != frames[0]) {
+                        frames[1] = frames[0]
+                        val note = LandNotes[event.order % LandNotes.size]
+                        if (note > LandHighClipNote)
+                            sounds.play(Sound.SculptureLandHigh, rate = note / LandHighClipNote)
+                        else sounds.play(Sound.SculptureLand, rate = note / LandClipNote)
+                    }
+                ShadowEvent.Gather -> sounds.play(Sound.SculptureGather)
                 ShadowEvent.Ready -> sayings++
-                ShadowEvent.Home ->
+                ShadowEvent.Home -> {
+                    sounds.play(Sound.SculptureHome)
                     if (focusIconAtHome) {
                         focusIconAtHome = false
                         iconFocus.requestFocus()
                     }
-                else -> Unit
+                }
             }
         }
         state.onEvent = listener
@@ -201,6 +263,7 @@ private fun Scene(
                     // The first frame moves nothing, so a stall can't jump the launch.
                     val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
                     last = now
+                    frames[0]++
                     state.step(dt)
                 }
             }

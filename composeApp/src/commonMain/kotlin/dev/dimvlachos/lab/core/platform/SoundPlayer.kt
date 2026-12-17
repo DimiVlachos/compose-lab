@@ -197,7 +197,16 @@ internal enum class Sound(val file: String) {
     AmberLand("amber_land"),
     AmberTap("amber_tap"),
     AmberSoften("amber_soften"),
-    AmberPlip("amber_plip");
+    AmberPlip("amber_plip"),
+
+    // Shadow sculpture launch.
+    SculptureOn("sculpture_on"),
+    SculptureLock("sculpture_lock"),
+    SculptureGrab("sculpture_grab"),
+    SculptureLand("sculpture_land"),
+    SculptureLandHigh("sculpture_land_high"),
+    SculptureGather("sculpture_gather"),
+    SculptureHome("sculpture_home");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
