@@ -39,6 +39,7 @@ import dev.dimvlachos.lab.resources.demo_popup
 import dev.dimvlachos.lab.resources.demo_pull_cord
 import dev.dimvlachos.lab.resources.demo_rubberband
 import dev.dimvlachos.lab.resources.demo_sandmandala
+import dev.dimvlachos.lab.resources.demo_shipinbottle
 import dev.dimvlachos.lab.resources.demo_smoke
 import dev.dimvlachos.lab.resources.demo_snowglobe
 import dev.dimvlachos.lab.resources.demo_spider
@@ -105,6 +106,7 @@ class CatalogTest {
                 "underdrawing.feed",
                 "watermark.info",
                 "marblecrop.crop",
+                "shipinbottle.offline",
             ),
             Catalog.demos.map { it.id },
         )
@@ -152,6 +154,7 @@ class CatalogTest {
                 Res.string.demo_underdrawing,
                 Res.string.demo_watermark,
                 Res.string.demo_marblecrop,
+                Res.string.demo_shipinbottle,
             ),
             Catalog.demos.map { it.title },
         )
@@ -251,6 +254,7 @@ class CatalogTest {
                 "underdrawing.feed",
                 "watermark.info",
                 "marblecrop.crop",
+                "shipinbottle.offline",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
