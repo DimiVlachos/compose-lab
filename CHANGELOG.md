@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Under-drawing skeleton** (`underdrawing`): a skeleton loader drawn as the app's own layout in pencil. Card edges, a circle per avatar, a rule per line of text and the contours of each picture are sketched in while the feed loads; hatching builds up in a picture whose post is still on its way. As a post arrives, ink writes its text along the rules and watercolour floods its photo from one point with a darker wet edge, then the card goes crisp as the pencil outlines close onto its edges. The feed scrolls with momentum and a rubber band, a drag back through the top carries on into pull to refresh, and a refresh fades ink and paint back to pencil before the posts draw in again. Synthesized pencil, nib, wash, eraser and tick sounds; posts read where they are drawn and live announcements for screen readers. Its demo is a weekend-trips feed near Asheville.
+- **Hold it to the light** (`watermark`): lift a chat message to the window to read its delivery details as a watermark.
 
 ## [0.4.0] - 2026-11-08
 
