@@ -40,7 +40,6 @@ internal class WatermarkArtSpec(
     val lift: Float,
     val density: Float,
     val fontScale: Float,
-    val dark: Boolean,
     val message: String,
     val messageStyle: TextStyle,
     val rows: List<Pair<String, String>>,
@@ -54,9 +53,15 @@ internal class WatermarkArtSpec(
     // The sheet is baked sharp for its held-up size on this screen.
     val sr: Float = min(MaxSheetScale, density * lift)
 
-    val key: String =
-        listOf(width, height, bubbleW, bubbleH, density, fontScale, dark, message, rows, fonts)
+    // The sheets don't change with the theme or with a screen size that leaves their lift; only
+    // the window follows the screen.
+    val sheetKey: String =
+        listOf(bubbleW, bubbleH, sheetH, lift, density, fontScale, message, rows, fonts)
             .joinToString(":")
+
+    val windowKey: String = "$width:$height"
+
+    val key: String = "$sheetKey|$windowKey"
 
     private companion object {
         const val MaxSheetScale = 4.5f
@@ -111,7 +116,28 @@ internal fun watermarkInk(
 
 // Text is laid out and painted on the caller's (main) thread, as off-main text layout isn't known
 // to be safe on skiko; only the blurs and the pixel reads go to the background.
-internal suspend fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeasurer): WatermarkArt {
+internal suspend fun bakeWatermarkArt(
+    spec: WatermarkArtSpec,
+    measurer: TextMeasurer,
+    previous: WatermarkArt?,
+): WatermarkArt {
+    val keptWindow = previous?.takeIf { it.spec.windowKey == spec.windowKey }?.window
+    val kept = previous?.takeIf { it.spec.sheetKey == spec.sheetKey }
+    if (kept != null) {
+        val window =
+            keptWindow ?: withContext(Dispatchers.Default) { windowArt(spec).also { it.freeze() } }
+        return WatermarkArt(
+            spec,
+            kept.bubble,
+            kept.shadow,
+            kept.front,
+            kept.back,
+            kept.glow,
+            kept.glowR,
+            window,
+            kept.mote,
+        )
+    }
     val w = spec.bubbleW
     val h = spec.sheetH
     val bh = spec.bubbleH
@@ -173,7 +199,7 @@ internal suspend fun bakeWatermarkArt(spec: WatermarkArtSpec, measurer: TextMeas
                         filter = "none"
                         bitmap
                     },
-                window = windowArt(spec),
+                window = keptWindow ?: windowArt(spec),
             )
         }
     val front =

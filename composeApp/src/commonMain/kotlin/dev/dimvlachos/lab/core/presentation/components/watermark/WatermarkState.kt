@@ -48,6 +48,9 @@ internal class WatermarkState(private val random: Random = Random(9)) {
     var hintCount by mutableIntStateOf(0)
         private set
 
+    var resets by mutableIntStateOf(0)
+        private set
+
     var frame by mutableIntStateOf(0)
         private set
 
@@ -210,6 +213,7 @@ internal class WatermarkState(private val random: Random = Random(9)) {
         rot = -.04f
         said = 0
         hint = false
+        resets++
         refresh()
     }
 

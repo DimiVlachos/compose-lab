@@ -143,7 +143,6 @@ internal fun WatermarkMessage(
     state: WatermarkState,
     info: WatermarkInfo,
     colors: WatermarkColors,
-    dark: Boolean,
     sounds: SoundPlayer,
     modifier: Modifier = Modifier,
 ) {
@@ -242,7 +241,6 @@ internal fun WatermarkMessage(
                 lift = g.lift,
                 density = density.density,
                 fontScale = density.fontScale,
-                dark = dark,
                 message = message,
                 messageStyle = MessageStyle,
                 rows = rows,
@@ -259,7 +257,7 @@ internal fun WatermarkMessage(
         if (art?.spec?.key == s.key) return@LaunchedEffect
         // A touch before the art is ready keeps its gesture: the state runs on, and the sheet is
         // drawn once the art is in.
-        val made = bakeWatermarkArt(s, bakeMeasurer)
+        val made = bakeWatermarkArt(s, bakeMeasurer, art)
         KeptArt.art = made
         art = made
     }
@@ -276,7 +274,7 @@ internal fun WatermarkMessage(
             Bar(colors)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val scroll = rememberScrollState()
-                LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+                LaunchedEffect(scroll.maxValue, state.resets) { scroll.scrollTo(scroll.maxValue) }
                 val most = maxWidth * .78f
                 val tall = maxHeight
                 Column(

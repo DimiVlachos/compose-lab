@@ -1107,6 +1107,8 @@
     <string name="underdrawing_post_5_place">Mars Hill</string>
     <string name="underdrawing_post_5_title">Creekside cabin at Laurel Fork Hollow</string>
     <string name="underdrawing_post_5_meta">♡ 132 · From $95 a night</string>
+    <string name="demo_watermark">Hold it to the light</string>
+    <string name="demo_watermark_description">Hold a chat message and lift it to the window: the bubble turns to cotton paper, and its delivery details show through as a watermark</string>
     <string name="watermark_back">Back</string>
     <string name="watermark_name">Maya Torres</string>
     <string name="watermark_initials">MT</string>
