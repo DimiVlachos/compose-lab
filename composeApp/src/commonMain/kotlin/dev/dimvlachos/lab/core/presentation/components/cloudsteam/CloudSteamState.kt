@@ -377,6 +377,16 @@ internal class CloudSteamState(private val random: Random = Random.Default) {
         cloudX: Float,
         cloudY: Float,
     ) {
+        val same =
+            w == width &&
+                h == height &&
+                gridX == this.gridX &&
+                gridY == this.gridY &&
+                gridW == this.gridW &&
+                gridH == this.gridH &&
+                cloudX == this.cloudX &&
+                cloudY + 1 == this.cloudY
+        if (same) return
         width = w
         height = h
         this.gridX = gridX
@@ -399,6 +409,7 @@ internal class CloudSteamState(private val random: Random = Random.Default) {
         c.cols = IntArray(3) { lift(cols[it]) }
         c.pixels = pixels
         c.px = px
+        frame++
     }
 
     val pending: Int
