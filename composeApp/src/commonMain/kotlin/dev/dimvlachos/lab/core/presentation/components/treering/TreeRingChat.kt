@@ -153,6 +153,7 @@ internal class TreeRingText(
     val calendar: String,
     val message: String,
     val hint: List<String>,
+    val hintWide: List<String>,
     val monthName: List<String>,
     val monthStats: List<String>,
     val monthStatsHere: List<String>,
@@ -1411,10 +1412,11 @@ private fun Hint(state: TreeRingState, text: TreeRingText, colors: TreeRingScree
             .padding(horizontal = if (wide) BesidePad.dp else 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        text.hint.forEachIndexed { i, line ->
+        val lines = if (wide) text.hintWide else text.hint
+        lines.forEachIndexed { i, line ->
             BasicText(
                 line,
-                Modifier.graphicsLayer { alpha = if (i == 2) .75f else 1f },
+                Modifier.graphicsLayer { alpha = if (i == lines.lastIndex) .75f else 1f },
                 style =
                     TextStyle(
                         fontSize = 12.sp,

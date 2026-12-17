@@ -1345,4 +1345,46 @@
     <string name="shadowsculpture_ready">Porchlight is ready</string>
     <string name="shadowsculpture_open">Open Porchlight</string>
     <string name="shadowsculpture_go_home">Go to the Home screen</string>
+    <!-- Tree-ring jump to date -->
+    <string name="demo_treering">Tree-ring jump to date</string>
+    <string name="demo_treering_description">Jump to a date in a chat by curling its bubbles onto a tree’s rings, one a month; drag across them to read the months, and tap one to jump there</string>
+    <string name="treering_active">Active now</string>
+    <string name="treering_back">Back</string>
+    <string name="treering_calendar">Jump to date</string>
+    <string name="treering_message">Message</string>
+    <string name="treering_hint_1">Drag across the rings · tap one to jump</string>
+    <string name="treering_hint_2">Tap outside or ‹ to go back</string>
+    <string name="treering_hint_3">Two years with %1$s, one ring per month</string>
+    <string name="treering_hint_wide_1">Drag the rings</string>
+    <string name="treering_hint_wide_2">Tap one to jump</string>
+    <string name="treering_hint_wide_3">Tap outside to exit</string>
+    <string name="treering_hint_wide_4">One ring per month</string>
+    <string name="treering_month_1">January</string>
+    <string name="treering_month_2">February</string>
+    <string name="treering_month_3">March</string>
+    <string name="treering_month_4">April</string>
+    <string name="treering_month_5">May</string>
+    <string name="treering_month_6">June</string>
+    <string name="treering_month_7">July</string>
+    <string name="treering_month_8">August</string>
+    <string name="treering_month_9">September</string>
+    <string name="treering_month_10">October</string>
+    <string name="treering_month_11">November</string>
+    <string name="treering_month_12">December</string>
+    <string name="treering_month_year">%1$s %2$d</string>
+    <plurals name="treering_messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="treering_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="treering_stats">%1$s · %2$s</string>
+    <string name="treering_stats_here">%1$s · you were here</string>
+    <string name="treering_ring_button">%1$s, %2$s</string>
+    <string name="treering_you">You</string>
+    <string name="treering_preview_who">%1$s · %2$s %3$d</string>
+    <string name="treering_opened">Timeline, %1$d months. %2$s picked.</string>
+    <string name="treering_jumped">Jumped to %1$s</string>
 </resources>

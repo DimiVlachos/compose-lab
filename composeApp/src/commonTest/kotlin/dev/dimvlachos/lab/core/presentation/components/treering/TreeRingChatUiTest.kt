@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
 import dev.dimvlachos.lab.core.presentation.ui.TreeRingScreenColors
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,9 +40,9 @@ class TreeRingChatUiTest {
             ChatMessage(it, 2025, it / 6 + 1, fromMe = it % 2 == 1, "Message number $it, all set")
         }
     private val names = months.map { "Month ${it.month}" }
-    private val text = text(listOf("a", "b", "c"))
+    private val text = text(listOf("a", "b", "c"), listOf("d", "e", "f", "g"))
 
-    private fun text(hint: List<String>) =
+    private fun text(hint: List<String>, hintWide: List<String>) =
         TreeRingText(
             contact = "Riley Brooks",
             initial = "R",
@@ -50,6 +51,7 @@ class TreeRingChatUiTest {
             calendar = "Jump to date",
             message = "Message",
             hint = hint,
+            hintWide = hintWide,
             monthName = names,
             monthStats = names,
             monthStatsHere = names,
@@ -211,16 +213,23 @@ class TreeRingChatUiTest {
             "Two years with Riley, one ring per month",
         )
 
+    private val hintWide =
+        listOf("Drag the rings", "Tap one to jump", "Tap outside to exit", "One ring per month")
+
+    private fun ComposeUiTest.boxOf(text: String): Rect {
+        val b = onNodeWithText(text).getBoundsInRoot()
+        return Rect(b.left.value, b.top.value, b.right.value, b.bottom.value)
+    }
+
     private fun ComposeUiTest.assertBesideTheSlice(w: Int, h: Int) {
         mainClock.autoAdvance = false
         val state = TreeRingState(months)
-        chat(state, w, h, text(hint))
+        chat(state, w, h, text(hint, hintWide))
         open(state)
         val s = state.slice!!
-        val nodes = hint.map { onNodeWithText(it) } + onNodeWithText(messages[12].text)
-        for (node in nodes) {
-            val b = node.getBoundsInRoot()
-            val box = Rect(b.left.value, b.top.value, b.right.value, b.bottom.value)
+        for (line in hint) onNodeWithText(line).assertDoesNotExist()
+        val boxes = (hintWide + messages[12].text).map { boxOf(it) }
+        for (box in boxes) {
             assertTrue(box.width > 0f && box.height > 0f, "shown: $box")
             assertTrue(
                 box.left >= state.chatW && box.right <= w && box.top >= 0f && box.bottom <= h,
@@ -228,6 +237,29 @@ class TreeRingChatUiTest {
             )
             assertTrue(box.right <= s.cx - s.r || box.left >= s.cx + s.r, "beside the slice: $box")
         }
+        val block =
+            boxes.dropLast(1).reduce { a, b ->
+                Rect(
+                    min(a.left, b.left),
+                    min(a.top, b.top),
+                    max(a.right, b.right),
+                    max(a.bottom, b.bottom),
+                )
+            }
+        assertTrue(
+            block.left >= state.chatW && block.right <= w && block.top >= 0f && block.bottom <= h,
+            "the hint block on the stage: $block",
+        )
+    }
+
+    @Test
+    fun inPortraitTheHintKeepsItsLongText() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = TreeRingState(months)
+        chat(state, text = text(hint, hintWide))
+        open(state)
+        for (line in hint) assertTrue(boxOf(line).height > 0f, "shown: $line")
+        for (line in hintWide) onNodeWithText(line).assertDoesNotExist()
     }
 
     @Test

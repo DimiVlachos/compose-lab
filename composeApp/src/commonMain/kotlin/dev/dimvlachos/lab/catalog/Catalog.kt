@@ -47,6 +47,7 @@ import dev.dimvlachos.lab.snowglobedemo.SnowGlobeDemos
 import dev.dimvlachos.lab.spiderdemo.SpiderDemos
 import dev.dimvlachos.lab.stickersdemo.StickerDemos
 import dev.dimvlachos.lab.stickynotedemo.StickyNoteDemos
+import dev.dimvlachos.lab.treeringdemo.TreeRingDemos
 import dev.dimvlachos.lab.typewriterdemo.TypewriterDemos
 import dev.dimvlachos.lab.underdrawingdemo.UnderDrawingDemos
 import dev.dimvlachos.lab.watermarkdemo.WatermarkDemos
@@ -105,7 +106,8 @@ internal object Catalog {
                     ShipBottleDemos.all +
                     AmberPinDemos.all +
                     CrystalBallDemos.all +
-                    ShadowSculptureDemos.all)
+                    ShadowSculptureDemos.all +
+                    TreeRingDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }
