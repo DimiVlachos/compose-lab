@@ -1,5 +1,6 @@
 package dev.dimvlachos.lab.catalog
 
+import dev.dimvlachos.lab.amberpindemo.AmberPinDemos
 import dev.dimvlachos.lab.birdcagedemo.BirdcageDemos
 import dev.dimvlachos.lab.bookdemo.BookDemos
 import dev.dimvlachos.lab.bookshelfdemo.BookshelfDemos
@@ -97,7 +98,8 @@ internal object Catalog {
                     UnderDrawingDemos.all +
                     CloudSteamDemos.all +
                     WatermarkDemos.all +
-                    MarbleCropDemos.all)
+                    MarbleCropDemos.all +
+                    AmberPinDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }
