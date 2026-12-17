@@ -1107,6 +1107,8 @@
     <string name="underdrawing_post_5_place">Mars Hill</string>
     <string name="underdrawing_post_5_title">Creekside cabin at Laurel Fork Hollow</string>
     <string name="underdrawing_post_5_meta">♡ 132 · From $95 a night</string>
+    <string name="demo_marblecrop">Marble chisel crop</string>
+    <string name="demo_marblecrop_description">Crop a photo set in a block of marble: drive a steel chisel in and the edge breaks away in chips, and Undo flies them back</string>
     <string name="marblecrop_cancel">Cancel</string>
     <string name="marblecrop_title">Crop</string>
     <string name="marblecrop_done">Done</string>

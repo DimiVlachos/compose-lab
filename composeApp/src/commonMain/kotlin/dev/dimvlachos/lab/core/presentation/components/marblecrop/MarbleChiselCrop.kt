@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -230,36 +231,48 @@ internal fun MarbleChiselCrop(
         }
     }
 
+    remember { BakedClaim() }
     val scale = min(density, MarbleStone.MaxScale)
     val stone by
-        produceState<MarbleStoneArt?>(null, laidOut.w, laidOut.h, scale) {
+        produceState(Baked.stone, laidOut.w, laidOut.h, scale) {
             val s = laidOut
             if (s.w <= 0f) return@produceState
             val p = state.photo
-            value =
+            val key = listOf(s.w, s.h, p.w, p.h, scale)
+            if (Baked.stoneKey == key) {
+                value = Baked.stone
+                return@produceState
+            }
+            val art =
                 withContext(Dispatchers.Default) {
-                    MarbleStone.bake(s.w, s.h, p.w, p.h, scale, colors)
+                    MarbleStone.bake(s.w, s.h, p.w, p.h, scale)
                 }
+            Baked.stoneKey = key
+            Baked.stone = art
+            value = art
         }
     val shadow by
-        produceState<androidx.compose.ui.graphics.ImageBitmap?>(
-            null,
-            laidOut.w,
-            laidOut.h,
-            scale,
-            dark,
-        ) {
+        produceState(Baked.shadow, laidOut.w, laidOut.h, scale, dark) {
             val s = laidOut
             if (s.w <= 0f) return@produceState
-            value =
+            val key = listOf(s.w, s.h, scale, dark)
+            if (Baked.shadowKey == key) {
+                value = Baked.shadow
+                return@produceState
+            }
+            val art =
                 withContext(Dispatchers.Default) {
-                    MarbleStone.shadow(s.w, s.h, scale, dark, colors)
+                    MarbleStone.shadow(s.w, s.h, scale, dark)
                 }
+            Baked.shadowKey = key
+            Baked.shadow = art
+            value = art
         }
-    val painter = remember(colors) { MarbleCropPainter(colors) }
+    val painter = remember { MarbleCropPainter() }
 
-    BoxWithConstraints(modifier.background(colors.marbleScreen)) {
+    BoxWithConstraints(modifier.background(colors.screen)) {
         val short = maxHeight < 680.dp
+        val wide = isWideStage(maxWidth, maxHeight)
         val screenW = maxWidth.value
         val screenH = maxHeight.value
         var origin by remember { mutableStateOf(Offset.Zero) }
@@ -708,7 +721,42 @@ private fun Tool(
     }
 }
 
+// Kept while a crop is on screen: Watch composes the demo afresh, and the new crop draws the
+// stone at once rather than behind a blank frame while it bakes again.
+private object Baked {
+    var stoneKey: List<Any>? = null
+    var stone: MarbleStoneArt? = null
+    var shadowKey: List<Any>? = null
+    var shadow: ImageBitmap? = null
+    var users = 0
+
+    fun release() {
+        stoneKey = null
+        stone = null
+        shadowKey = null
+        shadow = null
+    }
+}
+
+// Counted from composition, before the crop it replaces is forgotten, so a Watch keeps the stone
+// and leaving the demo lets it go.
+private class BakedClaim : RememberObserver {
+    init {
+        Baked.users++
+    }
+
+    override fun onRemembered() = Unit
+
+    override fun onForgotten() = letGo()
+
+    override fun onAbandoned() = letGo()
+
+    private fun letGo() {
+        if (--Baked.users == 0) Baked.release()
+    }
+}
+
 private val EdgeChisels = listOf(Chisel.L, Chisel.R, Chisel.TL, Chisel.TR, Chisel.BR, Chisel.BL)
 
-private const val GripDp = 56f
-private const val SavedMs = 2400L
+private const val GripDp = 2 * (MarbleCropState.HitRadius + MarbleCropState.SideTie)
+private const val SavedMs = 3120L

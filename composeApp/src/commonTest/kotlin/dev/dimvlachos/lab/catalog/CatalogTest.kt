@@ -24,6 +24,7 @@ import dev.dimvlachos.lab.resources.demo_keyhook
 import dev.dimvlachos.lab.resources.demo_locket
 import dev.dimvlachos.lab.resources.demo_magnet_filter
 import dev.dimvlachos.lab.resources.demo_mailbox
+import dev.dimvlachos.lab.resources.demo_marblecrop
 import dev.dimvlachos.lab.resources.demo_morph_app
 import dev.dimvlachos.lab.resources.demo_navbar
 import dev.dimvlachos.lab.resources.demo_padlock
@@ -101,6 +102,7 @@ class CatalogTest {
                 "sandmandala.history",
                 "frostcard.freeze",
                 "underdrawing.feed",
+                "marblecrop.crop",
             ),
             Catalog.demos.map { it.id },
         )
@@ -146,6 +148,7 @@ class CatalogTest {
                 Res.string.demo_sandmandala,
                 Res.string.demo_frostcard,
                 Res.string.demo_underdrawing,
+                Res.string.demo_marblecrop,
             ),
             Catalog.demos.map { it.title },
         )
@@ -243,6 +246,7 @@ class CatalogTest {
                 "sandmandala.history",
                 "frostcard.freeze",
                 "underdrawing.feed",
+                "marblecrop.crop",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
