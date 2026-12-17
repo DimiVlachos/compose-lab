@@ -1,17 +1,22 @@
 package dev.dimvlachos.lab.core.presentation.components.underdrawing
 
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class UnderDrawingStateTest {
     private val events = mutableListOf<UnderDrawingEvent>()
 
     // A 600 dp feed under an 80 dp header, with 1100 dp of posts: 508 dp of scroll.
-    private fun feed(reduced: Boolean = false, start: Boolean = true): UnderDrawingState {
-        val s = UnderDrawingState()
+    private fun feed(
+        reduced: Boolean = false,
+        start: Boolean = true,
+        s: UnderDrawingState = UnderDrawingState(random = Random(7)),
+    ): UnderDrawingState {
         s.reducedMotion = reduced
         s.onEvent = { events += it }
         s.layout(
@@ -154,6 +159,19 @@ class UnderDrawingStateTest {
     }
 
     @Test
+    fun eachRunRefreshesOnItsOwnSchedule() {
+        val schedules =
+            List(2) {
+                val s = feed(s = UnderDrawingState())
+                s.runUntil { s.loaded }
+                s.refresh()
+                s.runUntil { !s.backing }
+                s.textArrives.toList() + s.photoArrives.toList()
+            }
+        assertNotEquals(schedules[0], schedules[1])
+    }
+
+    @Test
     fun aPullWhileRefreshingIsIgnored() {
         val s = feed()
         s.runUntil { s.loaded }
@@ -163,6 +181,23 @@ class UnderDrawingStateTest {
         assertTrue(s.pull < 1f, "${s.pull}")
         assertFalse(s.pulling)
         s.up(205f, 460f, 80L)
+        assertFalse(UnderDrawingEvent.Tick in events)
+        assertFalse(UnderDrawingEvent.Erase in events)
+    }
+
+    @Test
+    fun aDragBegunDuringARefreshNeverPullsEvenAfterItEnds() {
+        val s = feed()
+        s.runUntil { s.loaded }
+        s.refresh()
+        events.clear()
+        s.drag(300f, 60f, 3, release = false)
+        assertTrue(s.runUntil { !s.backing })
+        for (k in 1..5) s.move(203f, 360f + 40f * k, 48L + 16L * k)
+        assertEquals(0f, s.pull)
+        assertFalse(s.pulling)
+        s.up(203f, 560f, 128L)
+        assertFalse(s.backing)
         assertFalse(UnderDrawingEvent.Tick in events)
         assertFalse(UnderDrawingEvent.Erase in events)
     }
@@ -185,6 +220,35 @@ class UnderDrawingStateTest {
         s.up(205f, 460f, 5_080L)
         assertTrue(s.backing)
         assertEquals(UnderDrawingEvent.Erase, events.last())
+    }
+
+    @Test
+    fun aGrabTakesOverASpringingPullWhereItIs() {
+        val s = feed()
+        s.runUntil { s.loaded }
+        s.drag(300f, 50f, 2)
+        s.run(.05f)
+        val springing = s.pull
+        assertTrue(springing in 10f..UnderDrawingState.PullThreshold, "$springing")
+        s.down(200f, 400f, 1_000L)
+        s.move(200f, 408f, 1_016L)
+        assertTrue(abs(s.pull - springing) < 3f, "${s.pull} vs $springing")
+        assertTrue(s.pull > springing, "${s.pull} vs $springing")
+    }
+
+    @Test
+    fun aGrabTakesOverTheBottomStretchWhereItIs() {
+        val s = feed()
+        s.runUntil { s.loaded }
+        s.drag(560f, -800f, 20)
+        s.run(.05f)
+        val over = s.scroll - s.maxScroll
+        assertTrue(over > 5f, "$over")
+        s.down(200f, 400f, 1_000L)
+        s.move(200f, 392f, 1_016L)
+        val now = s.scroll - s.maxScroll
+        assertTrue(abs(now - over) < 2f, "$now vs $over")
+        assertTrue(now > over, "$now vs $over")
     }
 
     @Test
@@ -214,6 +278,15 @@ class UnderDrawingStateTest {
         assertTrue(s.runUntil { s.velocity == 0f })
         assertTrue(s.scroll > released + 20f, "${s.scroll}")
         assertTrue(s.scroll <= s.maxScroll, "${s.scroll}")
+    }
+
+    @Test
+    fun aFingerThatStopsBeforeLiftingDoesNotFling() {
+        val s = feed()
+        s.runUntil { s.loaded }
+        s.drag(480f, -60f, 3, release = false)
+        s.up(203f, 420f, 48L + 300L)
+        assertEquals(0f, s.velocity)
     }
 
     @Test
