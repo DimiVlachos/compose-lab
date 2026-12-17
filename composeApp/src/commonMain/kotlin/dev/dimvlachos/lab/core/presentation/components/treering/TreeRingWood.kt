@@ -15,8 +15,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// The slice's wood and the shadow under it, each [size] px square at [density] px per dp, centred
-// on the slice's centre.
 internal class TreeRingWood(
     val wood: ImageBitmap,
     val size: Int,
@@ -82,9 +80,7 @@ private fun anoise(th: Float, k: Float, y: Float): Float {
     return lerp(vnoise(a * k, y), vnoise((a - TAU) * k, y), a / TAU)
 }
 
-// The prototype's buildSlice(), a pixel at a time: rings from the radius table, rays, pores, a
-// drying check and bark, with the rim's vignette baked in; and its shadow, blurred once here
-// rather than in every frame.
+// The vignette is baked in and the shadow blurred once here, so no frame pays for a blur.
 internal fun buildTreeRingWood(
     slice: SliceGeometry,
     months: List<MonthRing>,
@@ -133,7 +129,6 @@ internal fun buildTreeRingWood(
             val a = clamp01((edge - rn) * density + .5f)
             if (a <= 0f) continue
             if (rn > rw) {
-                // Bark: ridged plates, deep fissures, and a pale band of inner bark by the wood.
                 val t = (rn - rw) / (r - rw)
                 val ridge = anoise(th, 70f, rn * .22f)
                 val fis = anoise(th, 34f, 9.7f + rn * .05f)
@@ -153,12 +148,10 @@ internal fun buildTreeRingWood(
                 val f = clamp01((rj - e[m]) / (e[m + 1] - e[m]))
                 val lw = smooth(.58f, .93f, f)
                 col.set(earlyOf[m]).mix(late, lw * .92f).mix(line, smooth(.9f, 1f, f) * .75f)
-                // Soften the step from one ring's latewood into the next one's earlywood.
                 val d1 = e[m + 1] - rj
                 val d0 = rj - e[m]
                 if (d1 < aa && m < n - 1) col.mix(earlyOf[m + 1], (1 - d1 / aa) * .5f)
                 if (d0 < aa && m > 0) col.mix(lateLine, (1 - d0 / aa) * .5f)
-                // Rays: a few thin pale lines running outward, each from its own radius.
                 val rp = ((th + PI.toFloat()) / TAU) * 140 + anoise(th, 3f, rn * .02f) * 2.5f
                 val rk = floor(rp).toInt()
                 val ray = abs(rp - rk - .5f)
@@ -183,7 +176,6 @@ internal fun buildTreeRingWood(
                 col.mix(check, k * .92f).times(1 - rim * .08f)
             }
             col.times(dim)
-            // The rim's darker vignette, laid over the wood as the prototype's source-atop fill.
             val vg = clamp01((rr - rw * .7f) / (rw * .32f)) * .14f
             tmp.set(col).mix(vignette, vg)
             px[j * size + i] = argb(a, tmp)

@@ -3,10 +3,12 @@ package dev.dimvlachos.lab.core.presentation.components.treering
 import androidx.compose.ui.graphics.Color
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class TreeRingStateTest {
@@ -389,6 +391,15 @@ class TreeRingStateTest {
     }
 
     @Test
+    fun aVeryShortBandKeepsTheSliceInsideIt() {
+        val s = bare()
+        s.layout(200f, 200f, chatTop = 62f, chatH = 83f)
+        val sl = s.slice!!
+        assertTrue(sl.cy - sl.r >= 62f - 1e-3f, "top ${sl.cy - sl.r}")
+        assertTrue(sl.cy + sl.r <= 62f + 83f + 1e-3f, "bottom ${sl.cy + sl.r}")
+    }
+
+    @Test
     fun aStageWithNoRoomForTheChatBuildsNoSlice() {
         val s = bare()
         s.layout(200f, 100f, chatTop = 62f, chatH = -17f)
@@ -479,5 +490,211 @@ class TreeRingStateTest {
         s.run(4f)
         assertEquals(TreeRingPhase.Slice, s.phase)
         assertEquals(1, events.count { it is TreeRingEvent.Opened }, "$events")
+    }
+
+    @Test
+    fun aResizeMidCurlLeavesTheRecaptureToTheChat() {
+        val s = rings()
+        s.calendar()
+        s.run(.5f)
+        val before = s.flock
+        s.bubbles = { error("the chat has not laid out its new rows yet") }
+        s.layout(400f, 744f, chatTop = 62f, chatH = 627f)
+        assertSame(before, s.flock)
+    }
+
+    @Test
+    fun onAWideStageTheSliceSitsBesideTheChatColumn() {
+        val s = bare()
+        s.layout(900f, 400f, chatTop = 62f, chatH = 283f)
+        assertEquals(420f, s.chatW)
+        assertEquals(420f + 240f, s.slice!!.cx)
+        assertEquals(400f * .42f, s.slice!!.r, 1e-3f)
+        assertEquals(200f, s.slice!!.cy)
+        s.layout(600f, 400f, chatTop = 62f, chatH = 283f)
+        assertEquals(300f, s.chatW)
+        assertEquals(450f, s.slice!!.cx)
+        assertEquals(300f * .42f, s.slice!!.r, 1e-3f)
+        s.layout(360f, 744f, chatTop = 62f, chatH = 627f)
+        assertEquals(360f, s.chatW)
+        assertEquals(180f, s.slice!!.cx)
+    }
+
+    @Test
+    fun onAWideStageTheChatStaysAndOnlyTheCurledBubblesLeaveIt() {
+        val s = rings()
+        s.layout(900f, 400f, chatTop = 62f, chatH = 283f)
+        s.open()
+        assertEquals(1f, s.chatAlpha())
+        assertEquals(listOf(1, 2), s.flock.map { it.id })
+        s.backButton()
+        s.run(4f)
+        assertEquals(TreeRingPhase.Chat, s.phase)
+        assertTrue(s.flock.isEmpty())
+    }
+
+    private fun TreeRingState.assertCentredRightOfTheChat(w: Float, h: Float) {
+        val sl = slice!!
+        val area = w - chatW
+        assertEquals(.42f * min(area, h), sl.r, 1e-3f)
+        assertEquals(chatW + area / 2, sl.cx, 1e-3f)
+        assertEquals(h / 2, sl.cy, 1e-3f)
+        assertTrue(sl.cx - sl.r >= chatW && sl.cx + sl.r <= w, "x ${sl.cx}, ${sl.r}")
+        assertTrue(sl.cy - sl.r >= 0f && sl.cy + sl.r <= h, "y ${sl.cy}, ${sl.r}")
+    }
+
+    @Test
+    fun onAWideStageTheSliceIsCentredRightOfTheChatOverTheBars() {
+        val s = bare()
+        s.layout(800f, 400f, chatTop = 63f, chatH = 282f)
+        s.assertCentredRightOfTheChat(800f, 400f)
+        assertTrue(s.slice!!.cy - s.slice!!.r < 63f, "over the top bar")
+        s.layout(640f, 270f, chatTop = 63f, chatH = 152f)
+        s.assertCentredRightOfTheChat(640f, 270f)
+        assertEquals(113.4f, s.slice!!.r, 1e-3f)
+        s.layout(1000f, 700f, chatTop = 63f, chatH = 582f)
+        s.assertCentredRightOfTheChat(1000f, 700f)
+        assertEquals(580f * .42f, s.slice!!.r, 1e-3f)
+    }
+
+    private fun TreeRingState.assertBesideTheSlice(w: Float, h: Float) {
+        val sl = slice!!
+        val hint = hintStrip()!!
+        val preview = previewStrip()!!
+        assertEquals(chatW, hint.left)
+        assertEquals(sl.cx - sl.r, hint.right, 1e-3f)
+        assertEquals(sl.cx + sl.r, preview.left, 1e-3f)
+        assertEquals(w, preview.right)
+        assertTrue(hint.right - hint.left > 90f && preview.right - preview.left > 90f)
+        assertEquals(h / 2 - 60f, besideTop(120f), 1e-3f)
+        assertEquals(0f, besideTop(h + 40f))
+    }
+
+    @Test
+    fun onAWideStageThePreviewAndHintSitBesideTheSlice() {
+        val s = bare()
+        s.layout(914f, 317f, chatTop = 63f, chatH = 194f)
+        s.assertBesideTheSlice(914f, 317f)
+        s.layout(891f, 270f, chatTop = 63f, chatH = 147f)
+        s.assertBesideTheSlice(891f, 270f)
+        s.layout(360f, 744f, chatTop = 62f, chatH = 627f)
+        assertEquals(null, s.hintStrip())
+        assertEquals(null, s.previewStrip())
+    }
+
+    private fun TreeRingState.assertBarsDimWithTheSlice(maxStep: Float) {
+        assertEquals(0f, barDim())
+        calendar()
+        val dims = mutableListOf(barDim())
+        run(4f) { dims += it.barDim() }
+        assertEquals(TreeRingPhase.Slice, phase)
+        assertEquals(1f, barDim(), 1e-3f)
+        backButton()
+        run(4f) { dims += it.barDim() }
+        assertEquals(TreeRingPhase.Chat, phase)
+        assertEquals(0f, barDim())
+        assertTrue(steps(dims).max() < maxStep, "fades, no flash: ${steps(dims).max()}")
+        assertTrue(dims.all { it in 0f..1f })
+    }
+
+    @Test
+    fun onAWideStageTheBarsDimAsTheSliceGrowsAndUngrows() {
+        val s = rings()
+        s.layout(914f, 317f, chatTop = 63f, chatH = 194f)
+        s.assertBarsDimWithTheSlice(maxStep = .05f)
+        val r = rings(reduced = true)
+        r.layout(914f, 317f, chatTop = 63f, chatH = 194f)
+        r.assertBarsDimWithTheSlice(maxStep = .25f)
+        val portrait = rings()
+        portrait.open()
+        assertEquals(0f, portrait.barDim())
+    }
+
+    @Test
+    fun turningTheStageWhileTheSliceIsOpenUngrowsItFirst() {
+        val s = rings()
+        s.open()
+        s.drag(14, 17)
+        val ps = mutableListOf(s.p)
+        s.layout(800f, 400f, chatTop = 63f, chatH = 282f)
+        assertEquals(TreeRingPhase.Ungrowing, s.phase)
+        assertEquals(20, s.scroll?.month)
+        s.run(4f) { ps += it.p }
+        assertEquals(TreeRingPhase.Chat, s.phase)
+        assertTrue(steps(ps).max() < .02f, "no jump: ${steps(ps).max()}")
+        s.open()
+        s.layout(360f, 744f, chatTop = 62f, chatH = 627f)
+        assertEquals(TreeRingPhase.Ungrowing, s.phase)
+    }
+
+    @Test
+    fun turningTheStageMidGrowthOrMidPinchUngrowsFromWhereItIs() {
+        val s = rings()
+        s.calendar()
+        s.run(.5f)
+        val grown = s.p
+        s.layout(800f, 400f, chatTop = 63f, chatH = 282f)
+        assertEquals(TreeRingPhase.Ungrowing, s.phase)
+        val ps = mutableListOf(grown)
+        s.run(4f) { ps += it.p }
+        assertEquals(TreeRingPhase.Chat, s.phase)
+        assertTrue(ps.max() <= grown + .05f, "it turns, not restarts: ${ps.max()}")
+
+        val t = rings()
+        t.open()
+        t.pinchStart()
+        t.step(1f / 60f)
+        t.pinch(1.2f)
+        t.layout(800f, 400f, chatTop = 63f, chatH = 282f)
+        t.pinch(1f)
+        t.pinchEnd()
+        t.run(4f)
+        assertEquals(TreeRingPhase.Chat, t.phase)
+    }
+
+    @Test
+    fun aResizeThatKeepsTheStageShapeKeepsTheSliceOpen() {
+        val s = rings()
+        s.open()
+        s.layout(400f, 744f, chatTop = 62f, chatH = 627f)
+        assertEquals(TreeRingPhase.Slice, s.phase)
+    }
+
+    @Test
+    fun onAWideStageTheExitGlidesAndKeepsItsBubblesOutOfTheChatUntilTheRecapture() {
+        val s = rings()
+        s.layout(800f, 400f, chatTop = 63f, chatH = 282f)
+        s.landing = { m ->
+            listOf(BubbleBox(7, m, 12f, 80f, 200f, 36f), BubbleBox(8, m, 12f, 130f, 160f, 36f))
+        }
+        s.open()
+        assertEquals(listOf(1, 2), s.flock.map { it.id })
+        s.jumpTo(3)
+        val req = s.scroll!!
+        assertTrue(req.glide)
+        assertEquals(3, req.month)
+        assertEquals(listOf(7, 8), s.flock.map { it.id }, "curling to where the chat will land")
+        for (id in listOf(1, 2, 7, 8)) assertTrue(!s.inChat(id), "bubble $id")
+        assertTrue(s.inChat(3))
+        s.run(.3f)
+        s.bubbles = {
+            listOf(BubbleBox(7, 3, 12f, 80f, 200f, 36f), BubbleBox(8, 3, 12f, 130f, 160f, 36f))
+        }
+        s.scrolled(req)
+        assertEquals(listOf(7, 8), s.flock.map { it.id })
+        assertTrue(s.inChat(1) && s.inChat(2))
+        assertTrue(!s.inChat(7) && !s.inChat(8))
+        s.run(4f)
+        assertEquals(TreeRingPhase.Chat, s.phase)
+        assertTrue(s.inChat(7))
+    }
+
+    @Test
+    fun inPortraitTheExitScrollIsHiddenAndDoesNotGlide() {
+        val s = rings()
+        s.open()
+        s.jumpTo(3)
+        assertTrue(!s.scroll!!.glide)
+        assertTrue(s.flock.isEmpty())
     }
 }

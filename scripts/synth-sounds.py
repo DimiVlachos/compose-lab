@@ -2263,6 +2263,145 @@ def sculpture_clips(rng, rate):
             for name, (clip, peak) in clips.items()}
 
 
+# ---------- Tree-ring jump to date ----------
+# The prototype's snd(): a tiny triangle tick as a finger crosses a ring, a soft two-note settle as
+# the slice is fully grown, and a single low note as the chat lands on the month. Its tone() is the
+# frost card's.
+
+
+def treering_clips(rate):
+    """The slice's clips, from the prototype's snd('tick'|'settle'|'land')."""
+    clips = {
+        "treering_tick": (frost_tone(rate, 1650, 1155, 0.012, 0.025, "triangle"), 0.14),
+        "treering_settle": (band_mix((1.0, frost_tone(rate, 330, 300, 0.03, 0.22)), (1.0, frost_tone(rate, 495, 470, 0.012, 0.18, "sine", 0.01))), 0.22),
+        "treering_land": (frost_tone(rate, 420, 380, 0.03, 0.14), 0.22),
+    }
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+            for name, (clip, peak) in clips.items()}
+# ---------- Jack-o'-lantern ----------
+# A candle in a carved pumpkin: the prototype's air() bursts, noise through a filter whose
+# frequency glides exponentially, in an exponential rise and fall, as WebAudio's ramps. Built with
+# the soft toolkit.
+
+def lantern_filter(signal, kind, f0, f1, q, dur, rate):
+    """An RBJ low-, high- or band-pass whose frequency glides exponentially from f0 to f1 over dur seconds."""
+    if kind == "bandpass":
+        return sweep_bandpass(signal, f0, f1, q, dur, rate)
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for i, x in enumerate(signal):
+        t = min(1.0, i / (dur * rate))
+        w = 2 * math.pi * f0 * (f1 / f0) ** t / rate
+        alpha = math.sin(w) / (2 * q)
+        cw = math.cos(w)
+        if kind == "lowpass":
+            b0, b1, b2 = (1 - cw) / 2, 1 - cw, (1 - cw) / 2
+        else:
+            b0, b1, b2 = (1 + cw) / 2, -(1 + cw), (1 + cw) / 2
+        a0, a1, a2 = 1 + alpha, -2 * cw, 1 - alpha
+        y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
+    return out
+
+
+def lantern_air(rng, rate, kind, f0, f1, peak, attack, dur, q=0.7):
+    """The prototype's air(): noise through a gliding filter, up to peak over attack and down to silence by dur."""
+    n = seconds(dur + 0.05, rate)
+    env = []
+    for i in range(n):
+        t = i / rate
+        if t < attack:
+            env.append(0.0001 * (peak / 0.0001) ** (t / attack))
+        elif t < dur:
+            env.append(peak * (0.0001 / peak) ** ((t - attack) / (dur - attack)))
+        else:
+            env.append(0.0)
+    return mul(lantern_filter(noise(n, rng), kind, f0, f1, q, dur, rate), env)
+
+
+def lantern_strike(rng, rate):
+    """A match struck: a bright scratch rising from 2.6 to 4.2 kHz, and a softer rasp falling after it."""
+    track = [0.0] * seconds(0.35, rate)
+    place(track, lantern_air(rng, rate, "highpass", 2600, 4200, 0.09, 0.01, 0.14, 0.8), 0)
+    place(track, lantern_air(rng, rate, "bandpass", 1800, 900, 0.05, 0.02, 0.22, 1.2), seconds(0.06, rate))
+    return soft_finish(soft_room(soft_tilt(track, rate, 5200), rate, 0.10), rate, 0.30, 0.003, 0.03)
+
+
+def lantern_catch(rng, rate):
+    """The candle catching: a low, soft whoomp of air opening from 260 to 900 Hz."""
+    clip = lantern_air(rng, rate, "lowpass", 260, 900, 0.2, 0.12, 0.7, 0.9)
+    return soft_finish(soft_room(clip, rate, 0.12), rate, 0.42, 0.01, 0.08)
+
+
+def lantern_blow(rng, rate):
+    """A breath across the flame: a rush rising from 700 to 1700 Hz and a low gust falling under it."""
+    track = [0.0] * seconds(0.7, rate)
+    place(track, lantern_air(rng, rate, "bandpass", 700, 1700, 0.22, 0.06, 0.5, 0.6), 0)
+    place(track, lantern_air(rng, rate, "lowpass", 500, 180, 0.1, 0.02, 0.5, 0.8), seconds(0.12, rate))
+    return soft_finish(soft_room(soft_tilt(track, rate, 4200), rate, 0.10), rate, 0.45, 0.01, 0.08)
+
+
+def lantern_crackle(rng, rate):
+    """The wick crackling: a tiny bright tick, played now and then while it burns."""
+    clip = lantern_air(rng, rate, "bandpass", 4000, 2400, 0.035, 0.003, 0.03, 3)
+    return soft_finish(soft_room(soft_tilt(clip, rate, 6000), rate, 0.06), rate, 0.12, 0.002, 0.01)
+
+
+# ---------- Sand mandala ----------
+# Fine sand and a singing bowl, as the prototype's WebAudio: a loop of sparse crackle through a high
+# band-pass, whose level follows how much sand moves, and bowls of slowly beating sines.
+
+
+def sand_hiss(rng, rate):
+    """The prototype's hiss: sparse crackle rather than smooth noise, as grains are single, through a
+    5.2 kHz band-pass of Q 0.7; its two ends cross-faded so it loops cleanly."""
+    n = seconds(2.0, rate)
+    x = seconds(0.25, rate)
+    total = n + x
+    raw = [(1.0 if rng.random() < 0.35 else 0.2) * rng.uniform(-1.0, 1.0) for _ in range(total)]
+    raw = bandpass(raw, 5200, 0.7, rate)
+    loop = raw[:n]
+    for i in range(x):
+        w = i / x
+        loop[i] = raw[n + i] * (1 - w) + loop[i] * w
+    return normalise(loop, 0.5)
+
+
+def sand_bowl_tone(rate, f, gain, dur):
+    """The prototype's bowl(): a sine rising to gain in 40 ms and dying away exponentially by dur."""
+    out = []
+    for i in range(seconds(dur + 0.05, rate)):
+        t = i / rate
+        if t < 0.04:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.04)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - 0.04) / (dur - 0.04))
+        else:
+            env = 0.0
+        out.append(math.sin(2 * math.pi * f * t) * env)
+    return out
+
+
+def sand_bowl(rate, *partials):
+    return band_mix(*[(1.0, sand_bowl_tone(rate, f, g, d)) for f, g, d in partials])
+
+
+def sand_clips(rng, rate):
+    """The mandala's clips: its hiss, the bowl when it is complete, the low bowl as the history is
+    cleared and the light one as the sweep lets go. The bowls keep the prototype's levels against
+    each other, scaled so the loudest peaks at 0.6."""
+    bowl = sand_bowl(rate, (220, 0.05, 3.6), (221.6, 0.04, 3.4), (587, 0.018, 2.4), (1046, 0.006, 1.6))
+    settle = sand_bowl(rate, (147, 0.04, 2.6), (392, 0.012, 1.8))
+    sweep = sand_bowl(rate, (330, 0.012, 1.2))
+    k = 0.6 / max(abs(v) for v in bowl)
+    return {
+        "sand_hiss": sand_hiss(rng, rate),
+        "sand_bowl": [v * k for v in bowl],
+        "sand_settle": [v * k for v in settle],
+        "sand_sweep": [v * k for v in sweep],
+    }
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2436,6 +2575,8 @@ def main():
     for name, clip in crystal_clips(random.Random(1218), soft).items():
         write(name, clip, soft)
     for name, clip in sculpture_clips(random.Random(1218), fast).items():
+        write(name, clip, fast)
+    for name, clip in treering_clips(fast).items():
         write(name, clip, fast)
 
 

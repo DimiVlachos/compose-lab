@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import dev.dimvlachos.lab.core.presentation.ui.isWideStage
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -44,9 +46,14 @@ internal class BubbleBox(
 
 internal class Flyer(val id: Int, val path: CurlPath)
 
+internal class Strip(val left: Float, val right: Float)
+
+internal fun chatColumnWidth(w: Float, h: Float): Float =
+    if (isWideStage(w.dp, h.dp)) min(w / 2, TreeRingState.WideColumn) else w
+
 // A request to scroll the chat to [month]'s date pill; a new one each time, so the same month asked
 // for twice scrolls twice.
-internal class ScrollRequest(val month: Int)
+internal class ScrollRequest(val month: Int, val glide: Boolean = false)
 
 @Stable
 internal class TreeRingState(val months: List<MonthRing>) {
@@ -79,10 +86,16 @@ internal class TreeRingState(val months: List<MonthRing>) {
     var dest = -1
         private set
 
-    var slice: SliceGeometry? = null
+    var slice: SliceGeometry? by mutableStateOf(null)
         private set
 
+    // The wood drawn for the last slice, kept with the state so a demo run again draws at once.
+    var wood: TreeRingWood? by mutableStateOf(null)
+
     var width = 0f
+        private set
+
+    var height = 0f
         private set
 
     var chatTop = 0f
@@ -91,11 +104,22 @@ internal class TreeRingState(val months: List<MonthRing>) {
     var chatH = 0f
         private set
 
+    var chatW = 0f
+        private set
+
+    var wide by mutableStateOf(false)
+        private set
+
+    var hidden: Set<Int> by mutableStateOf(emptySet())
+        private set
+
+    private var gliding = false
+
     var bubbles: () -> List<BubbleBox> = { emptyList() }
+    var landing: (Int) -> List<BubbleBox> = { emptyList() }
     var topMonth: () -> Int = { count - 1 }
     var onEvent: ((TreeRingEvent) -> Unit)? = null
 
-    // Grown from the pith, or (reduced motion) only cross-faded.
     var grows = true
         private set
 
@@ -184,42 +208,82 @@ internal class TreeRingState(val months: List<MonthRing>) {
 
     fun layout(w: Float, h: Float, chatTop: Float, chatH: Float) {
         if (w <= 0f || h <= 0f || chatH <= 0f) return
-        val fit = floor(min(min((w - 52) / 2, (chatH - 216) / 2), 176f))
-        val r = min(max(fit, MinRadius), chatH / 2)
-        val cx = w / 2
-        val cy = chatTop + 58 + r
+        val colW = chatColumnWidth(w, h)
+        val r: Float
+        val cx: Float
+        val cy: Float
+        if (colW < w) {
+            val area = w - colW
+            r = min(area, h) * .42f
+            cx = colW + area / 2
+            cy = h / 2
+        } else {
+            val fit = floor(min(min((w - 52) / 2, (chatH - 216) / 2), 176f))
+            r = min(max(fit, MinRadius), chatH / 2)
+            cx = w / 2
+            cy = min(chatTop + 58 + r, chatTop + chatH - r)
+        }
         val old = slice
         if (
             old != null &&
                 old.r == r &&
                 old.cx == cx &&
                 old.cy == cy &&
+                height == h &&
                 this.chatTop == chatTop &&
-                this.chatH == chatH
+                this.chatH == chatH &&
+                this.chatW == colW
         )
             return
+        val reshaped = old != null && (colW < w) != wide
         width = w
+        height = h
         this.chatTop = chatTop
         this.chatH = chatH
+        chatW = colW
+        wide = colW < w
         slice = SliceGeometry.of(cx, cy, r, IntArray(count) { months[it].count })
         if (old == null || touch == null) {
             sheenX = cx - r * .38f
             sheenY = cy - r * .45f
         }
         if (sel >= 0) snapLabel()
-        // A resize or a turn mid-curl: the bubbles curl from where they now sit.
-        if (flock.isNotEmpty()) recapture()
+        if (reshaped && open) ungrowForNewShape()
         frame++
+    }
+
+    private fun ungrowForNewShape() {
+        press = null
+        touch = null
+        when {
+            pinching || backing -> {
+                pinching = false
+                backing = false
+                tweenTo(0f, UngrowPerUnit) { landed() }
+            }
+            phase == TreeRingPhase.Slice -> exitTo(entry)
+            phase == TreeRingPhase.Growing -> turnAround()
+            else -> Unit
+        }
     }
 
     fun recapture() {
         if (!grows || !open) return
-        flock = capture()
+        flock = capture(if (gliding) landing(dest) else bubbles())
     }
 
-    private fun capture(): List<Flyer> {
+    fun scrolled(req: ScrollRequest) {
+        if (req !== scroll) return
+        gliding = false
+        hidden = emptySet()
+        recapture()
+    }
+
+    fun inChat(id: Int): Boolean = id !in hidden && flock.none { it.id == id }
+
+    private fun capture(boxes: List<BubbleBox> = bubbles()): List<Flyer> {
         val s = slice ?: return emptyList()
-        return bubbles()
+        return boxes
             .filter { it.y + it.h >= chatTop + 2 && it.y <= chatTop + chatH - 2 }
             .map { Flyer(it.id, curlPath(it.x, it.y, it.w, it.h, it.month, s, chatTop, chatH)) }
     }
@@ -230,9 +294,20 @@ internal class TreeRingState(val months: List<MonthRing>) {
 
     fun sliceScale(): Float = if (grows) 1f else lerp(.94f, 1f, smooth(.1f, .6f, p))
 
-    fun chatAlpha(): Float = 1 - smooth(0f, .2f, p)
+    fun chatAlpha(): Float = if (wide) 1f else 1 - smooth(0f, .2f, p)
 
     fun uiAlpha(): Float = smooth(.82f, 1f, p)
+
+    fun barDim(): Float = if (wide) growth() * sliceAlpha() else 0f
+
+    fun hintStrip(): Strip? = slice?.takeIf { wide }?.let { Strip(chatW, it.cx - it.r) }
+
+    fun previewStrip(): Strip? = slice?.takeIf { wide }?.let { Strip(it.cx + it.r, width) }
+
+    fun besideTop(contentH: Float): Float {
+        val s = slice ?: return 0f
+        return (s.cy - contentH / 2).coerceIn(0f, max(0f, height - contentH))
+    }
 
     fun labelAlpha(): Float = if (sel >= 0 && p > .8f && open) smooth(.85f, 1f, p) else 0f
 
@@ -259,7 +334,7 @@ internal class TreeRingState(val months: List<MonthRing>) {
     fun labelTopLeft(): Offset? {
         val at = labelPoint() ?: return null
         val x = (at.x - labelW / 2).coerceIn(8f, max(8f, width - 8 - labelW))
-        val y = max(chatTop + 4, at.y - labelLift - labelH)
+        val y = max((if (wide) 0f else chatTop) + 4, at.y - labelLift - labelH)
         return Offset(x, y)
     }
 
@@ -306,6 +381,7 @@ internal class TreeRingState(val months: List<MonthRing>) {
         grows = !reducedMotion
         fresh = true
         phase = TreeRingPhase.Growing
+        gliding = false
         flock = if (grows) capture() else emptyList()
         tweenTo(1f, GrowPerUnit) { arrived() }
     }
@@ -322,11 +398,19 @@ internal class TreeRingState(val months: List<MonthRing>) {
         dest = m
         grows = !reducedMotion
         phase = TreeRingPhase.Ungrowing
-        flock = emptyList()
-        scroll = ScrollRequest(m)
+        // Beside the slice the chat stays in view, so it glides to the month instead of jumping,
+        // and the bubbles curl straight to where it will land.
+        gliding = wide && grows
+        if (gliding) {
+            hidden = hidden + flock.map { it.id }
+            flock = capture(landing(m))
+        } else {
+            hidden = emptySet()
+            flock = emptyList()
+        }
+        scroll = ScrollRequest(m, gliding)
     }
 
-    // Back the other way from wherever it is, at the speed it has.
     private fun turnAround() {
         if (pinching || backing) return
         fresh = false
@@ -345,7 +429,8 @@ internal class TreeRingState(val months: List<MonthRing>) {
 
     private fun arrived() {
         phase = TreeRingPhase.Slice
-        flock = emptyList()
+        // Beside the chat, the bubbles that curled stay out of it while the slice is open.
+        if (!wide) flock = emptyList()
         if (fresh) onEvent?.invoke(TreeRingEvent.Opened(sel))
         fresh = false
     }
@@ -366,6 +451,7 @@ internal class TreeRingState(val months: List<MonthRing>) {
         val herm = v0 != null && !reducedMotion
         val v = if (herm) settleVelocity(p, to, v0, seconds) else 0f
         tween = Tween(p, to, seconds, v, herm, then)
+        frame++
     }
 
     fun pointerDown(x: Float, y: Float) {
@@ -623,6 +709,8 @@ internal class TreeRingState(val months: List<MonthRing>) {
         labelAim = -PI.toFloat() / 2
         labelOn = false
         grows = true
+        gliding = false
+        hidden = emptySet()
         scroll = ScrollRequest(-1)
         slice?.let {
             sheenX = it.cx - it.r * .38f
@@ -648,5 +736,9 @@ internal class TreeRingState(val months: List<MonthRing>) {
         const val GlowHoldReduced = .9f * 1.3f
         const val TapSeconds = .6f
         const val MinRadius = 64f
+        const val WideColumn = 420f
+
+        // The chat's glide to the exit month ends as the first bubble peels off the rings.
+        const val GlideSeconds = (1 - .7f) * UngrowPerUnit
     }
 }
