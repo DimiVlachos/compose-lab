@@ -2,16 +2,25 @@
 
 package dev.dimvlachos.lab.crystalballdemo
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.MonotonicFrameClock
+import co.touchlab.kermit.LogWriter
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import dev.dimvlachos.lab.catalog.Catalog
 import dev.dimvlachos.lab.core.demo.DemoTag
 import dev.dimvlachos.lab.core.demo.FakeController
+import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 
 class CrystalBallDemosTest {
     private val demo = CrystalBallDemos.all.single()
@@ -61,5 +70,48 @@ class CrystalBallDemosTest {
     @Test
     fun theClipFitsInTwentySeconds() {
         assertTrue(demo.script.nominalDuration <= 20.seconds, "${demo.script.nominalDuration}")
+    }
+
+    // A step whose moment never comes gives up after 12 s, and says so in the recorder's log.
+    @Test
+    fun aStepThatWaitsTwelveSecondsSaysSoUnderLabRecorder() = runTest {
+        val heard = mutableListOf<Triple<Severity, String, String>>()
+        val before = Logger.config.logWriterList
+        Logger.setLogWriters(
+            object : LogWriter() {
+                override fun log(
+                    severity: Severity,
+                    message: String,
+                    tag: String,
+                    throwable: Throwable?,
+                ) {
+                    heard += Triple(severity, tag, message)
+                }
+            },
+        )
+        try {
+            val clock =
+                object : MonotonicFrameClock {
+                    override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+                        delay(16)
+                        return onFrame(testScheduler.currentTime * 1_000_000L)
+                    }
+                }
+            val scope = CoroutineScope(backgroundScope.coroutineContext + clock)
+            val hand = CrystalBallHand(CrystalBallState(emptyList(), TextFieldState(), scope))
+            withContext(clock) { hand.play(CrystalBallDemos.Read) }
+        } finally {
+            Logger.setLogWriters(before)
+        }
+        assertEquals(
+            listOf(
+                Triple(
+                    Severity.Warn,
+                    "LabRecorder",
+                    "LAB_WARN crystalball.search: read waited 12 s",
+                ),
+            ),
+            heard,
+        )
     }
 }

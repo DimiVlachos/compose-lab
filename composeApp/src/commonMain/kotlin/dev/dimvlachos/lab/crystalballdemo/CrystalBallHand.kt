@@ -7,6 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
+import dev.dimvlachos.lab.core.demo.RecordingLog
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallState
 import dev.dimvlachos.lab.core.presentation.components.crystalball.SlotPhase
 import kotlin.math.PI
@@ -14,7 +18,10 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 @Stable
-internal class CrystalBallHand(private val ball: CrystalBallState) {
+internal class CrystalBallHand(
+    private val ball: CrystalBallState,
+    private val sounds: SoundPlayer = SilentSoundPlayer,
+) {
     var at by mutableStateOf(Offset.Zero)
         private set
 
@@ -65,6 +72,8 @@ internal class CrystalBallHand(private val ball: CrystalBallState) {
                 if (stopped) return
                 val ch = text[i]
                 ball.field.edit { append(ch) }
+                // The hand's own key: real typing has the keyboard's click.
+                sounds.play(Sound.CrystalKey)
                 due += CrystalBallDemos.KeyMs
                 i++
             }
@@ -73,13 +82,13 @@ internal class CrystalBallHand(private val ball: CrystalBallState) {
 
     private suspend fun read() {
         move(Offset(screenW * .74f, screenH * .66f), CrystalBallDemos.AsideMs)
-        waitFor { risen() }
+        waitFor(CrystalBallDemos.Read) { risen() }
     }
 
     // From the ball itself, never left of it: a drag that starts near the side edge is Android's
     // back gesture.
     private suspend fun sweep() {
-        waitFor { risen() }
+        waitFor(CrystalBallDemos.Sweep) { risen() }
         if (stopped) return
         val b = ball.ball
         val sx = CrystalBallDemos.sweepFrom(b.x)
@@ -100,7 +109,9 @@ internal class CrystalBallHand(private val ball: CrystalBallState) {
     private suspend fun settle() {
         val b = ball.ball
         move(Offset(b.x + 90f, b.y + 150f), CrystalBallDemos.SweepAsideMs)
-        waitFor { !ball.clearing && ball.slots.all { it.phase == SlotPhase.Empty } }
+        waitFor(CrystalBallDemos.Settle) {
+            !ball.clearing && ball.slots.all { it.phase == SlotPhase.Empty }
+        }
         hide()
     }
 
@@ -109,12 +120,14 @@ internal class CrystalBallHand(private val ball: CrystalBallState) {
             ball.expanded &&
             ball.slots.none { it.phase == SlotPhase.Pending || it.phase == SlotPhase.Entering }
 
-    private suspend fun waitFor(ready: () -> Boolean) {
+    private suspend fun waitFor(step: String, ready: () -> Boolean) {
         var waited = 0L
-        while (!stopped && !ready() && waited < 12_000L) {
+        while (!stopped && !ready() && waited < WaitMs) {
             delay(40)
             waited += 40
         }
+        if (waited >= WaitMs && !stopped && !ready())
+            RecordingLog.waited(CrystalBallDemos.Id, step, WaitMs / 1000)
     }
 
     private suspend fun show() {
@@ -148,5 +161,9 @@ internal class CrystalBallHand(private val ball: CrystalBallState) {
             withFrameNanos { t -> p = ((t - start) / 1e6f / ms).coerceIn(0f, 1f) }
             frame(p)
         }
+    }
+
+    private companion object {
+        const val WaitMs = 12_000L
     }
 }

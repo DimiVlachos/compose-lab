@@ -2094,6 +2094,77 @@ def ship_clips(rng, rate):
     return {name: [v * k for v in clip] for name, clip in clips.items()}
 
 
+# ---------- Crystal ball search ----------
+# Glass and breath: a tiny tick per key, a pentatonic tink as each letter lands in the ball, a
+# shimmer as each suggestion rides out, a swallow as the ball clouds and takes everything back, and
+# a stir of air when the mist is touched. The prototype's WebAudio tone() and air(), at its levels
+# against each other.
+
+CRYSTAL_PENTA = [0, 2, 4, 7, 9, 12, 14]
+
+
+def crystal_tone(rate, f0, f1, dur, gain, at=0.0, attack=0.008):
+    """The prototype's tone(): a sine gliding from f0 to f1 over dur, rising to gain over attack and
+    falling to nothing 50 ms after dur, all exponentially, as WebAudio's ramps."""
+    n = seconds(at + dur + 0.08, rate)
+    end = dur + 0.05
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / rate - at
+        if t < 0:
+            out.append(0.0)
+            continue
+        f = f0 * (f1 / f0) ** min(1.0, t / dur)
+        phase += f / rate
+        if t < attack:
+            env = 0.0001 * (gain / 0.0001) ** (t / attack)
+        elif t < end:
+            env = gain * (0.0001 / gain) ** ((t - attack) / (end - attack))
+        else:
+            env = 0.0
+        out.append(math.sin(2 * math.pi * phase) * env)
+    return out
+
+
+def crystal_air(rng, rate, f0, f1, peak, attack, dur, q):
+    """The prototype's air(): noise through a band-pass gliding from f0 to f1, swelled to peak over
+    attack and gone by dur."""
+    n = seconds(dur + 0.05, rate)
+    band = sweep_bandpass(noise(n, rng), f0, f1, q, dur, rate)
+    env = []
+    for i in range(n):
+        t = i / rate
+        if t < attack:
+            env.append(0.0001 * (peak / 0.0001) ** (t / attack))
+        elif t < dur:
+            env.append(peak * (0.0001 / peak) ** ((t - attack) / (dur - attack)))
+        else:
+            env.append(0.0)
+    return mul(band, env)
+
+
+def crystal_clips(rng, rate):
+    """The ball's clips, from the prototype's keyTick(), tink(n), shimmer(k), swallow() and stir(),
+    scaled together so the loudest peaks at 0.6."""
+    clips = {"crystal_key": crystal_tone(rate, 1700, 1300, 0.018, 0.01)}
+    for n, step in enumerate(CRYSTAL_PENTA, start=1):
+        f = 1046 * 2 ** (step / 12)
+        clips[f"crystal_tink_{n}"] = mix(crystal_tone(rate, f, f * 0.997, 0.5, 0.02), crystal_tone(rate, f * 2.76, f * 2.75, 0.22, 0.006))
+    for k, f in enumerate([523.3, 659.3, 784, 987.8], start=1):
+        tracks = [crystal_tone(rate, f, f * 1.002, 1.1, 0.016, 0, 0.16), crystal_tone(rate, f * 2, f * 2.004, 0.7, 0.005, 0.04, 0.2)]
+        if k == 1:
+            tracks.append(crystal_air(rng, rate, 2600, 3800, 0.025, 0.25, 1.2, 2))
+        clips[f"crystal_shimmer_{k}"] = mix(*tracks)
+    clips["crystal_swallow"] = mix(
+        crystal_air(rng, rate, 1100, 260, 0.09, 0.22, 1.1, 0.7),
+        crystal_tone(rate, 988, 659, 0.7, 0.018, 0.05, 0.05),
+        crystal_tone(rate, 1480, 990, 0.6, 0.007, 0.1, 0.05),
+    )
+    clips["crystal_stir"] = crystal_air(rng, rate, 700, 1300, 0.03, 0.1, 0.4, 0.9)
+    k = 0.6 / max(max(abs(v) for v in clip) for clip in clips.values())
+    return {name: fade([v * k for v in clip], rate, 0.0, 0.01) for name, clip in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2259,6 +2330,9 @@ def main():
         write(name, clip, soft if name == "cloud_hiss" else fast)
     # At 22050 Hz: nothing in them is over 5.2 kHz, and the glow's 1.6 s stay small.
     for name, clip in watermark_clips(random.Random(1218), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest partial, the top tink's, sits at 6.5 kHz.
+    for name, clip in crystal_clips(random.Random(1218), soft).items():
         write(name, clip, soft)
 
 

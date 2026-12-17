@@ -52,7 +52,6 @@ internal enum class SweepResult {
 }
 
 internal enum class BallSound {
-    Key,
     Tink,
     Shimmer,
     Swallow,
@@ -302,7 +301,6 @@ internal class CrystalBallState(
         query = v
         if (v.length > prev.length && v.startsWith(prev)) {
             for (i in prev.length until v.length) {
-                onSound?.invoke(BallSound.Key, i)
                 if (v[i] == ' ') continue
                 val p = glyphs?.at(v, i) ?: continue
                 flyIn(v[i], p.x, p.y, 0f, peel = true, n = i)

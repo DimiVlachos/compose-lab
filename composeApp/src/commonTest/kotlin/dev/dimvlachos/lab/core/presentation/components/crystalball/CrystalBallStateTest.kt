@@ -534,6 +534,15 @@ class CrystalBallStateTest {
     }
 
     @Test
+    fun realTypingPlaysNoKeyTick() = runTest {
+        val s = ball()
+        val heard = mutableListOf<BallSound>()
+        s.onSound = { sound, _ -> heard += sound }
+        s.type("haunt")
+        assertEquals(emptyList(), heard)
+    }
+
+    @Test
     fun theMarkIsTheMatchedWordPrefix() {
         assertEquals(0 until 5, CrystalBallState.markOf("Haunted hayride", "haunt"))
         assertEquals(4 until 9, CrystalBallState.markOf("Hot cider tasting", "cider"))

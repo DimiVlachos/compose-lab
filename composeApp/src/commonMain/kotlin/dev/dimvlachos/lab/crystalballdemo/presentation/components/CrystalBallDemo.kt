@@ -56,8 +56,10 @@ import androidx.compose.ui.unit.sp
 import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.demo.demoInsets
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallPainter
 import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallSearch
+import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallSounds
 import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallState
 import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallText
 import dev.dimvlachos.lab.core.presentation.components.crystalball.EventItem
@@ -144,8 +146,9 @@ internal fun CrystalBallDemo(
     ball: CrystalBallState = rememberCrystalBall(),
     reducedMotion: Boolean = rememberReducedMotion(),
 ) {
+    val sounds = rememberSoundPlayer(CrystalBallSounds)
     SideEffect { ball.reducedMotion = reducedMotion }
-    val hand = remember(ball) { CrystalBallHand(ball) }
+    val hand = remember(ball, sounds) { CrystalBallHand(ball, sounds) }
     // The script's moves take turns: each waits for the ball before it.
     val turn = remember { Mutex() }
     DisposableEffect(state, hand) {
@@ -198,6 +201,7 @@ internal fun CrystalBallDemo(
             text,
             colors,
             modifier = Modifier.fillMaxSize(),
+            sounds = sounds,
             painter = KeptBall.painter,
             onTouch = { hand.stop() },
             header = { Header(colors) },

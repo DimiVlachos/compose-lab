@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,6 +62,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
@@ -110,6 +113,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
 import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallState.Companion.FooterH
@@ -118,6 +127,51 @@ import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallSt
 import dev.dimvlachos.lab.core.presentation.components.crystalball.CrystalBallState.Companion.smooth
 import dev.dimvlachos.lab.core.presentation.ui.CrystalBallScreenColors
 import kotlin.math.roundToInt
+
+internal val CrystalBallSounds =
+    setOf(
+        Sound.CrystalKey,
+        Sound.CrystalTink1,
+        Sound.CrystalTink2,
+        Sound.CrystalTink3,
+        Sound.CrystalTink4,
+        Sound.CrystalTink5,
+        Sound.CrystalTink6,
+        Sound.CrystalTink7,
+        Sound.CrystalShimmer1,
+        Sound.CrystalShimmer2,
+        Sound.CrystalShimmer3,
+        Sound.CrystalShimmer4,
+        Sound.CrystalSwallow,
+        Sound.CrystalStir,
+    )
+
+private val Tinks =
+    listOf(
+        Sound.CrystalTink1,
+        Sound.CrystalTink2,
+        Sound.CrystalTink3,
+        Sound.CrystalTink4,
+        Sound.CrystalTink5,
+        Sound.CrystalTink6,
+        Sound.CrystalTink7,
+    )
+
+private val Shimmers =
+    listOf(
+        Sound.CrystalShimmer1,
+        Sound.CrystalShimmer2,
+        Sound.CrystalShimmer3,
+        Sound.CrystalShimmer4,
+    )
+
+private fun clipOf(sound: BallSound, n: Int): Sound =
+    when (sound) {
+        BallSound.Tink -> Tinks[n.mod(Tinks.size)]
+        BallSound.Shimmer -> Shimmers[n.mod(Shimmers.size)]
+        BallSound.Swallow -> Sound.CrystalSwallow
+        BallSound.Stir -> Sound.CrystalStir
+    }
 
 internal class CrystalBallText(
     val label: String,
@@ -149,6 +203,7 @@ internal fun CrystalBallSearch(
     text: CrystalBallText,
     colors: CrystalBallScreenColors,
     modifier: Modifier = Modifier,
+    sounds: SoundPlayer = SilentSoundPlayer,
     painter: CrystalBallPainter = remember { CrystalBallPainter() },
     focus: FocusRequester = remember { FocusRequester() },
     onTouch: () -> Unit = {},
@@ -163,7 +218,14 @@ internal fun CrystalBallSearch(
     val fieldStyle = TextStyle(color = colors.ink, fontSize = FieldFont.sp)
     val letterSize = with(density) { FieldFont.sp.toDp().value }
 
-    LaunchedEffect(state) { state.animate() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(state, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { state.animate() }
+    }
+    DisposableEffect(state, sounds) {
+        state.onSound = { sound, n -> sounds.play(clipOf(sound, n)) }
+        onDispose { state.onSound = null }
+    }
     LaunchedEffect(state) {
         snapshotFlow { state.field.text.toString() }.collect { state.onText(it) }
     }
@@ -241,24 +303,54 @@ internal fun CrystalBallSearch(
                 }
                 .keepSystemGesturesOff(),
         )
+        // In the dark the wisps add up as light, among themselves only: they get a layer of their
+        // own while one flies, and none the rest of the time.
         Canvas(
             Modifier.fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .graphicsLayer {
+                    state.frame
+                    compositingStrategy =
+                        if (colors.dark && state.wisps.isNotEmpty()) CompositingStrategy.Offscreen
+                        else CompositingStrategy.Auto
+                }
                 .clearAndSetSemantics {},
         ) {
             state.frame
-            val k = this.density
-            drawIntoCanvas {
-                val c = Canvas2D(it, size.width.toInt(), size.height.toInt())
-                c.scale(k, k)
-                with(painter) {
-                    c.drawWisps(state, colors)
-                    c.drawBall(state, state.now / 1000f, k)
-                    c.drawFlights(state, colors, measurer, letterSize, k)
+            overlay(0f, 0f) { with(painter) { drawWisps(state, colors) } }
+        }
+        // The mist adds up as light on the glass, which is opaque, so the ball needs no layer.
+        Canvas(
+            Modifier.offset {
+                    IntOffset(
+                        ((places.ballX - BallReach) * density.density).roundToInt(),
+                        ((places.ballY - BallReach) * density.density).roundToInt(),
+                    )
                 }
+                .size((BallReach * 2).dp)
+                .clearAndSetSemantics {},
+        ) {
+            state.frame
+            overlay(places.ballX - BallReach, places.ballY - BallReach) {
+                with(painter) { drawBall(state, state.mist, it) }
+            }
+        }
+        Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+            state.frame
+            overlay(0f, 0f) {
+                with(painter) { drawFlights(state, colors, measurer, letterSize, it) }
             }
         }
         LiveRegion(state, text)
+    }
+}
+
+private fun DrawScope.overlay(x: Float, y: Float, draw: Canvas2D.(density: Float) -> Unit) {
+    val k = density
+    drawIntoCanvas {
+        val c = Canvas2D(it, size.width.toInt(), size.height.toInt())
+        c.scale(k, k)
+        c.translate(-x, -y)
+        c.draw(k)
     }
 }
 
@@ -339,7 +431,7 @@ private fun Field(
                 val d = density.density
                 val center = Offset(c.x / d, c.y / d - 2f)
                 if (center != state.ball) {
-                    state.ballAt(center, 44f * .34f)
+                    state.ballAt(center, BallR)
                     painter.moved()
                 }
                 places.ballX = center.x
@@ -352,6 +444,7 @@ private fun Field(
                 Modifier.weight(1f)
                     .fillMaxSize()
                     .focusRequester(focus)
+                    .onFocusChanged { state.focused = it.isFocused }
                     .onPreviewKeyEvent { keys(it, state) { focusManager.clearFocus() } }
                     .semantics { contentDescription = text.label }
                     .testTag("search"),
@@ -845,6 +938,10 @@ private fun LineIcon(path: String, color: Color, w: Float, h: Float, stroke: Flo
 private const val FieldFont = 16.5f
 private const val TitleLineH = 22f
 private const val SweepReach = 37f
+private const val BallR = 44f * .34f
+
+// The halo's reach, the farthest the ball draws from its centre.
+private const val BallReach = BallR * 2.6f + 1f
 private val TitleStyle = TextStyle(fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
 private val ChipShape = RoundedCornerShape(50)
 private const val SparklePath =

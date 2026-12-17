@@ -12,6 +12,8 @@ import kotlin.math.max
 import kotlin.time.Duration.Companion.milliseconds
 
 internal object CrystalBallDemos {
+    const val Id = "crystalball.search"
+
     const val Field = "field"
     const val Type = "type"
     const val Read = "read"
@@ -67,7 +69,7 @@ internal object CrystalBallDemos {
     val all =
         listOf(
             Demo(
-                "crystalball.search",
+                Id,
                 Res.string.demo_crystalball,
                 search,
                 description = Res.string.demo_crystalball_description,
