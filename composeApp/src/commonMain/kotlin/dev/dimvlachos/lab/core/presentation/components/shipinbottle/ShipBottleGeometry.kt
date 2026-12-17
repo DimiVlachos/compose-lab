@@ -8,6 +8,7 @@ import dev.dimvlachos.lab.core.presentation.components.shipinbottle.ShipBottleSt
 import dev.dimvlachos.lab.core.presentation.components.shipinbottle.ShipBottleState.Companion.smooth
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -50,7 +51,22 @@ internal class ShipBottleGeometry(val model: ShipModel = ShipModel.Default) {
     var readerH = 0f
         private set
 
+    var readerW = 0f
+        private set
+
+    var wide = false
+        private set
+
+    var shelfLeft = 0f
+        private set
+
+    var shelfWidth = 0f
+        private set
+
     var plankTop = 0f
+        private set
+
+    var plank1 = 0f
         private set
 
     var k = 1f
@@ -60,6 +76,9 @@ internal class ShipBottleGeometry(val model: ShipModel = ShipModel.Default) {
         private set
 
     var ay = 0f
+        private set
+
+    var ay1 = 0f
         private set
 
     var b1 = 0f
@@ -93,26 +112,77 @@ internal class ShipBottleGeometry(val model: ShipModel = ShipModel.Default) {
 
     private var key = ""
 
+    var stamp = 0
+        private set
+
     fun layout(w: Float, h: Float, readerTop: Float, readerH: Float, plankTop: Float): Boolean {
         if (w <= 0f || h <= 0f || readerH <= 0f) return false
-        val next = "$w,$h,$readerTop,$readerH,$plankTop"
-        if (next == key) return false
-        key = next
+        if (!rekey("$w,$h,$readerTop,$readerH,$plankTop")) return false
         width = w
         height = h
+        wide = false
         this.readerTop = readerTop
         this.readerH = readerH
-        this.plankTop = plankTop
-        val aspect = w / readerH
-        model.masts.forEachIndexed { i, m -> sailH[i] = min(m.width / aspect, m.length - 6f) }
+        readerW = w
+        shelfLeft = 0f
+        shelfWidth = w
         k = ((w - 28f - 96f) / (BottleDims(1f).len * 2f)).coerceIn(.7f, 1.1f)
         dims = BottleDims(k)
+        this.plankTop = plankTop
+        plank1 = plankTop
         ay = plankTop - 6f * k - dims.body
+        ay1 = ay
         b1 = 14f
         b2 = w - 14f - dims.len
+        place()
+        return true
+    }
+
+    // A wide stage: the reader fills the left under the bar, and the shelf is a column on the
+    // right with one bottle above the other, each on its own plank with its caption under it.
+    fun layoutWide(w: Float, h: Float, readerTop: Float): Boolean {
+        val readerH = h - readerTop
+        if (w <= 0f || h <= 0f || readerH <= 0f) return false
+        if (!rekey("wide,$w,$h,$readerTop")) return false
+        width = w
+        height = h
+        wide = true
+        this.readerTop = readerTop
+        this.readerH = readerH
+        val len = BottleDims(1f).len
+        val room = readerH - COLUMN_HEADER - COLUMN_FOOT
+        val byHeight = (room / 2f - CAPTION_DEPTH) / BOTTLE_RISE
+        val byWidth = (w * COLUMN_SHARE - 2f * COLUMN_PAD) / len
+        k = min(byHeight, byWidth).coerceIn(.7f, 1.1f)
+        dims = BottleDims(k)
+        shelfWidth = max(dims.len + 2f * COLUMN_PAD, COLUMN_MIN)
+        shelfLeft = w - shelfWidth
+        readerW = shelfLeft
+        val slot = BOTTLE_RISE * k + CAPTION_DEPTH
+        val gap = max(0f, (room - 2f * slot) / 3f)
+        plank1 = readerTop + COLUMN_HEADER + gap + BOTTLE_RISE * k
+        plankTop = plank1 + CAPTION_DEPTH + gap + BOTTLE_RISE * k
+        ay1 = plank1 - 6f * k - dims.body
+        ay = plankTop - 6f * k - dims.body
+        b1 = shelfLeft + (shelfWidth - dims.len) / 2f
+        b2 = b1
+        place()
+        return true
+    }
+
+    private fun rekey(next: String): Boolean {
+        if (next == key) return false
+        key = next
+        stamp++
+        return true
+    }
+
+    private fun place() {
+        val aspect = readerW / readerH
+        model.masts.forEachIndexed { i, m -> sailH[i] = min(m.width / aspect, m.length - 6f) }
         smallScale = .6f * k
-        bigScale = min(4.4f, min(w * .86f / 71f, readerH * .62f / 46f))
-        stage = Offset(w / 2f + 18f, readerTop + readerH * .64f)
+        bigScale = min(4.4f, min(readerW * .86f / 71f, readerH * .62f / 46f))
+        stage = Offset(readerW / 2f + 18f, readerTop + readerH * .64f)
         val last = model.masts.last()
         val lead = (last.x + last.length) * smallScale
         entry = Offset(b2 - lead - 4f * k, ay + .5f * k)
@@ -122,7 +192,6 @@ internal class ShipBottleGeometry(val model: ShipModel = ShipModel.Default) {
         c1 = Offset(stage.x - 10f, stage.y + 90f)
         c2 = Offset(entry.x - d, entry.y)
         tag = Offset(b2 - 24f * k, ay + 22f * k)
-        return true
     }
 
     // One Bézier from the stage to the neck whose end tangent matches the straight slide inside.
@@ -186,12 +255,12 @@ internal class ShipBottleGeometry(val model: ShipModel = ShipModel.Default) {
             (if (page == 0) 1f else smooth(0f, .25f, pageProgress(page, t)))
 
     fun cardRect(scale: Float): Rect {
-        val cx = width / 2f
+        val cx = readerW / 2f
         val cy = readerTop + readerH / 2f
         return Rect(
-            cx - width * scale / 2f,
+            cx - readerW * scale / 2f,
             cy - readerH * scale / 2f,
-            cx + width * scale / 2f,
+            cx + readerW * scale / 2f,
             cy + readerH * scale / 2f,
         )
     }
@@ -218,7 +287,7 @@ internal class ShipBottleGeometry(val model: ShipModel = ShipModel.Default) {
 
     // The card's 16 dp corners, scaled with the page, and gone by the time it is a sail.
     fun pageRadius(page: Int, t: Float): Float =
-        16f * pageRect(page, t).width / width * (1f - pageProgress(page, t))
+        16f * pageRect(page, t).width / readerW * (1f - pageProgress(page, t))
 
     fun mastPoint(p: ShipPose, mast: Int, d: Float): Offset {
         val a = p.fold * ShipModel.FOLD_RAD
@@ -320,6 +389,13 @@ internal class ShipBottleGeometry(val model: ShipModel = ShipModel.Default) {
         const val BACK_START = TW + 1.3f
         const val BACK_END = TW + 2.3f
         const val FLIGHT_SPLIT = .55f
+        const val BOTTLE_RISE = 58f
+        const val CAPTION_DEPTH = 45f
+        const val COLUMN_HEADER = 44f
+        const val COLUMN_FOOT = 8f
+        const val COLUMN_PAD = 14f
+        const val COLUMN_MIN = 136f
+        const val COLUMN_SHARE = .4f
 
         fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 

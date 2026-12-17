@@ -20,6 +20,25 @@ class ShipBottleGeometryTest {
 
     private val sizes = listOf(360f to 690f, 360f to 588f, 412f to 820f, 427f to 844f)
 
+    // A phone on its side under the same bar: the OnePlus's short stage, and a taller one.
+    private fun laidOutWide(w: Float, h: Float) =
+        ShipBottleGeometry().also { assertTrue(it.layoutWide(w, h, readerTop = 49f)) }
+
+    private val wideSizes = listOf(640f to 270f, 915f to 412f)
+
+    private fun ShipBottleGeometry.assertClearsTheNeck(t: Float, label: String): Int {
+        val b = dims
+        var sampled = 0
+        for (p in shipPoints(pose(t))) {
+            if (p.x > b2 + 1f && p.x < b2 + b.lip + b.neck && abs(p.y - ay) < b.body * 1.6f) {
+                sampled++
+                val clearance = b.neckR - b.glass - abs(p.y - ay)
+                assertTrue(clearance > 0f, "$label at $t: $clearance")
+            }
+        }
+        return sampled
+    }
+
     @Test
     fun theFoldedShipClearsTheNeckAllTheWayIn() {
         for ((w, h) in sizes) {
@@ -63,6 +82,52 @@ class ShipBottleGeometryTest {
             val g = laidOut(w, h)
             assertTrue(g.b1 >= 0f && g.b2 + g.dims.len <= w, "$w")
             assertTrue(g.b1 + g.dims.len < g.entry.x - 41f * g.smallScale, "$w")
+        }
+    }
+
+    @Test
+    fun onAWideStageBothBottlesStandInTheRightColumnBesideAReadableReader() {
+        for ((w, h) in wideSizes) {
+            val g = laidOutWide(w, h)
+            val b = g.dims
+            assertTrue(g.k >= .7f, "$w×$h k ${g.k}")
+            assertTrue(g.readerW >= 160f, "$w×$h reader ${g.readerW}")
+            assertEquals(g.readerW, g.shelfLeft)
+            assertEquals(w, g.shelfLeft + g.shelfWidth)
+            for ((x0, ay, plank) in
+                listOf(Triple(g.b1, g.ay1, g.plank1), Triple(g.b2, g.ay, g.plankTop))) {
+                assertTrue(x0 >= g.shelfLeft && x0 + b.len <= w, "$w×$h x $x0")
+                assertTrue(ay - b.body >= g.readerTop, "$w×$h top ${ay - b.body}")
+                assertEquals(plank, ay + 6f * g.k + b.body, 1e-3f)
+            }
+            assertTrue(
+                g.plank1 + ShipBottleGeometry.CAPTION_DEPTH <= g.ay - b.body,
+                "$w×$h overlap",
+            )
+            assertTrue(g.plankTop + ShipBottleGeometry.CAPTION_DEPTH <= h, "$w×$h foot")
+            assertTrue(g.entry.x - 41f * g.smallScale > 0f, "$w×$h")
+        }
+    }
+
+    @Test
+    fun onAWideStageTheShipFliesAcrossIntoTheNeckWithoutTouchingTheGlass() {
+        for ((w, h) in wideSizes) {
+            val g = laidOutWide(w, h)
+            assertTrue(g.stage.x < g.shelfLeft, "$w×$h starts in the reader")
+            var sampled = 0
+            var t = TRAVEL_START
+            while (t <= TW) {
+                sampled += g.assertClearsTheNeck(t, "$w×$h")
+                val p = g.pose(t)
+                assertTrue(p.y in g.readerTop..h && p.x in 0f..w, "$w×$h at $t: ${p.x},${p.y}")
+                t += .01f
+            }
+            assertTrue(sampled > 20, "$w×$h $sampled")
+            val b = g.dims
+            for (p in g.shipPoints(g.pose(TE))) {
+                assertTrue(abs(p.y - g.ay) < b.body - b.glass, "$w×$h $p")
+                assertTrue(p.x > g.b2 + b.lip + b.neck && p.x < g.b2 + b.len, "$w×$h $p")
+            }
         }
     }
 
