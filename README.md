@@ -66,6 +66,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark) | `watermark` | `watermark.info` | A chat message's info as a bill held up to the window: hold your message and lift it, and the bubble turns to cotton paper with its delivery details showing through as a watermark |
 | [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop) | `marblecrop` | `marblecrop.crop` | A photo editor's Crop screen with the photo set in a block of marble: drive a steel chisel in and the edge breaks away in chips that carry the picture, and Undo flies them back |
 | [Ship in a bottle offline](#ship-in-a-bottle-offline-corepresentationcomponentsshipinbottle) | `shipinbottle` | `shipinbottle.offline` | Save for offline as a ship in a bottle: the article's pages become the sails of a little walnut ship that slides stern first into a bottle on the shelf; pull the thread to raise its masts, and the cork goes in |
+| [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball) | `crystalball` | `crystalball.search` | A search field whose magnifier is a crystal ball: typed letters sink into its mist, suggestions curl out of it as wisps, and a sweep across it clears the search |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -117,6 +118,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark)
 - [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop)
 - [Ship in a bottle offline](#ship-in-a-bottle-offline-corepresentationcomponentsshipinbottle)
+- [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1316,6 +1318,28 @@ The demo, `shipinbottle.offline`, is "The Last Keeper of Cape Arden Light" from 
 ```kotlin
 val ship = remember { ShipBottleState() }
 ShipBottleReader(ship, text, reducedMotion = reducedMotion, sounds = sounds)
+```
+
+## Crystal ball search (`core/presentation/components/crystalball/`)
+
+![](docs/media/crystalball.search.gif)
+
+A small town's what's-on guide for Halloween night, with a search field whose magnifier is a little crystal ball on a brass stand. Every letter you type peels off the field and sinks into the ball's mist. Pause, and the ball reads: the suggestions curl out of it as wisps and condense into rows. Type more and a row that still fits glides to its new place, while the ones that don't sink back in. Sweep a finger across the ball, the way a fortune teller waves a hand over it, and it clouds over and draws your words and the suggestions back in; × and the keyboard's Search key do the same.
+
+- **The ball.** Smoked glass with four mist blobs on slow orbits, two swirl strands, a rim light and a highlight, on a brass stand, in the field's leading slot. The mist speeds up and warms while the ball reads. The halo and the glass's still parts are baked once per size into sprites, and the gradients that only change in strength are made once, so a frame makes no new shader for the ball and nothing is clipped. Its light follows two low-pass stages, so a landing letter never makes it pop.
+- **Letters.** A typed letter's place comes from the field's `TextLayoutResult`. A copy starts in the field's ink exactly over it and flies a quadratic arc into the ball, warming to amber as it lifts. On a clear the real glyphs leave the field on the same frame their copies set off, so nothing blinks.
+- **Wisps.** After a 560 ms pause each suggestion rides a wisp that spirals out of the ball and peels off toward its row. Its trail is sampled along the curve, so it doesn't depend on the frame rate. The row condenses as its blur and letter spacing ease to nothing, and it takes a tap as soon as it shows at all. A row dropped while its wisp is still flying fades where it is.
+- **Sweep.** A finger that starts on the ball clears once it has travelled 40 dp, or 32 dp sideways, so a fast swipe's few samples still count. The fog follows the finger first, and a short wobble only stirs it, which then settles on a critically damped spring. The ball and the strip out to the screen's edge are kept off Android's back gesture.
+- **Nothing in the mist.** When nothing matches, three hint chips, pumpkin, ghost and cider, condense out of the ball like rows; tapping one fills the query and the ball reads it.
+- **Feel and sound.** A key tick, a pentatonic tink as each letter lands, a shimmer as each suggestion rides out, a swallow as the ball takes everything back, and a stir of air when it is touched.
+- **Screen readers and keys.** The field is a plain search field and the panel a list whose rows and chips are options; ↑ and ↓ move through them and Enter picks. A live region says how many suggestions rose, which one was picked, and "Search cleared".
+- **Reduced motion.** No letters fly, and the rows show and clear at once.
+
+The demo, `crystalball.search`, is Larkspur Hollow's guide for Halloween night. Its script types "haunt" without focusing the field, so no keyboard comes up over the clip, waits for the suggestions to rise, and sweeps across the ball, so it ends as it began.
+
+```kotlin
+val ball = remember { CrystalBallState(events, field, scope) }
+CrystalBallSearch(ball, text, colors, sounds = sounds)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
