@@ -92,9 +92,6 @@ internal object ShadowSculptureTimeline {
         )
     }
 
-    // The app's window grows out of the icon: its rect and corner radius morph together, the Home
-    // screen zooms a little and dims behind it, and the icon's art gives way to the room inside it
-    // over the first 40 % of the growth.
     fun window(scene: ShadowSculptureScene, tau: Float): WindowMorph {
         val e = 1f - home(tau)
         val icon = scene.icon

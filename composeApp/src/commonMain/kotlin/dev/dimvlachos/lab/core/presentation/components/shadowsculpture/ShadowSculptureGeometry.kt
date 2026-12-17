@@ -216,10 +216,15 @@ internal class ShadowSculptureScene(val width: Float, val height: Float, val nav
         )
     }
 
-    fun onBand(y: Float): Boolean = y > height - BarY - 9f
+    // The home bar and its band rise with the nav inset, so 3-button navigation never covers them.
+    val barY: Float = BarY + nav - Nav
+
+    val systemZone: Float = SystemZone + nav - Nav
+
+    fun onBand(y: Float): Boolean = y > height - barY - 9f && y < height - systemZone
 
     fun onPill(x: Float, y: Float): Boolean =
-        y > height - BarY - 6f && y < height - BarY + 12f && kotlin.math.abs(x - width / 2f) < 64f
+        y > height - barY - 6f && y < height - barY + 12f && kotlin.math.abs(x - width / 2f) < 64f
 
     fun onIcon(x: Float, y: Float): Boolean =
         x >= icon.left - 6f && x <= icon.right + 6f && y >= icon.top - 6f && y <= icon.bottom + 20f
@@ -344,6 +349,9 @@ internal class ShadowSculptureScene(val width: Float, val height: Float, val nav
         const val BarY = 37f
         const val BarW = 128f
         const val BarH = 4.5f
+
+        // Android's own home gesture starts in the bottom 24 dp, which an app can't take over.
+        const val SystemZone = 24f
 
         fun logoToWall(x: Float, y: Float): Offset = Offset(x * LS, LY0 + y * LS)
 

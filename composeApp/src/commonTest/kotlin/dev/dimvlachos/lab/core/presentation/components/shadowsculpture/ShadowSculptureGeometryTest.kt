@@ -83,6 +83,18 @@ class ShadowSculptureGeometryTest {
     }
 
     @Test
+    fun theHomeBarAndItsBandRiseAboveA48DpNavInset() {
+        val s = ShadowSculptureScene(360f, 744f, nav = 48f)
+        val labels = 744f - 48f - ShadowSculptureScene.TabH + 44f
+        assertFalse(s.onBand(labels), "a tab label")
+        assertTrue(s.onBand(labels + 1f))
+        assertTrue(s.onBand(744f - 49f))
+        assertFalse(s.onBand(744f - 40f), "inside the navigation bar")
+        assertTrue(s.onPill(180f, 744f - 61f + 2f))
+        assertFalse(s.onPill(180f, 744f - 37f + 2f), "where the bar sits over a 24 dp inset")
+    }
+
+    @Test
     fun theTabBarsShadowIsCutFromItsBarNotItsInset() {
         val bar = scene.piece(PieceKind.TabBar)
         assertEquals(66f, bar.shadowHeight)
