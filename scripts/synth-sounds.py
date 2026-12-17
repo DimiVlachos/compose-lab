@@ -1753,6 +1753,57 @@ def frost_hiss(rng, rate):
         w = i / x
         loop[i] = raw[n + i] * (1 - w) + loop[i] * w
     return normalise(loop, 0.3)
+
+# ---------- Hold it to the light ----------
+# A message lifted to the window: a soft paper pick and a small tick as it leaves the chat, a breath
+# of paper rising, a warm two-note glow when the light comes through, and a hush as it settles back.
+# The prototype's WebAudio: band-passed noise and gliding tones, each rising exponentially over a
+# fraction of its length and falling to nothing by its end, through the soft toolkit.
+
+
+def watermark_tone(rate, f0, f1, gain, dur, kind="sine", delay=0.0):
+    """The prototype's tone(): a sine or triangle gliding from f0 to f1 over dur, rising to gain over
+    a quarter of it and falling to nothing at dur."""
+    n = seconds(delay + dur + 0.03, rate)
+    attack = dur * 0.25
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / rate - delay
+        if t < 0:
+            out.append(0.0)
+            continue
+        f = f0 * (f1 / f0) ** min(1.0, t / dur)
+        phase += f / rate
+        if t < attack:
+            env = 0.0001 * (gain / 0.0001) ** (t / attack)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - attack) / (dur - attack))
+        else:
+            env = 0.0
+        p = phase % 1.0
+        wave = math.sin(2 * math.pi * phase) if kind == "sine" else 4 * abs(p - 0.5) - 1
+        out.append(wave * env)
+    return out
+
+
+def watermark_noise(rng, rate, freq, gain, dur, q, delay=0.0):
+    """The prototype's noise(): noise band-passed at freq, rising to gain over 30 % of dur and
+    falling to nothing at dur."""
+    return grave_shot(rng, rate, "bandpass", freq, freq, gain, dur * 0.3, dur, q, delay)
+
+
+def watermark_clips(rng, rate):
+    """The message's clips, from the prototype's snd('pick'|'lift'|'glow'|'lower'), at its levels
+    against each other."""
+    clips = {
+        "watermark_pick": (band_mix((1.0, watermark_noise(rng, rate, 3200, 0.02, 0.16, 1.2)), (1.0, watermark_tone(rate, 520, 540, 0.012, 0.08))), 0.2),
+        "watermark_lift": (band_mix((1.0, watermark_noise(rng, rate, 2400, 0.018, 0.5, 0.6)), (1.0, watermark_noise(rng, rate, 5200, 0.008, 0.35, 1.0, 0.08))), 0.18),
+        "watermark_glow": (band_mix((1.0, watermark_tone(rate, 659, 661, 0.010, 1.4, "triangle")), (1.0, watermark_tone(rate, 988, 990, 0.006, 1.6, "sine", 0.05))), 0.1),
+        "watermark_lower": (watermark_noise(rng, rate, 1800, 0.016, 0.45, 0.6), 0.16),
+    }
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.03)
+            for name, (clip, peak) in clips.items()}
+
 # ---------- Jack-o'-lantern ----------
 # A candle in a carved pumpkin: the prototype's air() bursts, noise through a filter whose
 # frequency glides exponentially, in an exponential rise and fall, as WebAudio's ramps. Built with
@@ -2058,6 +2109,9 @@ def main():
     write("frost_hiss", frost_hiss(frost, soft), soft)
     for name, clip in underdrawing_clips(random.Random(1218), fast).items():
         write(name, clip, fast)
+    # At 22050 Hz: nothing in them is over 5.2 kHz, and the glow's 1.6 s stay small.
+    for name, clip in watermark_clips(random.Random(1218), soft).items():
+        write(name, clip, soft)
 
 
 if __name__ == "__main__":

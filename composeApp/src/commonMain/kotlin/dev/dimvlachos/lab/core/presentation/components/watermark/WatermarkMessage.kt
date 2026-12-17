@@ -177,6 +177,7 @@ internal fun WatermarkMessage(
     var said by remember { mutableStateOf("") }
     LaunchedEffect(state, sounds, haptics, infoSaid, closedSaid) {
         val listener: (WatermarkEvent) -> Unit = { event ->
+            sounds.play(event)
             when (event) {
                 WatermarkEvent.Pick -> haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 WatermarkEvent.Glow -> said = infoSaid

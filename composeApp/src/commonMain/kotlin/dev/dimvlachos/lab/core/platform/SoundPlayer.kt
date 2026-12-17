@@ -161,7 +161,13 @@ internal enum class Sound(val file: String) {
     UnderDrawingNib("underdrawing_nib"),
     UnderDrawingWash("underdrawing_wash"),
     UnderDrawingErase("underdrawing_erase"),
-    UnderDrawingTick("underdrawing_tick");
+    UnderDrawingTick("underdrawing_tick"),
+
+    // Hold it to the light.
+    WatermarkPick("watermark_pick"),
+    WatermarkLift("watermark_lift"),
+    WatermarkGlow("watermark_glow"),
+    WatermarkLower("watermark_lower");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
