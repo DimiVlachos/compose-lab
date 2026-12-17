@@ -238,16 +238,15 @@ internal class AmberPinState {
         stageT0 = now
     }
 
-    /** Scrolls the chat so the message is in view, as the script's finger goes to it. */
     fun showMessage() {
         ensureVisible()
         frame++
     }
 
-    /** Back to the chat as it opens, unpinned, with nothing moving: for the clip to loop. */
     fun reset() {
         press = null
         hold = null
+        takeOverAt = -1f
         coverTween = null
         warmTween = null
         scrollTween = null
@@ -267,7 +266,6 @@ internal class AmberPinState {
         frame++
     }
 
-    // Scrolls the chat so the message is in view, under the pinned bar when there is one.
     private fun ensureVisible() {
         if (viewH <= 0f) return
         val top = if (pinned) PinnedClear else 12f

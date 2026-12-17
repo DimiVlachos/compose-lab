@@ -22,9 +22,11 @@ import dev.dimvlachos.lab.amberpindemo.AmberPinHand
 import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.demo.demoInsets
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.amberpin.AmberPhase
 import dev.dimvlachos.lab.core.presentation.components.amberpin.AmberPinChat
 import dev.dimvlachos.lab.core.presentation.components.amberpin.AmberPinLayout
+import dev.dimvlachos.lab.core.presentation.components.amberpin.AmberPinSounds
 import dev.dimvlachos.lab.core.presentation.components.amberpin.AmberPinState
 import dev.dimvlachos.lab.core.presentation.components.touch.drawTouch
 import dev.dimvlachos.lab.core.presentation.ui.AmberPinColors
@@ -59,6 +61,7 @@ internal fun AmberPinDemo(
     amber: AmberPinState = rememberAmberPin(),
     reducedMotion: Boolean = rememberReducedMotion(),
 ) {
+    val sounds = rememberSoundPlayer(AmberPinSounds)
     SideEffect { amber.reducedMotion = reducedMotion }
     val layout = remember { AmberPinLayout() }
     val hand = remember(amber, layout) { AmberPinHand(amber, layout) }
@@ -123,7 +126,7 @@ internal fun AmberPinDemo(
                 }
             },
     ) {
-        AmberPinChat(amber, layout, Modifier.fillMaxSize())
+        AmberPinChat(amber, layout, sounds, Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             val a = hand.shown
             if (a <= 0f) return@Canvas

@@ -113,6 +113,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
 import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
@@ -194,6 +196,7 @@ internal class AmberPinLayout {
 internal fun AmberPinChat(
     state: AmberPinState,
     layout: AmberPinLayout,
+    sounds: SoundPlayer,
     modifier: Modifier = Modifier,
 ) {
     val dark = LabTheme.isDark
@@ -213,18 +216,25 @@ internal fun AmberPinChat(
         delay(30)
         said = pending
     }
-    LaunchedEffect(state, pinnedSaid, unpinnedSaid) {
+    LaunchedEffect(state, sounds, pinnedSaid, unpinnedSaid) {
         val listener: (AmberEvent) -> Unit = { event ->
             when (event) {
+                AmberEvent.MenuOpened -> sounds.play(Sound.AmberTap)
+                AmberEvent.Pour -> sounds.play(Sound.AmberPour)
+                AmberEvent.Tink -> sounds.play(Sound.AmberTink)
+                AmberEvent.Lift -> sounds.play(Sound.AmberLift)
                 AmberEvent.Landed -> {
+                    sounds.play(Sound.AmberLand)
                     pending = pinnedSaid
                     sayings++
                 }
+                AmberEvent.Glow -> sounds.play(Sound.AmberLand)
+                AmberEvent.Soften -> sounds.play(Sound.AmberSoften)
+                AmberEvent.Plip -> sounds.play(Sound.AmberPlip)
                 AmberEvent.Unpinned -> {
                     pending = unpinnedSaid
                     sayings++
                 }
-                else -> Unit
             }
         }
         state.onEvent = listener
