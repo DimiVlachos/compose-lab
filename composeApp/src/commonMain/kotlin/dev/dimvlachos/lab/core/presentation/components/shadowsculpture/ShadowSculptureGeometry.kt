@@ -74,7 +74,12 @@ internal class HomeText(
     val avatar: Float,
 )
 
-internal class ShadowSculptureScene(val width: Float, val height: Float, val nav: Float = Nav) {
+internal class ShadowSculptureScene(
+    val width: Float,
+    val height: Float,
+    val nav: Float = Nav,
+    val scale: Float = 1f,
+) {
     val compact: Boolean = !fitsTall(width, height, nav)
 
     val focal: Float = min(.82f * width * Cam.z / 2.5f, 1.28f * height)
@@ -221,7 +226,11 @@ internal class ShadowSculptureScene(val width: Float, val height: Float, val nav
 
     val systemZone: Float = SystemZone + nav - Nav
 
-    fun onBand(y: Float): Boolean = y > height - barY - 9f && y < height - systemZone
+    // In a scaled scene the band keeps a real finger's height, growing up from the system zone.
+    private val bandTop: Float =
+        if (scale == 1f) barY + 9f else max(barY + 9f, systemZone + MinBand / scale)
+
+    fun onBand(y: Float): Boolean = y > height - bandTop && y < height - systemZone
 
     fun onPill(x: Float, y: Float): Boolean =
         y > height - barY - 6f && y < height - barY + 12f && kotlin.math.abs(x - width / 2f) < 64f
@@ -352,6 +361,8 @@ internal class ShadowSculptureScene(val width: Float, val height: Float, val nav
 
         // Android's own home gesture starts in the bottom 24 dp, which an app can't take over.
         const val SystemZone = 24f
+
+        const val MinBand = 24f
 
         fun logoToWall(x: Float, y: Float): Offset = Offset(x * LS, LY0 + y * LS)
 

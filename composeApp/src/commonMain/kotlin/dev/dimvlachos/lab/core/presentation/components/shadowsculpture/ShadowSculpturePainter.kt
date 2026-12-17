@@ -79,6 +79,10 @@ internal class ShadowSculpturePainter {
         layers: SculptureLayers,
         text: ShadowSculptureText,
         measurer: TextMeasurer,
+        crossfade: Float = 0f,
+        crossfadeTo: Float = tau,
+        heldFade: Float = 0f,
+        heldFadeTo: Float = tau,
     ) {
         val d = density
         shapes(scene)
@@ -109,11 +113,33 @@ internal class ShadowSculpturePainter {
             }
         }
         withTransform({ scale(d, d, Offset.Zero) }) {
-            val ha = ShadowSculptureTimeline.home(tau)
-            if (ha > 0f) drawWindow(scene, tau, lampOffset, colors, layers, ha)
-            else drawScene(scene, tau, lampOffset, colors, layers)
-            drawChrome(scene, tau, ha, colors, text.clock, measurer)
+            drawFrame(scene, tau, lampOffset, colors, layers, text, measurer)
+            if (heldFade > 0f) {
+                layer(Rect(0f, 0f, scene.width, scene.height), heldFade) {
+                    drawFrame(scene, heldFadeTo, Offset.Zero, colors, layers, text, measurer)
+                }
+            }
+            if (crossfade > 0f) {
+                layer(Rect(0f, 0f, scene.width, scene.height), crossfade) {
+                    drawFrame(scene, crossfadeTo, Offset.Zero, colors, layers, text, measurer)
+                }
+            }
         }
+    }
+
+    private fun DrawScope.drawFrame(
+        scene: ShadowSculptureScene,
+        tau: Float,
+        lampOffset: Offset,
+        colors: ShadowSculptureScreenColors,
+        layers: SculptureLayers,
+        text: ShadowSculptureText,
+        measurer: TextMeasurer,
+    ) {
+        val ha = ShadowSculptureTimeline.home(tau)
+        if (ha > 0f) drawWindow(scene, tau, lampOffset, colors, layers, ha)
+        else drawScene(scene, tau, lampOffset, colors, layers)
+        drawChrome(scene, tau, ha, colors, text.clock, measurer)
     }
 
     private fun pxSize(scene: ShadowSculptureScene, d: Float) =

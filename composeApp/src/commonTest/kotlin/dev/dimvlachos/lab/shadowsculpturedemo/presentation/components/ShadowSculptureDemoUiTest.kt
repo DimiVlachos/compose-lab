@@ -5,13 +5,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
@@ -35,7 +40,7 @@ class ShadowSculptureDemoUiTest {
         lateinit var scope: CoroutineScope
         setContent {
             scope = rememberCoroutineScope()
-            Phone { ShadowSculptureDemo(state, launch) }
+            Phone { ShadowSculptureDemo(state, launch, reducedMotion = false) }
         }
         waitForIdle()
         mainClock.autoAdvance = false
@@ -73,7 +78,7 @@ class ShadowSculptureDemoUiTest {
     @Test
     fun theIconOpensTheAppAndTheIndicatorSendsItHome() = runComposeUiTest {
         val launch = ShadowSculptureState()
-        setContent { Phone { ShadowSculptureDemo(DemoState(), launch) } }
+        setContent { Phone { ShadowSculptureDemo(DemoState(), launch, reducedMotion = false) } }
         waitForIdle()
         mainClock.autoAdvance = false
         onNodeWithTag("openPorchlight").performClickAction()
@@ -82,6 +87,23 @@ class ShadowSculptureDemoUiTest {
         onNodeWithTag("goHome").performClickAction()
         advance(8_000L)
         assertEquals(LaunchPhase.Home, launch.phase)
+    }
+
+    @Test
+    fun withReducedMotionFocusGoesToTheHomeBarAndBackToTheIcon() = runComposeUiTest {
+        val launch = ShadowSculptureState()
+        setContent { Phone { ShadowSculptureDemo(DemoState(), launch, reducedMotion = true) } }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        onNodeWithTag("openPorchlight").requestFocus()
+        onNodeWithTag("openPorchlight").performKeyInput { pressKey(Key.Enter) }
+        advance(3_000L)
+        assertEquals(LaunchPhase.Ready, launch.phase)
+        onNodeWithTag("goHome").assertIsFocused()
+        onNodeWithTag("goHome").performKeyInput { pressKey(Key.Enter) }
+        advance(2_000L)
+        assertEquals(LaunchPhase.Home, launch.phase)
+        onNodeWithTag("openPorchlight").assertIsFocused()
     }
 
     private fun ComposeUiTest.liveRegion(): String =

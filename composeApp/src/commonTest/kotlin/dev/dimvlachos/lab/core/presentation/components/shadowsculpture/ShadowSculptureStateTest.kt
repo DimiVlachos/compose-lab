@@ -7,6 +7,7 @@ import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowScu
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureTimeline.End
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureTimeline.Hold
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureTimeline.LampTo
+import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureTimeline.Start
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -276,6 +277,123 @@ class ShadowSculptureStateTest {
         s.run(.5f)
         assertEquals(End, s.tau)
         assertEquals(0, s.direction)
+    }
+
+    // The OnePlus in landscape: a 270 dp stage, so the 744 dp scene is drawn at about 0.36.
+    private val oneplus = 270f / 744f
+
+    private fun scaled(): ShadowSculptureState =
+        ShadowSculptureState().also {
+            it.scene = ShadowSculptureScene(360f, 744f, nav = 24f / oneplus, scale = oneplus)
+            it.onEvent = { e -> events += e }
+        }
+
+    @Test
+    fun aScaledScenesBandIsAtLeast24RealDpTallAndStaysOutOfTheSystemZone() {
+        val s = scaled()
+        val scene = assertNotNull(s.scene)
+        s.landed()
+        val bottom = scene.height - scene.systemZone
+        val x = scene.width * .85f
+        assertEquals(Press.Band, s.down(x, bottom - 23.5f / oneplus))
+        s.up(x, bottom - 23.5f / oneplus, 0f)
+        assertEquals(Press.Band, s.down(x, bottom - .5f / oneplus))
+        s.up(x, bottom - .5f / oneplus, 0f)
+        assertEquals(Press.Tap, s.down(x, bottom + .5f / oneplus))
+        s.up(x, bottom + .5f / oneplus, 0f)
+        s.run(.5f)
+        assertEquals(End, s.tau)
+    }
+
+    @Test
+    fun aScaledScenesTabLabelTapStillKeepsTheAppOpen() {
+        val s = scaled()
+        val scene = assertNotNull(s.scene)
+        s.landed()
+        s.tap(scene.width * .375f, scene.height - scene.nav - ShadowSculptureScene.TabH + 39f)
+        s.run(.5f)
+        assertEquals(0, s.direction)
+        assertEquals(End, s.tau)
+    }
+
+    // Drags [real] dp on the real screen, slowly, after taking over past the slop.
+    private fun ShadowSculptureState.realSwipe(real: Float) {
+        val scene = assertNotNull(scene)
+        val x = scene.width * .6f
+        val y0 = scene.height - scene.barY + 2f
+        val from = y0 - 9f / oneplus
+        down(x, y0)
+        move(x, from)
+        for (i in 1..13) {
+            run(.65f / 13)
+            move(x, from - real / oneplus * i / 13)
+        }
+        up(x, from - real / oneplus, 0f)
+    }
+
+    @Test
+    fun aScaledScenesScrubTravelIs120RealDpPastAn8RealDpSlop() {
+        val s = scaled()
+        val scene = assertNotNull(s.scene)
+        s.landed()
+        val x = scene.width * .6f
+        val y0 = scene.height - scene.barY + 2f
+        s.down(x, y0)
+        s.move(x, y0 - 7f / oneplus)
+        assertEquals(End, s.tau, "inside the slop")
+        val from = y0 - 9f / oneplus
+        s.move(x, from)
+        assertEquals(End, s.tau, "taking over moves nothing")
+        s.move(x, from - 60f / oneplus)
+        assertEquals(End - (End - TauSplit) / 2f, s.tau, 1e-3f)
+        s.move(x, from - 120f / oneplus)
+        assertEquals(TauSplit, s.tau, 1e-3f)
+        s.up(x, from - 120f / oneplus, 0f)
+    }
+
+    @Test
+    fun onAScaledSceneA30RealDpDragSpringsBackAndA160RealDpSwipeCommits() {
+        val s = scaled()
+        s.landed()
+        s.realSwipe(30f)
+        s.runUntil { s.settled }
+        assertEquals(End, s.tau)
+        s.realSwipe(160f)
+        assertEquals(-1, s.direction)
+        s.runUntil { s.phase == LaunchPhase.Home }
+    }
+
+    @Test
+    fun onAScaledSceneAPillTapMayWiggleUpTo24RealDp() {
+        val s = scaled()
+        val scene = assertNotNull(s.scene)
+        s.landed()
+        val x = scene.width / 2f
+        val y = scene.height - scene.barY + 2f
+        s.down(x, y)
+        s.move(x + 18f / oneplus, y)
+        s.up(x, y, 0f)
+        assertEquals(-1, s.direction)
+    }
+
+    @Test
+    fun onAScaledSceneTheFlingSpeedIs600RealDpPerSecond() {
+        val s = scaled()
+        val scene = assertNotNull(s.scene)
+        s.landed()
+        val x = scene.width * .6f
+        val y0 = scene.height - scene.barY + 2f
+        fun flick(speed: Float) {
+            s.down(x, y0)
+            s.move(x, y0 - 9f / oneplus)
+            s.move(x, y0 - 30f / oneplus)
+            s.up(x, y0 - 30f / oneplus, speed / oneplus)
+        }
+        flick(400f)
+        s.runUntil { s.settled }
+        assertEquals(End, s.tau)
+        flick(700f)
+        assertEquals(-1, s.direction)
     }
 
     @Test
@@ -586,5 +704,92 @@ class ShadowSculptureStateTest {
         s.goHome()
         s.step(tick)
         assertEquals(LaunchPhase.Gathering, s.phase)
+    }
+
+    @Test
+    fun withReducedMotionTheLogoIsAStillThenTheAppFadesInWithNoTumble() {
+        val s = state()
+        s.reducedMotion = true
+        s.tapIcon()
+        assertEquals(Hold, s.tau)
+        assertEquals(LaunchPhase.LogoLocked, s.phase)
+        s.run(1.1f)
+        assertEquals(Hold, s.tau)
+        assertEquals(0f, s.crossfade)
+        assertFalse(s.canGrab())
+        var stillFor = 1.1f
+        while (s.crossfade == 0f) {
+            s.step(tick)
+            stillFor += tick
+            assertEquals(Hold, s.tau)
+        }
+        assertEquals(1.2f, stillFor, .05f)
+        assertEquals(End, s.crossfadeTo)
+        var faded = 0f
+        while (s.crossfade > 0f) {
+            assertEquals(Hold, s.tau, "no tumble while it fades")
+            s.step(tick)
+            faded += tick
+        }
+        assertTrue(faded in .2f..1f, "$faded")
+        assertEquals(End, s.tau)
+        assertEquals(LaunchPhase.Ready, s.phase)
+        assertEquals(1, events.count { it == ShadowEvent.Ready })
+        assertTrue(events.none { it is ShadowEvent.Land })
+    }
+
+    @Test
+    fun withReducedMotionGoingHomeFadesStraightToTheHomeScreen() {
+        val s = state()
+        s.reducedMotion = true
+        s.tapIcon()
+        s.runUntil { s.phase == LaunchPhase.Ready }
+        s.tap(screen.width / 2f, screen.height - ShadowSculptureScene.BarY + 2f)
+        assertEquals(Start, s.crossfadeTo)
+        while (s.crossfade > 0f || s.tau > Start) {
+            assertEquals(End, s.tau)
+            s.step(tick)
+        }
+        assertEquals(Start, s.tau)
+        assertEquals(LaunchPhase.Home, s.phase)
+        assertTrue(ShadowEvent.Home in events)
+        assertTrue(ShadowEvent.Gather !in events)
+    }
+
+    @Test
+    fun withReducedMotionGoingHomeMidFadeFadesFromWhatIsOnScreen() {
+        val s = state()
+        s.reducedMotion = true
+        s.tapIcon()
+        s.runUntil { s.crossfade > .5f }
+        val shown = s.crossfade
+        s.tap(screen.width / 2f, screen.height - ShadowSculptureScene.BarY + 2f)
+        assertEquals(Hold, s.tau)
+        assertEquals(shown, s.heldFade, "the part-faded app stays on screen")
+        assertEquals(End, s.heldFadeTo)
+        assertEquals(Start, s.crossfadeTo)
+        assertEquals(0f, s.crossfade)
+        s.runUntil { s.phase == LaunchPhase.Home }
+        assertEquals(0f, s.heldFade)
+        assertEquals(0f, s.crossfade)
+        assertEquals(Start, s.tau)
+    }
+
+    @Test
+    fun withReducedMotionTheGoHomeSwipeIsAPlainSwipe() {
+        val s = state()
+        s.reducedMotion = true
+        s.tapIcon()
+        s.runUntil { s.phase == LaunchPhase.Ready }
+        s.swipe(barY, ScrubTravel * .2f, .3f, upSpeed = 40f)
+        assertEquals(End, s.tau)
+        s.run(.5f)
+        assertEquals(LaunchPhase.Ready, s.phase)
+        val x = screen.width * .6f
+        s.down(x, barY)
+        s.move(x, barY - ScrubTravel / 2f)
+        assertEquals(End, s.tau, "the finger doesn't scrub")
+        s.up(x, barY - ScrubTravel / 2f, 0f)
+        s.runUntil { s.phase == LaunchPhase.Home }
     }
 }

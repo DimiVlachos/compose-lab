@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.demo.demoInsets
+import dev.dimvlachos.lab.core.platform.rememberReducedMotion
 import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.LaunchPhase
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureLaunch
@@ -160,7 +162,9 @@ internal fun rememberShadowSculptureText(): ShadowSculptureText {
 internal fun ShadowSculptureDemo(
     state: DemoState,
     launch: ShadowSculptureState = rememberShadowSculpture(),
+    reducedMotion: Boolean = rememberReducedMotion(),
 ) {
+    SideEffect { launch.reducedMotion = reducedMotion }
     val sounds = rememberSoundPlayer(ShadowSculptureSounds)
     val hand = remember(launch) { ShadowSculptureHand(launch) }
     val turn = remember { Mutex() }

@@ -207,6 +207,14 @@ private fun Scene(
     val barFocus = remember { FocusRequester() }
     var focusIconAtHome by remember { mutableStateOf(false) }
     val atHome by remember(state) { derivedStateOf { state.tau <= -.9f } }
+    // Only once the icon is focusable again: under reduced motion the launch jumps home in one
+    // step, before the icon has recomposed.
+    LaunchedEffect(atHome) {
+        if (atHome && focusIconAtHome) {
+            focusIconAtHome = false
+            iconFocus.requestFocus()
+        }
+    }
 
     var said by remember { mutableStateOf("") }
     var sayings by remember { mutableStateOf(0) }
@@ -234,13 +242,7 @@ private fun Scene(
                     }
                 ShadowEvent.Gather -> sounds.play(Sound.SculptureGather)
                 ShadowEvent.Ready -> sayings++
-                ShadowEvent.Home -> {
-                    sounds.play(Sound.SculptureHome)
-                    if (focusIconAtHome) {
-                        focusIconAtHome = false
-                        iconFocus.requestFocus()
-                    }
-                }
+                ShadowEvent.Home -> sounds.play(Sound.SculptureHome)
             }
         }
         state.onEvent = listener
@@ -283,7 +285,23 @@ private fun Scene(
         Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
             val tau = state.tau
             val offset = state.lampOffset
-            with(painter) { drawLaunch(scene, tau, offset, colors, layers, text, measurer) }
+            val fade = state.crossfade
+            val held = state.heldFade
+            with(painter) {
+                drawLaunch(
+                    scene,
+                    tau,
+                    offset,
+                    colors,
+                    layers,
+                    text,
+                    measurer,
+                    fade,
+                    state.crossfadeTo,
+                    held,
+                    state.heldFadeTo,
+                )
+            }
         }
         val icon = scene.icon
         Box(

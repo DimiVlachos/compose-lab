@@ -18,6 +18,7 @@ import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowScu
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureTimeline.Start
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureTimeline.SwingTo
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureTimeline.TumbleFrom
+import dev.dimvlachos.lab.core.presentation.ui.Motion
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -79,8 +80,28 @@ internal class ShadowSculptureState {
     var version by mutableIntStateOf(0)
         private set
 
+    var reducedMotion = false
+
+    var crossfade by mutableFloatStateOf(0f)
+        private set
+
+    var crossfadeTo = End
+        private set
+
+    var heldFade by mutableFloatStateOf(0f)
+        private set
+
+    var heldFadeTo = End
+        private set
+
     val settled: Boolean
-        get() = direction == 0 && drag == null && ret == null && back == null && scrub?.live != true
+        get() =
+            direction == 0 &&
+                drag == null &&
+                ret == null &&
+                back == null &&
+                quiet == null &&
+                scrub?.live != true
 
     var scene: ShadowSculptureScene? = null
         set(value) {
@@ -118,6 +139,14 @@ internal class ShadowSculptureState {
     private var press: Pressing? = null
     private var scrub: Scrub? = null
     private var back: Back? = null
+    private var quiet: Quiet? = null
+    private var stillLeft = 0f
+
+    private enum class Quiet {
+        Still,
+        In,
+        Out,
+    }
 
     private class Drag(
         val x: Float,
@@ -143,6 +172,12 @@ internal class ShadowSculptureState {
         version++
         direction = 1
         fast = false
+        if (reducedMotion) {
+            tau = Hold
+            velocity = 0f
+            quiet = Quiet.Still
+            stillLeft = StillFor
+        }
     }
 
     fun goHome() {
@@ -153,6 +188,17 @@ internal class ShadowSculptureState {
         back = null
         direction = -1
         fast = false
+        if (reducedMotion) {
+            velocity = 0f
+            // Mid fade-in, the part-faded app stays under the fade home, so nothing cuts.
+            if (quiet == Quiet.In) {
+                heldFade = crossfade
+                heldFadeTo = crossfadeTo
+            }
+            quiet = Quiet.Out
+            crossfadeTo = Start
+            crossfade = 0f
+        }
     }
 
     fun hurry() {
@@ -211,11 +257,12 @@ internal class ShadowSculptureState {
             return
         }
         val sc = scrub ?: return
+        if (reducedMotion) return
         // The finger takes τ over once it moves, so a tap on the indicator turns the launch round
         // at its own speed. Past a slop, so a shaky tap still hurries the launch; the scrub counts
         // from there, so taking over moves nothing.
         if (!sc.live) {
-            if ((p?.travel ?: 0f) < ScrubSlop) return
+            if ((p?.travel ?: 0f) < slop) return
             sc.live = true
             sc.y = y
             sc.from = tau
@@ -227,7 +274,7 @@ internal class ShadowSculptureState {
             direction = 0
             velocity = 0f
         }
-        val travel = (sc.y - y).coerceIn(0f, ScrubTravel)
+        val travel = (sc.y - y).coerceIn(0f, this.travel)
         tau = scrubbed(sc.from, travel)
     }
 
@@ -241,7 +288,8 @@ internal class ShadowSculptureState {
             Press.Band -> {
                 val sc = scrub ?: return
                 val s = scene
-                val tapped = p.travel < TapSlop
+                val tapped = p.travel < tapSlop
+                val resume = if (sc.live) sc.resume else direction
                 if (tapped && sc.live) {
                     scrub = null
                     back = Back(sc.home, sc.resume)
@@ -252,9 +300,12 @@ internal class ShadowSculptureState {
                     goHome()
                 } else if (tapped) {
                     scrub = null
-                    if (direction > 0 && tau > 0f) fast = true
+                    if (resume > 0 && tau > 0f) fast = true
+                } else if (!sc.live) {
+                    scrub = null
+                    if (commits((sc.y - y).coerceIn(0f, travel), upSpeed)) goHome()
                 } else {
-                    release(sc, (sc.y - y).coerceIn(0f, ScrubTravel), upSpeed)
+                    release(sc, (sc.y - y).coerceIn(0f, travel), upSpeed)
                 }
             }
             Press.Tap -> if (direction > 0 && tau > 0f) fast = true
@@ -284,6 +335,9 @@ internal class ShadowSculptureState {
         press = null
         scrub = null
         back = null
+        quiet = null
+        crossfade = 0f
+        heldFade = 0f
         lampOffset = Offset.Zero
         holdUntil = 0f
     }
@@ -299,22 +353,36 @@ internal class ShadowSculptureState {
     }
 
     fun canGrab(): Boolean =
-        tau > LightFrom + .4f &&
+        quiet == null &&
+            tau > LightFrom + .4f &&
             tau < Hold + .05f &&
             direction > 0 &&
             ShadowSculptureTimeline.light(tau) > .5f
 
+    // In a scaled scene the scrub's travel, slops and fling speed stay a real finger's size.
+    private val travel: Float
+        get() = max(ScrubTravel, MinScrubTravel / (scene?.scale ?: 1f))
+
+    private val slop: Float
+        get() = ScrubSlop / (scene?.scale ?: 1f)
+
+    private val tapSlop: Float
+        get() = TapSlop / (scene?.scale ?: 1f)
+
+    private val flingSpeed: Float
+        get() = FlingSpeed / (scene?.scale ?: 1f)
+
     private fun scrubbed(from: Float, travel: Float): Float =
-        from - (travel / ScrubTravel) * max(0f, from - TauSplit)
+        from - (travel / this.travel) * max(0f, from - TauSplit)
 
     // Only an upward or still release commits: one moving back down springs back, wherever it is.
     private fun commits(travel: Float, upSpeed: Float): Boolean =
-        upSpeed >= 0f && (travel >= ScrubTravel * ScrubCommit || upSpeed >= FlingSpeed)
+        upSpeed >= 0f && (travel >= this.travel * ScrubCommit || upSpeed >= flingSpeed)
 
     private fun release(sc: Scrub, travel: Float, upSpeed: Float, cancelled: Boolean = false) {
         scrub = null
-        val perDp = max(0f, sc.from - TauSplit) / ScrubTravel
-        val finger = if (travel >= ScrubTravel || travel <= 0f) 0f else -upSpeed * perDp
+        val perDp = max(0f, sc.from - TauSplit) / this.travel
+        val finger = if (travel >= this.travel || travel <= 0f) 0f else -upSpeed * perDp
         if (!cancelled && commits(travel, upSpeed)) {
             // A fling hands on no more than the playback speed, so the logo still holds its beat.
             velocity = max(finger, -RateOut)
@@ -355,6 +423,10 @@ internal class ShadowSculptureState {
             }
         }
         if (scrub?.live == true) return
+        quiet?.let {
+            stepQuiet(it, h)
+            return
+        }
         back?.let { b ->
             b.age += h
             // The pull ramps in, so letting go never jolts the speed.
@@ -415,8 +487,38 @@ internal class ShadowSculptureState {
         }
     }
 
+    private fun stepQuiet(q: Quiet, h: Float) {
+        when (q) {
+            Quiet.Still -> {
+                stillLeft -= h
+                if (stillLeft <= 0f) {
+                    quiet = Quiet.In
+                    crossfadeTo = End
+                    crossfade = min(1f, h / FadeFor)
+                }
+            }
+            Quiet.In,
+            Quiet.Out -> {
+                val next = crossfade + h / FadeFor
+                if (next < 1f) {
+                    crossfade = next
+                    return
+                }
+                crossfade = 0f
+                heldFade = 0f
+                quiet = null
+                direction = 0
+                velocity = 0f
+                tau = crossfadeTo
+                onEvent?.invoke(if (q == Quiet.In) ShadowEvent.Ready else ShadowEvent.Home)
+            }
+        }
+    }
+
     companion object {
         const val MaxStep = 1f / 120f
+        const val StillFor = 1.2f
+        val FadeFor = Motion().slowMs / 1000f
         const val LampSpring = 7.5f
         const val GripRadius = 40f
         const val GripEdge = 40f
@@ -424,6 +526,7 @@ internal class ShadowSculptureState {
         const val ScrubSlop = 8f
 
         const val ScrubTravel = 160f
+        const val MinScrubTravel = 120f
         const val ScrubCommit = .35f
 
         // 0.6 dp/ms.
