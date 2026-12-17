@@ -70,10 +70,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
 import dev.dimvlachos.lab.core.presentation.ui.UnderDrawingArt
 import dev.dimvlachos.lab.core.presentation.ui.UnderDrawingColors
 import kotlin.math.roundToInt
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.collectLatest
 
 internal class UnderDrawingText(
@@ -87,9 +90,35 @@ internal class UnderDrawingText(
     val tabs: List<String>,
 )
 
+internal val UnderDrawingSounds =
+    setOf(
+        Sound.UnderDrawingPencil,
+        Sound.UnderDrawingNib,
+        Sound.UnderDrawingWash,
+        Sound.UnderDrawingErase,
+        Sound.UnderDrawingTick,
+    )
+
 @Composable
-internal fun UnderDrawingEffects(state: UnderDrawingState) {
+internal fun UnderDrawingEffects(state: UnderDrawingState, sounds: SoundPlayer) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(state, sounds) {
+        val listener: (UnderDrawingEvent) -> Unit = { event ->
+            when (event) {
+                UnderDrawingEvent.Pencil -> sounds.play(Sound.UnderDrawingPencil)
+                UnderDrawingEvent.Nib -> sounds.play(Sound.UnderDrawingNib)
+                UnderDrawingEvent.Wash -> sounds.play(Sound.UnderDrawingWash)
+                UnderDrawingEvent.Erase -> sounds.play(Sound.UnderDrawingErase)
+                UnderDrawingEvent.Tick -> sounds.play(Sound.UnderDrawingTick)
+            }
+        }
+        state.onEvent = listener
+        try {
+            awaitCancellation()
+        } finally {
+            if (state.onEvent === listener) state.onEvent = null
+        }
+    }
     LaunchedEffect(state, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             snapshotFlow { state.awake }
@@ -117,11 +146,12 @@ internal fun UnderDrawingFeed(
     text: UnderDrawingText,
     colors: UnderDrawingColors,
     reducedMotion: Boolean,
+    sounds: SoundPlayer,
     modifier: Modifier = Modifier,
     onTouch: () -> Unit = {},
     onButtonPlaced: (LayoutCoordinates) -> Unit = {},
 ) {
-    UnderDrawingEffects(state)
+    UnderDrawingEffects(state, sounds)
     val local = LocalDensity.current
     val pxPerDp = local.density
     val measurer = rememberTextMeasurer()
