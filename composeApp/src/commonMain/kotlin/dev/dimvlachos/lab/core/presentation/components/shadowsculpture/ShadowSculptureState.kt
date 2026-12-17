@@ -298,7 +298,7 @@ internal class ShadowSculptureState {
         }
     }
 
-    private fun canGrab(): Boolean =
+    fun canGrab(): Boolean =
         tau > LightFrom + .4f &&
             tau < Hold + .05f &&
             direction > 0 &&

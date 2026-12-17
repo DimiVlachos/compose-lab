@@ -5,6 +5,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -120,6 +121,7 @@ internal fun ShadowSculptureLaunch(
     modifier: Modifier = Modifier,
     navInset: Dp = 0.dp,
     onTouch: () -> Unit = {},
+    overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     BoxWithConstraints(modifier) {
         // The scene is a phone's screen: on a wide stage it stays a portrait column in the middle.
@@ -128,6 +130,7 @@ internal fun ShadowSculptureLaunch(
         val w = if (wide) h * (9f / 18.6f) else maxWidth
         Box(Modifier.width(w).fillMaxHeight().align(Alignment.Center)) {
             Scene(state, text, colors, w, h, navInset, onTouch)
+            overlay()
         }
     }
 }
