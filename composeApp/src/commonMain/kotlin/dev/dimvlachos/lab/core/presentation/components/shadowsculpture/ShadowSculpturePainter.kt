@@ -22,10 +22,13 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureScene.Companion.BarH
 import dev.dimvlachos.lab.core.presentation.components.shadowsculpture.ShadowSculptureScene.Companion.BarW
@@ -42,12 +45,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-internal class SculptureLayers(val room: GraphicsLayer, val home: GraphicsLayer) {
-    var words: GraphicsLayer? = null
+internal class SculptureLayers(
+    val room: GraphicsLayer,
+    val home: GraphicsLayer,
+    val words: GraphicsLayer,
+) {
     val pieces = HashMap<PieceKind, GraphicsLayer>()
 }
-
-internal class SculptureLabels(val clock: String, val apps: List<String>)
 
 internal class ShadowSculpturePainter {
     private val clip = Path()
@@ -61,6 +65,10 @@ internal class ShadowSculpturePainter {
     private var glow: Brush = SolidColor(Color.Transparent)
     private var roomFor: Any? = null
     private var homeFor: Any? = null
+    private var wordsFor: Any? = null
+    private var homeText: ShadowSculptureText? = null
+    private var wordsColors: ShadowSculptureScreenColors? = null
+    private var wordsText: ShadowSculptureText? = null
     private val layerPaint = Paint()
 
     fun DrawScope.drawLaunch(
@@ -69,7 +77,7 @@ internal class ShadowSculpturePainter {
         lampOffset: Offset,
         colors: ShadowSculptureScreenColors,
         layers: SculptureLayers,
-        labels: SculptureLabels,
+        text: ShadowSculptureText,
         measurer: TextMeasurer,
     ) {
         val d = density
@@ -81,12 +89,22 @@ internal class ShadowSculpturePainter {
                 withTransform({ scale(d, d, Offset.Zero) }) { drawRoom(scene) }
             }
         }
-        val homeKey = listOf(scene, labels.apps, fontScale)
-        if (homeFor != homeKey) {
-            homeFor = homeKey
+        if (homeFor !== scene || homeText !== text) {
+            homeFor = scene
+            homeText = text
             layers.home.record(Density(d, fontScale), LayoutDirection.Ltr, pxSize(scene, d)) {
                 withTransform({ scale(d, d, Offset.Zero) }) {
-                    drawHome(scene, labels.apps, measurer)
+                    drawHome(scene, text.apps, measurer)
+                }
+            }
+        }
+        if (wordsFor !== scene || wordsColors !== colors || wordsText !== text) {
+            wordsFor = scene
+            wordsColors = colors
+            wordsText = text
+            layers.words.record(Density(d, fontScale), LayoutDirection.Ltr, pxSize(scene, d)) {
+                withTransform({ scale(d, d, Offset.Zero) }) {
+                    drawWords(scene, colors, text, measurer)
                 }
             }
         }
@@ -94,7 +112,7 @@ internal class ShadowSculpturePainter {
             val ha = ShadowSculptureTimeline.home(tau)
             if (ha > 0f) drawWindow(scene, tau, lampOffset, colors, layers, ha)
             else drawScene(scene, tau, lampOffset, colors, layers)
-            drawChrome(scene, tau, ha, colors, labels.clock, measurer)
+            drawChrome(scene, tau, ha, colors, text.clock, measurer)
         }
     }
 
@@ -268,10 +286,9 @@ internal class ShadowSculpturePainter {
         }
         if (ra > .01f) drawLamp(scene, lamp, ra, li, colors)
         val ta = ShadowSculptureTimeline.words(tau)
-        val words = layers.words
-        if (ta > 0f && words != null) {
-            words.alpha = ta
-            drawPx(words)
+        if (ta > 0f) {
+            layers.words.alpha = ta
+            drawPx(layers.words)
         }
     }
 
@@ -386,6 +403,78 @@ internal class ShadowSculpturePainter {
         }
     }
 
+    fun DrawScope.drawWords(
+        scene: ShadowSculptureScene,
+        colors: ShadowSculptureScreenColors,
+        text: ShadowSculptureText,
+        measurer: TextMeasurer,
+    ) {
+        val t = scene.text
+        val compact = scene.compact
+        val title = measure(measurer, text.title, 25f, FontWeight.Bold, FontFamily.Serif)
+        drawBaseline(title, 16f, t.top + 22f, colors.ink)
+        drawBaseline(measure(measurer, text.greeting, 13f), 16f, t.top + 41f, colors.muted)
+        if (!compact)
+            drawBaseline(
+                measure(measurer, text.thisWeek, 15.5f, FontWeight.Bold),
+                16f,
+                t.eventY - 12f,
+                colors.ink,
+            )
+        drawBaseline(
+            measure(measurer, text.fromNeighbors, 15.5f, FontWeight.Bold),
+            16f,
+            t.recentY - (if (compact) 9f else 12f),
+            colors.ink,
+        )
+        val x0 = 16f + t.photo + 14f + t.avatar + 10f
+        val name = measure(measurer, text.poster, 13.5f, FontWeight(650))
+        drawBaseline(name, x0, t.recentY + 15f, colors.ink)
+        val nameW = name.size.width / density
+        drawBaseline(
+            measure(measurer, text.posterPlace, 12f),
+            x0 + nameW * 1.12f + 6f,
+            t.recentY + 15f,
+            colors.muted,
+        )
+        val bx = if (compact) x0 else 16f + t.photo + 14f
+        val maxW = scene.width - 16f - bx - 64f
+        val post =
+            measure(
+                measurer,
+                if (compact) text.postShort else text.post,
+                if (compact) 12.5f else 13.5f,
+                lineHeight = if (compact) 16f else 18f,
+                maxWidth = maxW,
+            )
+        drawBaseline(post, bx, t.recentY + (if (compact) 33f else 58f), colors.ink)
+    }
+
+    // The pieces and their words are fixed sizes, as the logo is cut from them, so the text keeps
+    // its size whatever the font scale.
+    private fun DrawScope.measure(
+        measurer: TextMeasurer,
+        text: String,
+        size: Float,
+        weight: FontWeight = FontWeight.Normal,
+        family: FontFamily? = null,
+        lineHeight: Float? = null,
+        maxWidth: Float? = null,
+    ): TextLayoutResult =
+        measurer.measure(
+            text,
+            TextStyle(
+                fontSize = size.sp,
+                fontWeight = weight,
+                fontFamily = family,
+                lineHeight = lineHeight?.sp ?: TextUnit.Unspecified,
+            ),
+            constraints =
+                if (maxWidth == null) Constraints()
+                else Constraints(maxWidth = (maxWidth * density).toInt().coerceAtLeast(1)),
+            density = Density(density, 1f),
+        )
+
     fun DrawScope.drawRoom(scene: ShadowSculptureScene) {
         val w = scene.width
         val h = scene.height
@@ -492,7 +581,6 @@ internal class ShadowSculpturePainter {
             )
         val size = min(62f, (w - 48f) / 4f - 18f)
         val gap = (w - 4 * size) / 5f
-        val style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
         tiles.forEachIndexed { i, tile ->
             val x = gap + (i % 4) * (size + gap)
             val y = 76f + (i / 4) * (size + 34f)
@@ -508,7 +596,7 @@ internal class ShadowSculpturePainter {
             }
             val label = apps.getOrNull(i) ?: return@forEachIndexed
             drawBaseline(
-                measurer.measure(label, style),
+                measure(measurer, label, 11.5f, FontWeight.Medium),
                 x + size / 2f,
                 y + size + 15f,
                 Art.Label,

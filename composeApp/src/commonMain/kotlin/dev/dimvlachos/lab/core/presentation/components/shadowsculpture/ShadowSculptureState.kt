@@ -3,6 +3,7 @@ package dev.dimvlachos.lab.core.presentation.components.shadowsculpture
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -75,6 +76,12 @@ internal class ShadowSculptureState {
 
     var onEvent: ((ShadowEvent) -> Unit)? = null
 
+    var version by mutableIntStateOf(0)
+        private set
+
+    val settled: Boolean
+        get() = direction == 0 && drag == null && ret == null && back == null && scrub?.live != true
+
     var scene: ShadowSculptureScene? = null
         set(value) {
             if (field === value) return
@@ -133,12 +140,14 @@ internal class ShadowSculptureState {
 
     fun launch() {
         if (direction > 0 || tau >= End) return
+        version++
         direction = 1
         fast = false
     }
 
     fun goHome() {
         if (tau <= Start || direction < 0) return
+        version++
         endDrag()
         scrub = null
         back = null
@@ -158,6 +167,7 @@ internal class ShadowSculptureState {
     }
 
     fun down(x: Float, y: Float): Press {
+        version++
         val s = scene
         val kind =
             when {
@@ -222,6 +232,7 @@ internal class ShadowSculptureState {
     }
 
     fun up(x: Float, y: Float, upSpeed: Float) {
+        version++
         val p = press ?: return
         press = null
         when (p.kind) {
@@ -251,6 +262,7 @@ internal class ShadowSculptureState {
     }
 
     fun cancel() {
+        version++
         val p = press ?: return
         press = null
         when (p.kind) {
@@ -262,6 +274,7 @@ internal class ShadowSculptureState {
     }
 
     fun reset() {
+        version++
         tau = Start
         velocity = 0f
         direction = 0
