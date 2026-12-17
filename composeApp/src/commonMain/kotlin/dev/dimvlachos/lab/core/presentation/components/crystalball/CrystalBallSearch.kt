@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,7 +128,7 @@ internal class CrystalBallText(
     val nothing: String,
     val count: (Int) -> String,
     val noSuggestions: String,
-    val picked: (String) -> String,
+    val picked: @Composable (String) -> String,
     val cleared: String,
 )
 
@@ -437,6 +438,7 @@ private fun ClearButton(
             .graphicsLayer { alpha = shown }
             .clip(CircleShape)
             .background(colors.clearDisc)
+            .focusProperties { canFocus = false }
             .then(
                 if (on)
                     Modifier.clickable(
@@ -484,11 +486,17 @@ private fun Panel(
             }
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
+            // The card itself is the spring's height: the rows run on under its clip and the foot
+            // rides its bottom edge.
             .layout { m, c ->
                 val h = (state.panelH * density.density).roundToInt()
-                val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                val p = m.measure(c.copy(minHeight = h, maxHeight = h))
                 layout(p.width, h) { p.place(0, 0) }
             }
+            // A touch between the rows or on the foot is the panel's: the page under it would
+            // take the field's focus, and the keyboard with it.
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+            .testTag("panel")
             .graphicsLayer {
                 alpha = smooth(0f, 40f, state.panelH)
                 clip = true
@@ -510,26 +518,37 @@ private fun Panel(
             },
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(top = PanelPadTop.dp).semantics {
-                contentDescription = text.suggestions
-                collectionInfo = CollectionInfo(state.slots.count { state.pickable(it) }, 1)
-            },
+            Modifier.fillMaxWidth()
+                .wrapContentHeight(Alignment.Top, unbounded = true)
+                .padding(top = PanelPadTop.dp)
+                .semantics {
+                    contentDescription = text.suggestions
+                    collectionInfo = CollectionInfo(state.slots.count { state.pickable(it) }, 1)
+                },
         ) {
             for (slot in state.slots) {
                 SlotRow(state, slot, text.nothing, colors, places, measurer, blur)
             }
-            Footer(text, colors)
         }
+        Footer(
+            text,
+            colors,
+            Modifier.align(Alignment.BottomCenter)
+                .wrapContentHeight(Alignment.Bottom, unbounded = true),
+        )
     }
 }
 
 @Composable
-private fun Footer(text: CrystalBallText, colors: CrystalBallScreenColors) {
+private fun Footer(text: CrystalBallText, colors: CrystalBallScreenColors, modifier: Modifier) {
     Row(
-        Modifier.padding(top = 4.dp)
+        modifier
+            .background(colors.card)
+            .padding(top = 4.dp)
             .fillMaxWidth()
             .height((FooterH - 4f).dp)
             .drawBehind { drawRect(colors.line, size = Size(size.width, 1.dp.toPx())) }
+            .testTag("panel-foot")
             .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

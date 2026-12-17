@@ -1234,4 +1234,36 @@
     <string name="shipinbottle_saved_said">Saved for offline</string>
     <string name="shipinbottle_removed_said">Download removed</string>
     <string name="shipinbottle_cancelled_said">Save cancelled</string>
+    <string name="demo_crystalball">Crystal ball search</string>
+    <string name="demo_crystalball_description">A search field whose magnifier is a crystal ball: letters sink into its mist, suggestions curl out of it, and a sweep across it clears the search</string>
+    <string name="crystalball_where">Larkspur Hollow · Fri, Oct 31 · 54°F</string>
+    <string name="crystalball_title">What’s on tonight</string>
+    <string name="crystalball_initials">JR</string>
+    <string name="crystalball_label">Search events and places</string>
+    <string name="crystalball_placeholder">Ask the ball what’s on</string>
+    <string name="crystalball_clear">Clear search</string>
+    <string name="crystalball_suggestions">Suggestions</string>
+    <string name="crystalball_sweep">Sweep across the ball to clear</string>
+    <string name="crystalball_nothing">Nothing in the mist</string>
+    <plurals name="crystalball_count">
+        <item quantity="one">%1$d suggestion</item>
+        <item quantity="other">%1$d suggestions</item>
+    </plurals>
+    <string name="crystalball_no_suggestions">No suggestions</string>
+    <string name="crystalball_picked">%1$s picked</string>
+    <string name="crystalball_cleared">Search cleared</string>
+    <string name="crystalball_chip_tonight">Tonight</string>
+    <string name="crystalball_chip_weekend">This weekend</string>
+    <string name="crystalball_chip_free">Free</string>
+    <string name="crystalball_chip_kids">Kids</string>
+    <string name="crystalball_near">Tonight near you</string>
+    <string name="crystalball_event_1">Pumpkin Glow Walk</string>
+    <string name="crystalball_event_1_where">Wren Hill Orchard</string>
+    <string name="crystalball_event_1_time">6:30 PM</string>
+    <string name="crystalball_event_2">Lantern Ghost Tour</string>
+    <string name="crystalball_event_2_where">Old Town Green</string>
+    <string name="crystalball_event_2_time">8:00 PM</string>
+    <string name="crystalball_event_3">Bonfire &amp; s’mores</string>
+    <string name="crystalball_event_3_where">Lake Tamsin Beach</string>
+    <string name="crystalball_event_3_time">8:30 PM</string>
 </resources>

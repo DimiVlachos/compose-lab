@@ -586,6 +586,26 @@ class CrystalBallStateTest {
     }
 
     @Test
+    fun thePanelSettlesOnTheRowsShowingWhateverTheRoom() = runTest {
+        val s = ball()
+        s.type("hou")
+        run(4_000)
+        assertEquals(listOf("Haunted house on Route 9", "Spooky story hour"), s.titles())
+        val fit =
+            CrystalBallState.PanelPadTop + 2 * CrystalBallState.RowH + CrystalBallState.FooterH
+        assertEquals(fit, s.panelH)
+        s.maxRows = 3
+        run(4_000)
+        assertEquals(fit, s.panelH)
+        s.maxRows = 2
+        run(4_000)
+        assertEquals(fit, s.panelH)
+        s.maxRows = 4
+        run(4_000)
+        assertEquals(fit, s.panelH)
+    }
+
+    @Test
     fun maxRowsFollowTheRoomAboveTheKeyboard() {
         assertEquals(2, CrystalBallState.rowsFor(40f))
         assertEquals(3, CrystalBallState.rowsFor(3 * CrystalBallState.RowH + 10f))
