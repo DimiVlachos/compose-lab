@@ -9,6 +9,7 @@ import dev.dimvlachos.lab.resources.demo_birdcage
 import dev.dimvlachos.lab.resources.demo_book_turn
 import dev.dimvlachos.lab.resources.demo_bookshelf
 import dev.dimvlachos.lab.resources.demo_cardfile
+import dev.dimvlachos.lab.resources.demo_cloudsteam
 import dev.dimvlachos.lab.resources.demo_coinsorter
 import dev.dimvlachos.lab.resources.demo_crtpip
 import dev.dimvlachos.lab.resources.demo_decoderring
@@ -101,6 +102,7 @@ class CatalogTest {
                 "sandmandala.history",
                 "frostcard.freeze",
                 "underdrawing.feed",
+                "cloudsteam.backup",
             ),
             Catalog.demos.map { it.id },
         )
@@ -146,6 +148,7 @@ class CatalogTest {
                 Res.string.demo_sandmandala,
                 Res.string.demo_frostcard,
                 Res.string.demo_underdrawing,
+                Res.string.demo_cloudsteam,
             ),
             Catalog.demos.map { it.title },
         )
@@ -243,6 +246,7 @@ class CatalogTest {
                 "sandmandala.history",
                 "frostcard.freeze",
                 "underdrawing.feed",
+                "cloudsteam.backup",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
