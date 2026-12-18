@@ -88,6 +88,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
@@ -118,6 +122,7 @@ import dev.dimvlachos.lab.resources.watermark_today
 import dev.dimvlachos.lab.resources.watermark_today_at
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
@@ -207,6 +212,22 @@ internal fun WatermarkMessage(
                 }
             }
         }
+    }
+    val back = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = back,
+        isBackEnabled = state.backEnabled,
+        onBackCancelled = { state.backCancelled() },
+        onBackCompleted = { state.backCompleted() },
+    )
+    LaunchedEffect(state, back) {
+        snapshotFlow {
+            (back.transitionState as? NavigationEventTransitionState.InProgress)
+                ?.latestEvent
+                ?.progress
+        }
+            .filterNotNull()
+            .collect { state.backProgress(it) }
     }
     LaunchedEffect(state.hintCount) {
         if (!state.hint) return@LaunchedEffect
