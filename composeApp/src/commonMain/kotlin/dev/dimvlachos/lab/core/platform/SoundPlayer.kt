@@ -181,7 +181,14 @@ internal enum class Sound(val file: String) {
     MarbleStrike2("marble_strike_2"),
     MarbleStrike3("marble_strike_3"),
     MarbleFuse("marble_fuse"),
-    MarblePolish("marble_polish");
+    MarblePolish("marble_polish"),
+
+    // Ship in a bottle.
+    ShipFold("ship_fold"),
+    ShipTink("ship_tink"),
+    ShipCreak("ship_creak"),
+    ShipCork("ship_cork"),
+    ShipPop("ship_pop");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

@@ -65,6 +65,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam) | `cloudsteam` | `cloudsteam.backup` | A photo library's cloud button where backing up is the water cycle: each photo steams up into the cloud in its own colours; restore and the cloud rains every photo back, drop by drop |
 | [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark) | `watermark` | `watermark.info` | A chat message's info as a bill held up to the window: hold your message and lift it, and the bubble turns to cotton paper with its delivery details showing through as a watermark |
 | [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop) | `marblecrop` | `marblecrop.crop` | A photo editor's Crop screen with the photo set in a block of marble: drive a steel chisel in and the edge breaks away in chips that carry the picture, and Undo flies them back |
+| [Ship in a bottle offline](#ship-in-a-bottle-offline-corepresentationcomponentsshipinbottle) | `shipinbottle` | `shipinbottle.offline` | Save for offline as a ship in a bottle: the article's pages become the sails of a little walnut ship that slides stern first into a bottle on the shelf; pull the thread to raise its masts, and the cork goes in |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -115,6 +116,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam)
 - [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark)
 - [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop)
+- [Ship in a bottle offline](#ship-in-a-bottle-offline-corepresentationcomponentsshipinbottle)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1292,6 +1294,28 @@ The demo, `marblecrop.crop`, is a photo of Cape Alder Light at dusk. Its script 
 ```kotlin
 val crop = remember { MarbleCropState() }
 MarbleChiselCrop(crop, sounds)
+```
+
+## Ship in a bottle offline (`core/presentation/components/shipinbottle/`)
+
+![](docs/media/shipinbottle.offline.gif)
+
+A long read in a reading app, Longleaf, with Save offline in its top bar and an Offline shelf of glass bottles along the bottom. Saving draws the article back into a page, which splits into three pages: they become the sails of a little walnut ship, the masts fold back flat, and the ship slides stern first through the neck of the empty bottle. A thread trails out of the neck with a paper tag on it; pull the tag left or down, the way ship-in-a-bottle makers do, and the masts rise with your finger. Let go past 40% and they stand up, the cork drops in, the bottle gets its label and the article comes back with an Offline copy mark. Tap Offline to remove the download and it all plays back out, a little faster; tap Save offline again partway and it turns around.
+
+- **One timeline.** A single build time drives everything, from the article drawing back to the glint on the corked bottle. It accelerates and brakes into each goal, so a turnaround or a release never jumps in speed, and it waits at the hold, the ship in the bottle with its masts flat, until the thread is pulled.
+- **The thread.** The pull is projected onto "left and down" and followed through a short spring, so sparse touch samples still raise the masts smoothly, and the release keeps the pull's speed. Tapping the tag or the bottle pulls it for you. Its touch area keeps clear of the system's edge gestures.
+- **Pages into sails.** The article is captured once into a bitmap as the first page; the other two are laid out with a `TextMeasurer`. The card stays opaque under the page fading in on top of it, and each page keeps the card's rounded corners until it is a sail, which fades in its shading and rigging.
+- **Glass.** Each bottle is drawn once into a back layer (tint, putty sea, cradles) and a front one (rim and highlights), and the ship is drawn between them, so it is inside the glass. The ship clears the neck's inner radius all the way in, which a unit test checks.
+- **The pill.** Save offline fills, its arrow's chevron bends into a tick while the shaft and base shrink away, and its width eases to each label: Save offline, Saving…, Offline.
+- **Sound.** A papery fold, a glassy tink through the neck, creaks as the masts rise, the cork going in and its pop coming out.
+- **Screen readers.** Save offline is a toggle with its state; the bottle and the tag are buttons; "in the bottle", "Saved for offline", "Download removed" and "Save cancelled" are announced politely.
+- **Reduced motion.** Save and remove happen at once, with the announcements only.
+
+The demo, `shipinbottle.offline`, is "The Last Keeper of Cape Arden Light" from The Tidewater Review. Its script taps Save offline, pulls the thread, removes the download, then saves again and turns the save around partway, so it ends as it began.
+
+```kotlin
+val ship = remember { ShipBottleState() }
+ShipBottleReader(ship, text, reducedMotion = reducedMotion, sounds = sounds)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
