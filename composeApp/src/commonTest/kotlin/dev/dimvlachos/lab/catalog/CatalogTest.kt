@@ -49,6 +49,7 @@ import dev.dimvlachos.lab.resources.demo_snowglobe
 import dev.dimvlachos.lab.resources.demo_spider
 import dev.dimvlachos.lab.resources.demo_stickers
 import dev.dimvlachos.lab.resources.demo_stickynote
+import dev.dimvlachos.lab.resources.demo_treering
 import dev.dimvlachos.lab.resources.demo_typewriter
 import dev.dimvlachos.lab.resources.demo_underdrawing
 import dev.dimvlachos.lab.resources.demo_watermark
@@ -115,6 +116,7 @@ class CatalogTest {
                 "amberpin.pin",
                 "crystalball.search",
                 "shadowsculpture.launch",
+                "treering.jump",
             ),
             Catalog.demos.map { it.id },
         )
@@ -167,6 +169,7 @@ class CatalogTest {
                 Res.string.demo_amberpin,
                 Res.string.demo_crystalball,
                 Res.string.demo_shadowsculpture,
+                Res.string.demo_treering,
             ),
             Catalog.demos.map { it.title },
         )
@@ -271,6 +274,7 @@ class CatalogTest {
                 "amberpin.pin",
                 "crystalball.search",
                 "shadowsculpture.launch",
+                "treering.jump",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

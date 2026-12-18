@@ -74,7 +74,7 @@ class CatalogFilterTest {
     fun tagsWidenEachOtherAndNarrowTheText() = runTest {
         assertTrue(CatalogQuery(tags = setOf(DemoTag.Camera)).isActive)
         assertEquals(
-            listOf("navbar.all", "morph.app", "fog.mirror.camera"),
+            listOf("navbar.all", "morph.app", "fog.mirror.camera", "treering.jump"),
             ids(CatalogQuery(tags = setOf(DemoTag.Camera, DemoTag.Navigation))),
         )
         assertEquals(

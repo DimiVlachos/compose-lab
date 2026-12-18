@@ -222,7 +222,12 @@ internal enum class Sound(val file: String) {
     SculptureLand("sculpture_land"),
     SculptureLandHigh("sculpture_land_high"),
     SculptureGather("sculpture_gather"),
-    SculptureHome("sculpture_home");
+    SculptureHome("sculpture_home"),
+
+    // Tree-ring jump to date.
+    TreeRingTick("treering_tick"),
+    TreeRingSettle("treering_settle"),
+    TreeRingLand("treering_land");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

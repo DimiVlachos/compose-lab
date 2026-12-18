@@ -69,6 +69,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Amber pin message](#amber-pin-message-corepresentationcomponentsamberpin) | `amberpin` | `amberpin.pin` | Pin a chat message by holding it: golden resin flows down over the real bubble and sets into amber, which lifts into the pinned bar as a cabochon; hold the bar to warm it and the amber runs off |
 | [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball) | `crystalball` | `crystalball.search` | A search field whose magnifier is a crystal ball: typed letters sink into its mist, suggestions curl out of it as wisps, and a sweep across it clears the search |
 | [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture) | `shadowsculpture` | `shadowsculpture.launch` | A launch screen built from the app's own home screen: its pieces hang in a heap whose shadow is the logo; drag the lamp and the shadow breaks, let go and every piece tumbles into its slot |
+| [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering) | `treering` | `treering.jump` | A chat's jump to date as a tree's cross-section: the bubbles curl, words and all, onto one ring per month as the slice grows from its pith; drag across the rings to read the months and tap one to jump there |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -123,6 +124,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Amber pin message](#amber-pin-message-corepresentationcomponentsamberpin)
 - [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball)
 - [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture)
+- [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1387,6 +1389,28 @@ The demo, `shadowsculpture.launch`, is Porchlight for the made-up Maple Heights.
 ```kotlin
 val launch = remember { ShadowSculptureState() }
 ShadowSculptureLaunch(launch, text, colors, sounds = sounds, navInset = navInset)
+```
+
+## Tree-ring jump to date (`core/presentation/components/treering/`)
+
+![](docs/media/treering.jump.gif)
+
+A two-year chat with a calendar icon in its top bar, the "jump to date" every chat app has. Tap it and the chat's own bubbles curl, words and all, onto the rings of a tree's cross-section while the slice grows from its pith. There is one ring a month: wide where you talked a lot, narrow in the quiet months, each tinted by that month's photos. Drag across the rings and the month, its message count and its first message follow your finger. Tap a ring and the slice un-grows back to its pith while the bubbles peel off and land in the chat at that month, its date pill glowing. Back, a tap outside, the calendar again or a pinch out closes it the same way, back to where you were reading.
+
+- **One layout, two layers.** The chat's bubbles and the curled ones are drawn from the same `TextMeasurer` layouts at the screen's density, so each bubble is drawn by the list or by the curl, never both, and the handover can't show.
+- **The curl.** Each bubble on screen becomes a centreline turning in polar coordinates about the slice's centre, from its straight line in the chat to an arc on its month's ring. Its body is offset along the normals, its letters ride the path and shrink with the band, its 6 dp tail corner rounds off, a photo card rides the curve and melts into its band, and its colour turns to the ring's wood with the same progress.
+- **The wood.** Drawn once per size and theme a pixel at a time from the ring radius table: earlywood darkening into latewood and a sharp line, rays, pores, a drying check, bark and the rim's vignette, with its shadow blurred once beside it (`canvas2d/PixelSurface`). The slice is clipped only while it grows.
+- **Closing is the opening backwards.** The slice shrinks back to its pith and never fades. A tap, Back or the calendar mid-move turns it round from where it is at the speed it has; a pinch out or a back swipe drives it with the fingers, and letting go settles from their speed without a jolt.
+- **Predictive back.** On Android the slice un-grows with the back swipe, finishes when it completes and springs back open when it is cancelled.
+- **Feel and sound.** A tick as the finger crosses a ring, a soft two-note settle when the slice is grown, and a low note as the chat lands on the month.
+- **Screen readers and keys.** The rings are a list of month buttons ("June 2025, 186 messages"), the calendar icon is labelled, and each month and jump is announced. The arrow keys step through the months, Enter jumps and Escape closes.
+- **Reduced motion.** The chat and the slice cross-fade.
+
+The demo, `treering.jump`, is two years of texts with Riley Brooks. Its script taps the calendar, scrubs slowly across the rings, taps June 2025, opens the slice again there and closes it with ‹.
+
+```kotlin
+val rings = remember { TreeRingState(months) }
+TreeRingChat(rings, messages, text, colors, sounds)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
