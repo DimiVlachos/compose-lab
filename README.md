@@ -68,6 +68,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Ship in a bottle offline](#ship-in-a-bottle-offline-corepresentationcomponentsshipinbottle) | `shipinbottle` | `shipinbottle.offline` | Save for offline as a ship in a bottle: the article's pages become the sails of a little walnut ship that slides stern first into a bottle on the shelf; pull the thread to raise its masts, and the cork goes in |
 | [Amber pin message](#amber-pin-message-corepresentationcomponentsamberpin) | `amberpin` | `amberpin.pin` | Pin a chat message by holding it: golden resin flows down over the real bubble and sets into amber, which lifts into the pinned bar as a cabochon; hold the bar to warm it and the amber runs off |
 | [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball) | `crystalball` | `crystalball.search` | A search field whose magnifier is a crystal ball: typed letters sink into its mist, suggestions curl out of it as wisps, and a sweep across it clears the search |
+| [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture) | `shadowsculpture` | `shadowsculpture.launch` | A launch screen built from the app's own home screen: its pieces hang in a heap whose shadow is the logo; drag the lamp and the shadow breaks, let go and every piece tumbles into its slot |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -121,6 +122,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Ship in a bottle offline](#ship-in-a-bottle-offline-corepresentationcomponentsshipinbottle)
 - [Amber pin message](#amber-pin-message-corepresentationcomponentsamberpin)
 - [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball)
+- [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1365,6 +1367,28 @@ val ball = remember { CrystalBallState(events, field, scope) }
 CrystalBallSearch(ball, text, colors, sounds = sounds)
 ```
 
+## Shadow sculpture launch (`core/presentation/components/shadowsculpture/`)
+
+![](docs/media/shadowsculpture.launch.gif)
+
+A launch screen for Porchlight, an app for one neighborhood. Tap its icon on the Home screen and the app's window grows out of the icon into a dark room. The app's own home screen hangs in a jumbled heap on a plinth: its search bar, cards, avatars and tab bar. A small brass lamp rises in front of them, and their shadows slide together on the wall and lock into the app's logo, a house with a lit window. Drag the lamp and the shadow breaks into its parts; bring it back and it locks again. Let go and the lamp swings aside, the room fades, and every piece tumbles up into its own slot on the real home screen. Swipe up from the home bar and the way home follows your finger; let go past the threshold and the pieces gather back into the heap, the logo forms, the light goes down and the window shrinks into the icon.
+
+- **The shadow.** Each piece hangs on the ray from the lamp to its part of the logo, at the depth where the lamp magnifies it to the part's size, so the logo is exact when the lamp is home, and moving the lamp by Δ moves each shadow by −Δ(k − 1): neighbours in the logo sit at very different depths and slide apart. The light pool is drawn on its own layer with every shadow cut out with `BlendMode.DstOut`, so overlapping shadows union and the window lights itself.
+- **One clock.** Everything is a pure function of one launch time, whose speed eases to its target rate, so starting, hurrying with a tap and turning round never jump. The launch waits at the locked logo while the lamp is held.
+- **The lamp.** A drag tracks its speed, and letting go hands the lamp to a critically damped spring seeded with it, so a flicked lamp carries on and curves home without overshooting. Its grip stays 40 dp clear of the sides, out of the system's back gesture.
+- **The real pieces.** The heap is the home screen's own composables, captured into `GraphicsLayer`s and drawn with transforms. Their slots are computed constants, the prototype's layout, with a compact version when the tall one doesn't fit.
+- **Going home.** The home bar sits raised, 8 dp above the navigation bar (32 dp up under gesture navigation), so the swipe never starts in the system's gesture zone or under the 3-button bar. Dragging up scrubs the pieces out of their slots; let go past 35 % of the way, or with a flick, and it plays on home; let go early and it springs back, carrying the finger's speed. A tap on the indicator goes home too, and the tab labels stay plain taps.
+- **Feel and sound.** A click and a low hum as the lamp comes on, a glassy note as the logo locks, a dry brush when you grip the lamp, a pentatonic note as each piece lands, a hush as they gather and a small tone at the Home screen.
+- **Screen readers.** The scene is decorative: "Porchlight is ready" is announced once it has landed, and the icon and the home bar are buttons, with focus moving to the home bar as the app opens and back to the icon at home.
+- **Reduced motion.** The locked logo shows as a still for a moment, then the app crossfades in; going home crossfades straight back, and the swipe is a plain swipe.
+
+The demo, `shadowsculpture.launch`, is Porchlight for the made-up Maple Heights. Its script taps the icon, pulls the lamp aside and back, lets the home screen land, peeks at the way home and lets it spring back, then swipes home, so it ends as it began.
+
+```kotlin
+val launch = remember { ShadowSculptureState() }
+ShadowSculptureLaunch(launch, text, colors, sounds = sounds, navInset = navInset)
+```
+
 ## Moodboard: native on both platforms (`moodboard/`)
 
 ![](docs/media/moodboard.showcase.gif)
@@ -1474,6 +1498,7 @@ scripts/record.py android book.turn --landscape    # a landscape demo: 1920×108
 scripts/record.py android feed.fishing --tall      # a tall demo: 1080×1920
 scripts/record.py android smoke.delete --tall --sound   # keeps the phone's sound, through scrcpy (Android, portrait; any ringer setting; refused if anything else plays)
 scripts/record.py android sandmandala.history --tall --sound --max-mb 15   # a clip whose motion can't fit in 5 MB
+scripts/record.py android shadowsculpture.launch --tall --sound   # the shadow sculpture's clip
 ```
 
 Needs Python 3 and ffmpeg.

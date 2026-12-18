@@ -213,7 +213,16 @@ internal enum class Sound(val file: String) {
     CrystalShimmer3("crystal_shimmer_3"),
     CrystalShimmer4("crystal_shimmer_4"),
     CrystalSwallow("crystal_swallow"),
-    CrystalStir("crystal_stir");
+    CrystalStir("crystal_stir"),
+
+    // Shadow sculpture launch.
+    SculptureOn("sculpture_on"),
+    SculptureLock("sculpture_lock"),
+    SculptureGrab("sculpture_grab"),
+    SculptureLand("sculpture_land"),
+    SculptureLandHigh("sculpture_land_high"),
+    SculptureGather("sculpture_gather"),
+    SculptureHome("sculpture_home");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
