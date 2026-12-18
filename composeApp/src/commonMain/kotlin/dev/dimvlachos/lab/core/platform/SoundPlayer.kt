@@ -183,6 +183,13 @@ internal enum class Sound(val file: String) {
     MarbleFuse("marble_fuse"),
     MarblePolish("marble_polish"),
 
+    // Ship in a bottle.
+    ShipFold("ship_fold"),
+    ShipTink("ship_tink"),
+    ShipCreak("ship_creak"),
+    ShipCork("ship_cork"),
+    ShipPop("ship_pop"),
+
     // Amber pin.
     AmberPour("amber_pour"),
     AmberTink("amber_tink"),

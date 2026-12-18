@@ -2027,11 +2027,11 @@ def cloud_clips(rng, rate, soft):
     return out
 
 
-# ---------- Amber pin ----------
-# Resin poured over a chat message and set into amber, heard close and small: a slow, thick hush as
-# it pours, a warm glassy ring as it sets, a breath as it lifts, a soft knock as it lands in the
-# pinned bar, a tick as the menu opens, a hush as it softens, and a plip for each drip. The
-# prototype's WebAudio noise() and tone(), through the soft toolkit.
+# ---------- Ship in a bottle ----------
+# A ship folding into a bottle, heard small and close: a papery rustle as the masts fold, a glassy
+# tink as it slides through the neck, wooden creaks as the masts rise, the cork pressed in, and a
+# pop as it comes out. The prototype's WebAudio tone() and noise(): gliding sines and triangles, and
+# band-passed noise, each rising in an exponential ramp and dying away.
 
 
 def amber_noise(rng, rate, cutoff, q, gain, attack, dur):
@@ -2084,6 +2084,66 @@ def amber_clips(rng, rate):
     }
     return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
             for name, (clip, peak) in clips.items()}
+
+
+def ship_tone(rate, f0, f1, dur, gain, kind="sine", delay=0.0):
+    """The prototype's tone(): a sine or triangle gliding exponentially from f0 to f1 over dur,
+    rising to gain in 12 ms and falling to nothing at dur."""
+    n = seconds(delay + dur + 0.02, rate)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / rate - delay
+        if t < 0:
+            out.append(0.0)
+            continue
+        f = f0 * (f1 / f0) ** min(1.0, t / dur)
+        phase += f / rate
+        if t < 0.012:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.012)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - 0.012) / (dur - 0.012))
+        else:
+            env = 0.0
+        p = phase % 1.0
+        wave = math.sin(2 * math.pi * phase) if kind == "sine" else 4 * abs(p - 0.5) - 1
+        out.append(wave * env)
+    return out
+
+
+def ship_noise(rng, rate, dur, f, gain, q=0.7, delay=0.0):
+    """The prototype's noise(): white noise through a band-pass at f of Q q, rising to gain over the
+    first 30% of dur and falling to nothing at dur."""
+    n = seconds(delay + dur + 0.05, rate)
+    band = bandpass(noise(n, rng), f, q, rate)
+    out = []
+    for i, x in enumerate(band):
+        t = i / rate - delay
+        if t < 0:
+            out.append(0.0)
+            continue
+        rise = dur * 0.3
+        if t < rise:
+            env = 0.0001 * (gain / 0.0001) ** (t / rise)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - rise) / (dur - rise))
+        else:
+            env = 0.0
+        out.append(x * env)
+    return out
+
+
+def ship_clips(rng, rate):
+    """The ship's clips, from the prototype's snd('fold'|'tink'|'creak'|'cork'|'pop'). They keep the
+    prototype's levels against each other, scaled so the loudest peaks at 0.6."""
+    clips = {
+        "ship_fold": band_mix((1.0, ship_noise(rng, rate, 0.45, 2400, 0.02, 0.9)), (1.0, ship_noise(rng, rate, 0.35, 1800, 0.015, 0.9, 0.25))),
+        "ship_tink": band_mix((1.0, ship_tone(rate, 2650, 2600, 0.35, 0.016, "triangle")), (1.0, ship_tone(rate, 3980, 3950, 0.25, 0.008))),
+        "ship_creak": band_mix((1.0, ship_tone(rate, 240, 190, 0.07, 0.02, "triangle")), (1.0, ship_noise(rng, rate, 0.06, 700, 0.01, 3))),
+        "ship_cork": band_mix((1.0, ship_tone(rate, 170, 95, 0.14, 0.05)), (1.0, ship_noise(rng, rate, 0.08, 900, 0.015, 1.5))),
+        "ship_pop": ship_tone(rate, 320, 760, 0.07, 0.03),
+    }
+    k = 0.6 / max(max(abs(v) for v in clip) for clip in clips.values())
+    return {name: [v * k for v in clip] for name, clip in clips.items()}
 
 
 def main():
@@ -2244,6 +2304,8 @@ def main():
     for name, clip in underdrawing_clips(random.Random(1218), fast).items():
         write(name, clip, fast)
     for name, clip in marble_clips(random.Random(1218), fast).items():
+        write(name, clip, fast)
+    for name, clip in ship_clips(random.Random(1218), fast).items():
         write(name, clip, fast)
     for name, clip in cloud_clips(random.Random(1218), fast, soft).items():
         write(name, clip, soft if name == "cloud_hiss" else fast)
