@@ -1969,6 +1969,64 @@ def underdrawing_clips(rng, rate):
             for name, clip in clips.items()}
 
 
+# ---------- Cloud steam backup ----------
+# A photo library backing up as steam and raining back, as the prototype's WebAudio: a soft hiss of
+# steam whose level follows the wisps, a high tick as each photo is safe, a two-note done, a rising
+# start, a low falling rain note and small rising drips as the drops land.
+
+
+def cloud_tone(rate, f0, f1, dur, gain, kind="sine", delay=0.0):
+    """The prototype's tone(): a sine or triangle gliding from f0 to f1 over dur, rising to gain in
+    10 ms and falling to nothing at dur."""
+    n = seconds(delay + dur + 0.03, rate)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / rate - delay
+        if t < 0:
+            out.append(0.0)
+            continue
+        f = f0 * (f1 / f0) ** min(1.0, t / dur)
+        phase += f / rate
+        if t < 0.01:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.01)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - 0.01) / (dur - 0.01))
+        else:
+            env = 0.0
+        p = phase % 1.0
+        wave = math.sin(2 * math.pi * phase) if kind == "sine" else 4 * abs(p - 0.5) - 1
+        out.append(wave * env)
+    return out
+
+
+def cloud_clips(rng, rate, soft):
+    """The library's clips, from the prototype's snd('safe'|'done'|'start'|'rain'), drip() and
+    hiss(). They keep the prototype's levels against each other, scaled so the loudest, a drip at
+    its loudest, peaks at 0.6: the app plays each drip at its own level and pitch. The safe tick and
+    the drip are made at the bottom of their pitch ranges, 1900 Hz and 1150 Hz, and the app raises
+    them by rate."""
+    clips = {
+        "cloud_safe": cloud_tone(rate, 1900, 1900, 0.25, 0.006, "triangle"),
+        "cloud_done": band_mix((1.0, cloud_tone(rate, 660, 660, 0.6, 0.02)), (1.0, cloud_tone(rate, 990, 990, 0.7, 0.014, delay=0.12))),
+        "cloud_start": cloud_tone(rate, 420, 520, 0.3, 0.015),
+        "cloud_rain": cloud_tone(rate, 300, 260, 0.5, 0.012),
+        "cloud_drip": cloud_tone(rate, 1150, 1150 * 1.6, 0.06, 0.038),
+    }
+    k = 0.6 / max(max(abs(v) for v in clip) for clip in clips.values())
+    out = {name: [v * k for v in clip] for name, clip in clips.items()}
+    # The hiss: noise through the prototype's 1400 Hz band-pass of Q 0.6, its two ends cross-faded
+    # so it loops cleanly, at the prototype's 0.035 against the clips above.
+    n = seconds(2.0, soft)
+    x = seconds(0.25, soft)
+    raw = bandpass(noise(n + x, rng), 1400, 0.6, soft)
+    loop = raw[:n]
+    for i in range(x):
+        w = i / x
+        loop[i] = raw[n + i] * (1 - w) + loop[i] * w
+    out["cloud_hiss"] = normalise(loop, min(0.6, 0.035 * k))
+    return out
+
+
 # ---------- Ship in a bottle ----------
 # A ship folding into a bottle, heard small and close: a papery rustle as the masts fold, a glassy
 # tink as it slides through the neck, wooden creaks as the masts rise, the cork pressed in, and a
@@ -2192,9 +2250,13 @@ def main():
         write(name, clip, fast)
     write("frost_hiss", frost_hiss(frost, soft), soft)
     for name, clip in underdrawing_clips(random.Random(1218), fast).items():
+        write(name, clip, fast)
     for name, clip in marble_clips(random.Random(1218), fast).items():
+        write(name, clip, fast)
     for name, clip in ship_clips(random.Random(1218), fast).items():
         write(name, clip, fast)
+    for name, clip in cloud_clips(random.Random(1218), fast, soft).items():
+        write(name, clip, soft if name == "cloud_hiss" else fast)
     # At 22050 Hz: nothing in them is over 5.2 kHz, and the glow's 1.6 s stay small.
     for name, clip in watermark_clips(random.Random(1218), soft).items():
         write(name, clip, soft)
