@@ -188,7 +188,16 @@ internal enum class Sound(val file: String) {
     ShipTink("ship_tink"),
     ShipCreak("ship_creak"),
     ShipCork("ship_cork"),
-    ShipPop("ship_pop");
+    ShipPop("ship_pop"),
+
+    // Amber pin.
+    AmberPour("amber_pour"),
+    AmberTink("amber_tink"),
+    AmberLift("amber_lift"),
+    AmberLand("amber_land"),
+    AmberTap("amber_tap"),
+    AmberSoften("amber_soften"),
+    AmberPlip("amber_plip");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

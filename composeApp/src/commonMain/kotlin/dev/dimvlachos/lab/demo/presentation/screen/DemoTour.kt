@@ -111,12 +111,13 @@ internal fun TourPlayingNote(visible: Boolean, modifier: Modifier = Modifier) {
  * demo from the tour instead of fighting it. The touch is only looked at, never taken: the demo
  * still gets it.
  */
+// The node stays in the chain when playing ends: dropping it mid-gesture cut short the demo's own
+// hold that began with the same touch.
 internal fun Modifier.takeOverOnTouch(playing: Boolean, onTakeOver: () -> Unit): Modifier =
-    if (!playing) this
-    else
-        pointerInput(Unit) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                onTakeOver()
-            }
+    pointerInput(playing) {
+        if (!playing) return@pointerInput
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            onTakeOver()
         }
+    }
