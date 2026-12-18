@@ -163,6 +163,12 @@ internal enum class Sound(val file: String) {
     UnderDrawingErase("underdrawing_erase"),
     UnderDrawingTick("underdrawing_tick"),
 
+    // Hold it to the light.
+    WatermarkPick("watermark_pick"),
+    WatermarkLift("watermark_lift"),
+    WatermarkGlow("watermark_glow"),
+    WatermarkLower("watermark_lower"),
+
     // Marble chisel crop.
     MarbleStrike1("marble_strike_1"),
     MarbleStrike2("marble_strike_2"),
