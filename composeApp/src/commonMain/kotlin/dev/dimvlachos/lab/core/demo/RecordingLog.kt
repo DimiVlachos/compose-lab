@@ -16,4 +16,8 @@ internal object RecordingLog {
     fun unknownDemo(id: String) {
         logger.w { "LAB_WARN unknown demo '$id', showing the catalog" }
     }
+
+    fun waited(id: String, step: String, seconds: Long) {
+        logger.w { "LAB_WARN $id: $step waited $seconds s" }
+    }
 }
