@@ -199,6 +199,22 @@ internal enum class Sound(val file: String) {
     AmberSoften("amber_soften"),
     AmberPlip("amber_plip"),
 
+    // Crystal ball search.
+    CrystalKey("crystal_key"),
+    CrystalTink1("crystal_tink_1"),
+    CrystalTink2("crystal_tink_2"),
+    CrystalTink3("crystal_tink_3"),
+    CrystalTink4("crystal_tink_4"),
+    CrystalTink5("crystal_tink_5"),
+    CrystalTink6("crystal_tink_6"),
+    CrystalTink7("crystal_tink_7"),
+    CrystalShimmer1("crystal_shimmer_1"),
+    CrystalShimmer2("crystal_shimmer_2"),
+    CrystalShimmer3("crystal_shimmer_3"),
+    CrystalShimmer4("crystal_shimmer_4"),
+    CrystalSwallow("crystal_swallow"),
+    CrystalStir("crystal_stir"),
+
     // Shadow sculpture launch.
     SculptureOn("sculpture_on"),
     SculptureLock("sculpture_lock"),

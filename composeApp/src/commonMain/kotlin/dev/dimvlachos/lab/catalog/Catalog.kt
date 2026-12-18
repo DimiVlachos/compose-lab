@@ -9,6 +9,7 @@ import dev.dimvlachos.lab.cloudsteamdemo.CloudSteamDemos
 import dev.dimvlachos.lab.coinsorterdemo.CoinSorterDemos
 import dev.dimvlachos.lab.core.demo.Demo
 import dev.dimvlachos.lab.crtpipdemo.CrtPipDemos
+import dev.dimvlachos.lab.crystalballdemo.CrystalBallDemos
 import dev.dimvlachos.lab.decoderringdemo.DecoderRingDemos
 import dev.dimvlachos.lab.fishingdemo.FishingDemos
 import dev.dimvlachos.lab.fogdemo.FogDemos
@@ -103,6 +104,7 @@ internal object Catalog {
                     MarbleCropDemos.all +
                     ShipBottleDemos.all +
                     AmberPinDemos.all +
+                    CrystalBallDemos.all +
                     ShadowSculptureDemos.all)
                 .map {
                     CatalogEntry.Single(it)

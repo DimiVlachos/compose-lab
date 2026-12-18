@@ -13,6 +13,7 @@ import dev.dimvlachos.lab.resources.demo_cardfile
 import dev.dimvlachos.lab.resources.demo_cloudsteam
 import dev.dimvlachos.lab.resources.demo_coinsorter
 import dev.dimvlachos.lab.resources.demo_crtpip
+import dev.dimvlachos.lab.resources.demo_crystalball
 import dev.dimvlachos.lab.resources.demo_decoderring
 import dev.dimvlachos.lab.resources.demo_fishing
 import dev.dimvlachos.lab.resources.demo_fog
@@ -112,6 +113,7 @@ class CatalogTest {
                 "marblecrop.crop",
                 "shipinbottle.offline",
                 "amberpin.pin",
+                "crystalball.search",
                 "shadowsculpture.launch",
             ),
             Catalog.demos.map { it.id },
@@ -163,6 +165,7 @@ class CatalogTest {
                 Res.string.demo_marblecrop,
                 Res.string.demo_shipinbottle,
                 Res.string.demo_amberpin,
+                Res.string.demo_crystalball,
                 Res.string.demo_shadowsculpture,
             ),
             Catalog.demos.map { it.title },
@@ -266,6 +269,7 @@ class CatalogTest {
                 "marblecrop.crop",
                 "shipinbottle.offline",
                 "amberpin.pin",
+                "crystalball.search",
                 "shadowsculpture.launch",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
