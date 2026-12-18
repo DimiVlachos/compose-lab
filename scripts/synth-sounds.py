@@ -1753,6 +1753,22 @@ def frost_hiss(rng, rate):
         w = i / x
         loop[i] = raw[n + i] * (1 - w) + loop[i] * w
     return normalise(loop, 0.3)
+# ---------- Marble chisel crop ----------
+# A chisel driven into white marble, heard close: a mallet's bright tink on steel with a grit of
+# crumbs, three of them a little apart in pitch; a faint high tick as a returning chip fuses into
+# the stone; and the polish, two soft rising sine glides. The prototype's strike(), fuseTick() and
+# polishSound(), through the soft toolkit.
+
+
+def marble_clips(rng, rate):
+    """The crop's clips, from the prototype's strike(v) at full strength, its fuse tick and its polish."""
+    clips = {}
+    for i, (f, grit) in enumerate([(2300, 3200), (2850, 4200), (3400, 5200)], start=1):
+        clips[f"marble_strike_{i}"] = (band_mix((1.0, frost_tone(rate, f, f * 0.94, 0.018, 0.06, "triangle")), (1.0, grave_shot(rng, rate, "bandpass", grit, grit, 0.05, 0.001, 0.05, 1.2))), 0.22)
+    clips["marble_fuse"] = (grave_shot(rng, rate, "bandpass", 5200, 5200, 0.012, 0.001, 0.03, 2.5), 0.1)
+    clips["marble_polish"] = (band_mix((1.0, frost_tone(rate, 1500, 2100, 0.006, 1.3)), (0.66, frost_tone(rate, 2250, 3000, 0.004, 1.1, "sine", 0.1))), 0.12)
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+            for name, (clip, peak) in clips.items()}
 # ---------- Jack-o'-lantern ----------
 # A candle in a carved pumpkin: the prototype's air() bursts, noise through a filter whose
 # frequency glides exponentially, in an exponential rise and fall, as WebAudio's ramps. Built with
@@ -2057,6 +2073,7 @@ def main():
         write(name, clip, fast)
     write("frost_hiss", frost_hiss(frost, soft), soft)
     for name, clip in underdrawing_clips(random.Random(1218), fast).items():
+    for name, clip in marble_clips(random.Random(1218), fast).items():
         write(name, clip, fast)
 
 

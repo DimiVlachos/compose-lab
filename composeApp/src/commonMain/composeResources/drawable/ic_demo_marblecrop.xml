@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- A block of marble round a photo carved short at the bottom, and a chisel driven up into it. -->
+  <path
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M3.5,2h17a1.5,1.5 0 0,1 1.5,1.5v17a1.5,1.5 0 0,1 -1.5,1.5h-17a1.5,1.5 0 0,1 -1.5,-1.5v-17a1.5,1.5 0 0,1 1.5,-1.5zM4.6,4.6v14.8h14.8V4.6z" />
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M6.4,6.4h11.2v7.4H6.4z" />
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M11.3,14.6h1.4v2.6h-1.4zM10.8,17.6h2.4v3.6a1.2,1.2 0 0,1 -2.4,0z" />
+</vector>

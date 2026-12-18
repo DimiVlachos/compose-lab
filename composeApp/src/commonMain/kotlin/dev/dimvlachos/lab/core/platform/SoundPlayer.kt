@@ -161,7 +161,14 @@ internal enum class Sound(val file: String) {
     UnderDrawingNib("underdrawing_nib"),
     UnderDrawingWash("underdrawing_wash"),
     UnderDrawingErase("underdrawing_erase"),
-    UnderDrawingTick("underdrawing_tick");
+    UnderDrawingTick("underdrawing_tick"),
+
+    // Marble chisel crop.
+    MarbleStrike1("marble_strike_1"),
+    MarbleStrike2("marble_strike_2"),
+    MarbleStrike3("marble_strike_3"),
+    MarbleFuse("marble_fuse"),
+    MarblePolish("marble_polish");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
