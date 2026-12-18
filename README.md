@@ -63,6 +63,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard) | `frostcard` | `frostcard.freeze` | A bank card's Freeze card switch that really freezes it: fern frost grows in from the edges; hold your thumb on the card and it melts into beads that run off |
 | [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing) | `underdrawing` | `underdrawing.feed` | A skeleton loader drawn as the app's own layout in pencil: ink writes each post in along its rules, watercolour floods its photo, and the card goes crisp; pull to refresh and it fades back to pencil |
 | [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam) | `cloudsteam` | `cloudsteam.backup` | A photo library's cloud button where backing up is the water cycle: each photo steams up into the cloud in its own colours; restore and the cloud rains every photo back, drop by drop |
+| [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark) | `watermark` | `watermark.info` | A chat message's info as a bill held up to the window: hold your message and lift it, and the bubble turns to cotton paper with its delivery details showing through as a watermark |
 | [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop) | `marblecrop` | `marblecrop.crop` | A photo editor's Crop screen with the photo set in a block of marble: drive a steel chisel in and the edge breaks away in chips that carry the picture, and Undo flies them back |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
@@ -112,6 +113,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard)
 - [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing)
 - [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam)
+- [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark)
 - [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
@@ -1246,6 +1248,29 @@ The demo, `cloudsteam.backup`, is a library of 24 photos. Its script pulls the c
 ```kotlin
 val library = remember { CloudSteamState() }
 CloudSteamLibrary(library, text, colors, sounds)
+```
+
+## Hold it to the light message info (`core/presentation/components/watermark/`)
+
+![](docs/media/watermark.info.gif)
+
+An ordinary chat with Maya about a cabin weekend. To see a message's details, you do what you'd do with a twenty you weren't sure about: hold it up to the window. Press and hold your blue message, then lift it. The bubble turns into thick cotton paper, the room dims, and the light coming through the sheet shows a watermark inside it: when it was sent, delivered and read, and an end-to-end encryption seal, with a security thread running through. Your own words stay on the paper, in ink, over all of it. Drag it down, or tap anywhere, and the paper goes opaque again and settles back into the bubble.
+
+- **One number.** The lift, from 0 in the chat to 1 in the light, drives everything: where the sheet is and how big, its turn, the scrim, the window and how much light passes through the paper.
+- **The finger and the release.** While you hold it, the sheet follows your finger through a short low-pass and a critically damped spring, so sparse touch samples never make it jump. Let go and it settles up or down on a curve that starts at the speed it was already moving. Touch it while it rises or settles and it stops where it is, with its speed, and follows your finger again, up or down.
+- **A morph, not a cut.** One outline grows from the bubble's height and corners to the sheet's, with the bubble's blue under the paper as it fades in, so the sheet is never see-through on the way. While it grows, the paper keeps its own deckled foot.
+- **The paper.** Two sheets are baked once per size and theme on the shared `canvas2d` adapter: lit from the front, opaque with its fibres barely there, and lit from behind, warm, with the formation of handmade paper, laid and chain lines, the security thread and the watermark shaded thinner and thicker. The words are laid out from the bubble's own text style, so they never move when the bubble becomes paper.
+- **The room.** A scrim and a blurred window come up behind the sheet, with dust motes drifting in the light. Once it is up, it sways a little, as if it were in your hand.
+- **The chat stays a chat.** A move past the touch slop is the chat's scroll, and lifts nothing; a quick tap only shows a hint in the meta line's place.
+- **Feel and sound.** A soft paper pick and a small tick as it leaves the chat, a breath of paper as it rises, a warm two-note glow when the light comes through, and a hush as it lowers.
+- **Screen readers.** The message carries its info as a description, with a Show message info action, and the info is announced politely when the sheet comes up.
+- **Reduced motion.** It switches up and down at once, with no sway or dust.
+
+The demo, `watermark.info`, is a chat about a weekend at Pine Hollow Lodge. Its script holds the message, lifts it into the light, waits there, then drags the sheet back down.
+
+```kotlin
+val message = remember { WatermarkState() }
+WatermarkMessage(message, info, colors, dark, sounds)
 ```
 
 ## Marble chisel crop (`core/presentation/components/marblecrop/`)

@@ -170,6 +170,11 @@ internal enum class Sound(val file: String) {
     CloudStart("cloud_start"),
     CloudRain("cloud_rain"),
     CloudDrip("cloud_drip"),
+    // Hold it to the light.
+    WatermarkPick("watermark_pick"),
+    WatermarkLift("watermark_lift"),
+    WatermarkGlow("watermark_glow"),
+    WatermarkLower("watermark_lower"),
 
     // Marble chisel crop.
     MarbleStrike1("marble_strike_1"),

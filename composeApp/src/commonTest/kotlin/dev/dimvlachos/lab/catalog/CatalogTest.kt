@@ -47,6 +47,7 @@ import dev.dimvlachos.lab.resources.demo_stickers
 import dev.dimvlachos.lab.resources.demo_stickynote
 import dev.dimvlachos.lab.resources.demo_typewriter
 import dev.dimvlachos.lab.resources.demo_underdrawing
+import dev.dimvlachos.lab.resources.demo_watermark
 import dev.dimvlachos.lab.resources.demo_zipper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,6 +105,7 @@ class CatalogTest {
                 "frostcard.freeze",
                 "underdrawing.feed",
                 "cloudsteam.backup",
+                "watermark.info",
                 "marblecrop.crop",
             ),
             Catalog.demos.map { it.id },
@@ -151,6 +153,7 @@ class CatalogTest {
                 Res.string.demo_frostcard,
                 Res.string.demo_underdrawing,
                 Res.string.demo_cloudsteam,
+                Res.string.demo_watermark,
                 Res.string.demo_marblecrop,
             ),
             Catalog.demos.map { it.title },
@@ -250,6 +253,7 @@ class CatalogTest {
                 "frostcard.freeze",
                 "underdrawing.feed",
                 "cloudsteam.backup",
+                "watermark.info",
                 "marblecrop.crop",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
