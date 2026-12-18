@@ -42,6 +42,7 @@ import dev.dimvlachos.lab.spiderdemo.SpiderDemos
 import dev.dimvlachos.lab.stickersdemo.StickerDemos
 import dev.dimvlachos.lab.stickynotedemo.StickyNoteDemos
 import dev.dimvlachos.lab.typewriterdemo.TypewriterDemos
+import dev.dimvlachos.lab.underdrawingdemo.UnderDrawingDemos
 import dev.dimvlachos.lab.zipperdemo.ZipperDemos
 
 internal object Catalog {
@@ -89,7 +90,8 @@ internal object Catalog {
                     GraveUndoDemos.all +
                     JackOLanternDemos.all +
                     SandMandalaDemos.all +
-                    FrostCardDemos.all)
+                    FrostCardDemos.all +
+                    UnderDrawingDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

@@ -1877,6 +1877,30 @@ def sand_clips(rng, rate):
     }
 
 
+# ---------- Under-drawing ----------
+# Graphite and a wet brush on paper, as the prototype's WebAudio noise(): band-passed noise rising
+# exponentially over the first 30% and falling away by the end, through grave_shot. The five clips
+# keep the prototype's levels against each other.
+
+
+def underdrawing_clips(rng, rate):
+    """The feed's clips, from the prototype's snd('pencil'|'nib'|'wash'|'erase'|'tick')."""
+    def shot(f, gain, dur, q, delay=0.0):
+        return grave_shot(rng, rate, "bandpass", f, f, gain, dur * 0.3, dur, q, delay)
+
+    clips = {
+        "underdrawing_pencil": band_mix(*[(1.0, shot(3800 + k * 300, 0.006, 0.12, 3, k * 0.14)) for k in range(4)]),
+        "underdrawing_nib": band_mix((1.0, shot(5200, 0.004, 0.2, 5)), (1.0, shot(5600, 0.003, 0.18, 5, 0.25))),
+        "underdrawing_wash": shot(700, 0.012, 1.1, 0.6),
+        "underdrawing_erase": shot(2400, 0.008, 0.6, 1.2),
+        "underdrawing_tick": shot(3000, 0.01, 0.05, 6),
+    }
+    clips = {name: soft_room(soft_tilt(clip, rate, 6000), rate, 0.08) for name, clip in clips.items()}
+    k = 0.5 / max(max(abs(v) for v in clip) for clip in clips.values())
+    return {name: fade(soft_attack([v * k for v in clip], rate, 0.002), rate, 0.0, 0.02)
+            for name, clip in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2032,6 +2056,8 @@ def main():
     for name, clip in frost_clips(frost, fast).items():
         write(name, clip, fast)
     write("frost_hiss", frost_hiss(frost, soft), soft)
+    for name, clip in underdrawing_clips(random.Random(1218), fast).items():
+        write(name, clip, fast)
 
 
 if __name__ == "__main__":

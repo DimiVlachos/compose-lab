@@ -61,6 +61,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Jack-o’-lantern theme](#jack-o-lantern-theme-corepresentationcomponentsjackolantern) | `jackolantern` | `jackolantern.theme` | A theme switch that is a carved pumpkin: light its candle and the night theme spreads out of its face over the whole screen; flick across the flame to blow it out |
 | [Sand mandala clear history](#sand-mandala-clear-history-corepresentationcomponentssandmandala) | `sandmandala` | `sandmandala.history` | Clear browsing history as a sand mandala: every row crumbles into coloured sand that flows into a mandala; sweep it and it spirals into one grey heap that pours away, and Undo brings it all back |
 | [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard) | `frostcard` | `frostcard.freeze` | A bank card's Freeze card switch that really freezes it: fern frost grows in from the edges; hold your thumb on the card and it melts into beads that run off |
+| [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing) | `underdrawing` | `underdrawing.feed` | A skeleton loader drawn as the app's own layout in pencil: ink writes each post in along its rules, watercolour floods its photo, and the card goes crisp; pull to refresh and it fades back to pencil |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -107,6 +108,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Sand mandala clear history](#sand-mandala-clear-history-corepresentationcomponentssandmandala)
 
 - [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard)
+- [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1194,6 +1196,30 @@ The demo, `frostcard.freeze`, is a Juniper debit card. Its script flips Freeze c
 ```kotlin
 val card = remember { FrostCardState() }
 FrostCardScreen(card, layout, colors, sounds, onToggle = { card.toggle() })
+```
+
+## Under-drawing skeleton (`core/presentation/components/underdrawing/`)
+
+![](docs/media/underdrawing.feed.gif)
+
+A weekend-trips feed loading over a slow connection. Instead of grey bars, soft graphite lines rough out the real layout the way an illustrator starts a page: card edges, a circle for each avatar, a ruled line for each line of text, and the bones of each picture. While a post is on its way, hatching builds up in its picture. As it arrives, a fine ink line writes its text along the rules, and watercolour floods its photo from one point with a darker wet edge. Then the card goes crisp, and the pencil outlines close onto its edges. Pull to refresh and the ink and paint fade back to pencil, and the posts draw in again.
+
+- **The real layout.** The cards are measured once with their real text, so each pencil rule is as long as the line that will be written on it and nothing moves when the text arrives.
+- **One clock.** Every post's sketch, hatching, ink, flood and crisp steps are functions of one load clock, so a refresh in the middle of the sketch keeps drawing it.
+- **Pencil and ink.** Strokes are short wobbly paths revealed by length, in a soft wide pass and a sharp narrow one, cached once finished. Each line of text is written by a sweep across its own text layout, with a wet dot at the pen.
+- **Watercolour.** Blob masks on a jittered grid grow out from the seed point, each later the further away it is, and the painting is drawn into them with `SrcIn`, a darker copy just ahead for the wet edge, then dries to the plain picture.
+- **Outline morph.** As a card goes crisp, the pencil edges' overshoot retracts to the rounded corners, their wobble straightens, and the avatar's loop closes into a circle. A refresh runs it backwards.
+- **Scroll and pull.** The feed scrolls with momentum and a rubber band past the end, and a drag that scrolls back to the top carries on into a pull in the same gesture. A short pull springs back, and a pull during a refresh is ignored.
+- **Feel and sound.** Pencil strokes, a nib, a wash, an eraser and a tick at the pull's threshold, all synthesized.
+- **Screen readers.** The feed scrolls by semantics, each post is read where it is drawn, and "Refreshing" and "6 posts loaded" are announced politely.
+- **Reduced motion.** The posts land fully drawn at once.
+
+The demo, `underdrawing.feed`, is six weekend ideas near Asheville, North Carolina. Its script watches the first load, scrolls down past the fold, drags back up through the top into a pull, and taps the refresh button, so it ends loaded at the top.
+
+```kotlin
+val feed = remember { UnderDrawingState() }
+val colors = if (LabTheme.isDark) UnderDrawingColors.Dark else UnderDrawingColors.Light
+UnderDrawingFeed(feed, posts, text, colors, reducedMotion, sounds)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)

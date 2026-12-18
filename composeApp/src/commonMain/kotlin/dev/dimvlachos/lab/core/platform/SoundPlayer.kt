@@ -154,7 +154,14 @@ internal enum class Sound(val file: String) {
     FrostHiss("frost_hiss"),
     FrostDrip("frost_drip"),
     FrostSet("frost_set"),
-    FrostThawed("frost_thawed");
+    FrostThawed("frost_thawed"),
+
+    // Under-drawing skeleton.
+    UnderDrawingPencil("underdrawing_pencil"),
+    UnderDrawingNib("underdrawing_nib"),
+    UnderDrawingWash("underdrawing_wash"),
+    UnderDrawingErase("underdrawing_erase"),
+    UnderDrawingTick("underdrawing_tick");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
