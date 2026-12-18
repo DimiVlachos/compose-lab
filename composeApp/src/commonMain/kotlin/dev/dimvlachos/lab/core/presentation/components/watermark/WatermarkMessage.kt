@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -82,6 +84,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,6 +123,7 @@ import dev.dimvlachos.lab.resources.watermark_show
 import dev.dimvlachos.lab.resources.watermark_status
 import dev.dimvlachos.lab.resources.watermark_today
 import dev.dimvlachos.lab.resources.watermark_today_at
+import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
@@ -137,6 +141,10 @@ internal val MessageStyle =
 internal const val PadX = 13f
 internal const val PadY = 9f
 private val EaseInOut = CubicBezierEasing(.42f, 0f, .58f, 1f)
+
+// Android honours only 200 dp of gesture exclusion per edge, kept from the bottom up, so a
+// full-screen exclusion leaves the lifted sheet's own edges to system back.
+private const val ExclusionBand = 200f
 
 // Watch composes the demo afresh; the art made for the last run is taken over, so it never flashes.
 private object KeptArt {
@@ -459,8 +467,9 @@ private fun Bubble(state: WatermarkState, message: String, info: String, modifie
 @Composable
 private fun Veil(state: WatermarkState, modifier: Modifier) {
     val density = LocalDensity.current.density
+    val held = remember { SheetPose() }
     Box(
-        modifier.keepSystemGesturesOff().pointerInput(state) {
+        modifier.pointerInput(state) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 down.consume()
@@ -483,7 +492,18 @@ private fun Veil(state: WatermarkState, modifier: Modifier) {
                 }
             }
         },
-    )
+    ) {
+        Box(
+            Modifier.fillMaxWidth()
+                .offset {
+                    state.frame
+                    state.geometry.pose(1f, 0f, 0f, held)
+                    IntOffset(0, ((held.cy - ExclusionBand / 2) * density).roundToInt())
+                }
+                .height(ExclusionBand.dp)
+                .keepSystemGesturesOff(),
+        )
+    }
 }
 
 @Composable
