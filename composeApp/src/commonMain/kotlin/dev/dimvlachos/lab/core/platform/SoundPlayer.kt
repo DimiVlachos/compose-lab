@@ -163,6 +163,13 @@ internal enum class Sound(val file: String) {
     UnderDrawingErase("underdrawing_erase"),
     UnderDrawingTick("underdrawing_tick"),
 
+    // Cloud steam backup.
+    CloudHiss("cloud_hiss"),
+    CloudSafe("cloud_safe"),
+    CloudDone("cloud_done"),
+    CloudStart("cloud_start"),
+    CloudRain("cloud_rain"),
+    CloudDrip("cloud_drip"),
     // Hold it to the light.
     WatermarkPick("watermark_pick"),
     WatermarkLift("watermark_lift"),

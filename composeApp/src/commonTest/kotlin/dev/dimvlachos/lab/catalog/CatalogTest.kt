@@ -9,6 +9,7 @@ import dev.dimvlachos.lab.resources.demo_birdcage
 import dev.dimvlachos.lab.resources.demo_book_turn
 import dev.dimvlachos.lab.resources.demo_bookshelf
 import dev.dimvlachos.lab.resources.demo_cardfile
+import dev.dimvlachos.lab.resources.demo_cloudsteam
 import dev.dimvlachos.lab.resources.demo_coinsorter
 import dev.dimvlachos.lab.resources.demo_crtpip
 import dev.dimvlachos.lab.resources.demo_decoderring
@@ -103,6 +104,7 @@ class CatalogTest {
                 "sandmandala.history",
                 "frostcard.freeze",
                 "underdrawing.feed",
+                "cloudsteam.backup",
                 "watermark.info",
                 "marblecrop.crop",
             ),
@@ -150,6 +152,7 @@ class CatalogTest {
                 Res.string.demo_sandmandala,
                 Res.string.demo_frostcard,
                 Res.string.demo_underdrawing,
+                Res.string.demo_cloudsteam,
                 Res.string.demo_watermark,
                 Res.string.demo_marblecrop,
             ),
@@ -249,6 +252,7 @@ class CatalogTest {
                 "sandmandala.history",
                 "frostcard.freeze",
                 "underdrawing.feed",
+                "cloudsteam.backup",
                 "watermark.info",
                 "marblecrop.crop",
             ),

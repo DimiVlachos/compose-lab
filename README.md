@@ -62,6 +62,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Sand mandala clear history](#sand-mandala-clear-history-corepresentationcomponentssandmandala) | `sandmandala` | `sandmandala.history` | Clear browsing history as a sand mandala: every row crumbles into coloured sand that flows into a mandala; sweep it and it spirals into one grey heap that pours away, and Undo brings it all back |
 | [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard) | `frostcard` | `frostcard.freeze` | A bank card's Freeze card switch that really freezes it: fern frost grows in from the edges; hold your thumb on the card and it melts into beads that run off |
 | [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing) | `underdrawing` | `underdrawing.feed` | A skeleton loader drawn as the app's own layout in pencil: ink writes each post in along its rules, watercolour floods its photo, and the card goes crisp; pull to refresh and it fades back to pencil |
+| [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam) | `cloudsteam` | `cloudsteam.backup` | A photo library's cloud button where backing up is the water cycle: each photo steams up into the cloud in its own colours; restore and the cloud rains every photo back, drop by drop |
 | [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark) | `watermark` | `watermark.info` | A chat message's info as a bill held up to the window: hold your message and lift it, and the bubble turns to cotton paper with its delivery details showing through as a watermark |
 | [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop) | `marblecrop` | `marblecrop.crop` | A photo editor's Crop screen with the photo set in a block of marble: drive a steel chisel in and the edge breaks away in chips that carry the picture, and Undo flies them back |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
@@ -111,6 +112,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 
 - [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard)
 - [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing)
+- [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam)
 - [Hold it to the light message info](#hold-it-to-the-light-message-info-corepresentationcomponentswatermark)
 - [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
@@ -1224,6 +1226,28 @@ The demo, `underdrawing.feed`, is six weekend ideas near Asheville, North Caroli
 val feed = remember { UnderDrawingState() }
 val colors = if (LabTheme.isDark) UnderDrawingColors.Dark else UnderDrawingColors.Light
 UnderDrawingFeed(feed, posts, text, colors, reducedMotion, sounds)
+```
+
+## Cloud steam backup (`core/presentation/components/cloudsteam/`)
+
+![](docs/media/cloudsteam.backup.gif)
+
+A photo library, Keepsake, with the usual cloud button in its top bar. Backing up is the water cycle: tap the cloud or pull it down, and each photo warms a little and gives off soft steam in its own colours, which curls up into the cloud. The cloud swells as the steam reaches it, keeps a faint tint of your photos, and each photo gets a small cloud tick once it is safe. Free up space empties the tiles. Tap the cloud again and it spreads into a grey rain cloud over the grid, raining drops coloured by the exact spot each one lands on; they splash and pool until every photo is back and the wet sheen dries. Start over returns the library to "only on this phone".
+
+- **Painted photos.** Twelve US scenes, from a mesa to a harbor, painted once per cell size on the shared `canvas2d` adapter, brushed over in small strokes of their own colours and vignetted like a print. Each photo is read once for its three steam colours, its most saturated mid-light ones far apart in hue, and for the colour under each drop.
+- **Steam.** Up to 240 wisps rise through a curl-noise field and are drawn up into the cloud. Each is three soft sprite puffs at fixed distances back along its path, stretched along its motion, and fully faded by the time the cloud takes it.
+- **The cloud.** A union path of 17 puffs and a flat base that lerps from the icon to a band across the grid. Its shadow is two offset fills, not a blur; the tint drifts inside it, and the count badge shrinks away as the check draws itself along its stroke.
+- **Rain.** Each photo is rained back by sixteen drops. Each landing adds a puddle, stored as a fraction of the cell so a resize keeps it on its photo; the photo is laid into the union of its puddles as one path filled with the photo, then fills in and dries.
+- **The pill.** The strip's button morphs between states: its width eases to the next label's, its fill between solid and ghost, and the labels crossfade. With nothing to offer, it shrinks away and focus moves to the cloud.
+- **Feel and sound.** A steam hiss that follows the wisps, a tick as each photo is safe, a two-note done, and small drips as the rain lands.
+- **Screen readers.** The cloud is a button whose label follows the backup, and each stage is announced.
+- **Reduced motion.** No steam or rain: the backup and restore complete at once and the tiles crossfade.
+
+The demo, `cloudsteam.backup`, is a library of 24 photos. Its script pulls the cloud down and lets go, frees up space once everything is backed up, taps the cloud to rain the photos back, and taps Start over, so it ends as it began.
+
+```kotlin
+val library = remember { CloudSteamState() }
+CloudSteamLibrary(library, text, colors, sounds)
 ```
 
 ## Hold it to the light message info (`core/presentation/components/watermark/`)
