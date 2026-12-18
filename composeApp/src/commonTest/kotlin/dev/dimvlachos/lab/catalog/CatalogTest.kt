@@ -5,6 +5,7 @@ package dev.dimvlachos.lab.catalog
 import dev.dimvlachos.lab.core.demo.DemoTag
 import dev.dimvlachos.lab.core.demo.FakeController
 import dev.dimvlachos.lab.resources.Res
+import dev.dimvlachos.lab.resources.demo_amberpin
 import dev.dimvlachos.lab.resources.demo_birdcage
 import dev.dimvlachos.lab.resources.demo_book_turn
 import dev.dimvlachos.lab.resources.demo_bookshelf
@@ -110,6 +111,7 @@ class CatalogTest {
                 "watermark.info",
                 "marblecrop.crop",
                 "shipinbottle.offline",
+                "amberpin.pin",
                 "crystalball.search",
             ),
             Catalog.demos.map { it.id },
@@ -160,6 +162,7 @@ class CatalogTest {
                 Res.string.demo_watermark,
                 Res.string.demo_marblecrop,
                 Res.string.demo_shipinbottle,
+                Res.string.demo_amberpin,
                 Res.string.demo_crystalball,
             ),
             Catalog.demos.map { it.title },
@@ -262,6 +265,7 @@ class CatalogTest {
                 "watermark.info",
                 "marblecrop.crop",
                 "shipinbottle.offline",
+                "amberpin.pin",
                 "crystalball.search",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },

@@ -2034,6 +2034,58 @@ def cloud_clips(rng, rate, soft):
 # band-passed noise, each rising in an exponential ramp and dying away.
 
 
+def amber_noise(rng, rate, cutoff, q, gain, attack, dur):
+    """The prototype's noise(): noise through a fixed low-pass, a straight rise to gain over attack
+    and a straight fall to nothing at dur."""
+    n = seconds(dur + 0.02, rate)
+    env = []
+    for i in range(n):
+        t = i / rate
+        if t < attack:
+            env.append(0.0001 + (gain - 0.0001) * t / attack)
+        elif t < dur:
+            env.append(gain + (0.0001 - gain) * (t - attack) / (dur - attack))
+        else:
+            env.append(0.0)
+    return mul(lantern_filter(noise(n, rng), "lowpass", cutoff, cutoff, q, dur, rate), env)
+
+
+def amber_tone(rate, f0, f1, dur, gain, kind="sine"):
+    """The prototype's tone(): a sine or triangle gliding from f0 to f1 over dur, rising to gain in
+    12 ms and falling to nothing at dur."""
+    n = seconds(dur + 0.03, rate)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / rate
+        f = f0 * (f1 / f0) ** min(1.0, t / dur)
+        phase += f / rate
+        if t < 0.012:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.012)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - 0.012) / (dur - 0.012))
+        else:
+            env = 0.0
+        p = phase % 1.0
+        wave = math.sin(2 * math.pi * phase) if kind == "sine" else 4 * abs(p - 0.5) - 1
+        out.append(wave * env)
+    return out
+
+
+def amber_clips(rng, rate):
+    """The amber's clips, from the prototype's snd('pour'|'tink'|'lift'|'land'|'tap'|'soften'|'plip')."""
+    clips = {
+        "amber_pour": (amber_noise(rng, rate, 380, 0.7, 0.05, 0.9, 2.4), 0.16),
+        "amber_tink": (band_mix((1.0, amber_tone(rate, 1760, 1752, 0.9, 0.03)), (1.0, amber_tone(rate, 2637, 2630, 0.6, 0.012))), 0.16),
+        "amber_lift": (amber_noise(rng, rate, 900, 0.5, 0.022, 0.25, 0.7), 0.12),
+        "amber_land": (band_mix((1.0, amber_tone(rate, 520, 500, 0.14, 0.035, "triangle")), (1.0, amber_tone(rate, 1560, 1550, 0.25, 0.01))), 0.2),
+        "amber_tap": (amber_tone(rate, 880, 860, 0.05, 0.02), 0.12),
+        "amber_soften": (amber_noise(rng, rate, 300, 0.6, 0.04, 0.5, 1.8), 0.14),
+        "amber_plip": (amber_tone(rate, 760, 360, 0.1, 0.035), 0.18),
+    }
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+            for name, (clip, peak) in clips.items()}
+
+
 def ship_tone(rate, f0, f1, dur, gain, kind="sine", delay=0.0):
     """The prototype's tone(): a sine or triangle gliding exponentially from f0 to f1 over dur,
     rising to gain in 12 ms and falling to nothing at dur."""
@@ -2330,6 +2382,9 @@ def main():
         write(name, clip, soft if name == "cloud_hiss" else fast)
     # At 22050 Hz: nothing in them is over 5.2 kHz, and the glow's 1.6 s stay small.
     for name, clip in watermark_clips(random.Random(1218), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the clips sit under 4.2 kHz, and the pour's 2.4 s stays small.
+    for name, clip in amber_clips(random.Random(1218), soft).items():
         write(name, clip, soft)
     # At 22050 Hz: the highest partial, the top tink's, sits at 6.5 kHz.
     for name, clip in crystal_clips(random.Random(1218), soft).items():

@@ -190,6 +190,15 @@ internal enum class Sound(val file: String) {
     ShipCork("ship_cork"),
     ShipPop("ship_pop"),
 
+    // Amber pin.
+    AmberPour("amber_pour"),
+    AmberTink("amber_tink"),
+    AmberLift("amber_lift"),
+    AmberLand("amber_land"),
+    AmberTap("amber_tap"),
+    AmberSoften("amber_soften"),
+    AmberPlip("amber_plip"),
+
     // Crystal ball search.
     CrystalKey("crystal_key"),
     CrystalTink1("crystal_tink_1"),
