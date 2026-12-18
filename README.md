@@ -63,6 +63,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard) | `frostcard` | `frostcard.freeze` | A bank card's Freeze card switch that really freezes it: fern frost grows in from the edges; hold your thumb on the card and it melts into beads that run off |
 | [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing) | `underdrawing` | `underdrawing.feed` | A skeleton loader drawn as the app's own layout in pencil: ink writes each post in along its rules, watercolour floods its photo, and the card goes crisp; pull to refresh and it fades back to pencil |
 | [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam) | `cloudsteam` | `cloudsteam.backup` | A photo library's cloud button where backing up is the water cycle: each photo steams up into the cloud in its own colours; restore and the cloud rains every photo back, drop by drop |
+| [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop) | `marblecrop` | `marblecrop.crop` | A photo editor's Crop screen with the photo set in a block of marble: drive a steel chisel in and the edge breaks away in chips that carry the picture, and Undo flies them back |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -111,6 +112,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Frost freeze card](#frost-freeze-card-corepresentationcomponentsfrostcard)
 - [Under-drawing skeleton](#under-drawing-skeleton-corepresentationcomponentsunderdrawing)
 - [Cloud steam backup](#cloud-steam-backup-corepresentationcomponentscloudsteam)
+- [Marble chisel crop](#marble-chisel-crop-corepresentationcomponentsmarblecrop)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1244,6 +1246,27 @@ The demo, `cloudsteam.backup`, is a library of 24 photos. Its script pulls the c
 ```kotlin
 val library = remember { CloudSteamState() }
 CloudSteamLibrary(library, text, colors, sounds)
+```
+
+## Marble chisel crop (`core/presentation/components/marblecrop/`)
+
+![](docs/media/marblecrop.crop.gif)
+
+A photo editor's Crop screen, with the photo set in a block of white Carrara marble and the crop handles made small steel chisels, four sides and four corners. Drive a chisel in and the photo's edge breaks away in chips that carry that piece of the picture: they skitter across the stone and fall off the block, leaving a sunken channel of rough, chiselled marble. Stone only comes away, so a chisel never pushes back out. Square, 3:2 and 16:9 walk the chisels in to that shape, Done runs a polish round the new bevel, and Undo and Reset fly the chips back, each landing just ahead of the returning edge and fusing into the stone.
+
+- **The stone, baked once.** The polished Carrara and the chiselled floor are worked out a pixel at a time from value noise and sine veins, once per size, off the main thread, at 1.5 px per dp at most. The painted photo, the block's drop shadow and the channel's inner shadow along its outer walls are baked with them.
+- **The crop.** Four fractions, as in any cropper, and the edge you see chasing them: a critically damped spring under a stone-like top speed while you drag, so sparse touch samples never make it lurch, and a cubic Hermite per side for Undo, Reset and the aspect walk that starts at the edge's current speed, so a second tap bends the motion instead of restarting it.
+- **Chips.** A small particle list stepped in a `withFrameNanos` loop that sleeps when nothing moves. Each chip is a polygon clipped over the photo at the spot it broke from, with a fake height and a shadow; it bounces once and slides, or drops off the block's edge. Returning chips are timed off the same curve the edge follows and fuse only once the edge has passed them.
+- **Grips.** The chisels follow one finger at a time; a second is ignored. A chisel grabbed mid-walk stops the stone where it is. The side and corner grips keep Android's back gesture off, so a drag that starts on a handle near the screen's edge is the crop's.
+- **Feel and sound.** A mallet's tink on steel every few dp carved, a faint tick as a chip fuses, and two soft rising glides for the polish.
+- **Screen readers.** The aspect chips, Undo, Reset, Cancel and Done are buttons, and each new size is announced. The chisels are for a finger; the chips, Undo and Reset do everything they do.
+- **Reduced motion.** The crop jumps, with no chips and no polish.
+
+The demo, `marblecrop.crop`, is a photo of Cape Alder Light at dusk. Its script drives the bottom chisel up through the sea, carves a corner on the diagonal, taps Done, Square, Undo and Reset, and ends with the whole photo back.
+
+```kotlin
+val crop = remember { MarbleCropState() }
+MarbleChiselCrop(crop, sounds)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)

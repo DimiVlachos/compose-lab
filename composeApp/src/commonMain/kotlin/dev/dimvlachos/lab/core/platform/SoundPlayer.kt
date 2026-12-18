@@ -169,7 +169,14 @@ internal enum class Sound(val file: String) {
     CloudDone("cloud_done"),
     CloudStart("cloud_start"),
     CloudRain("cloud_rain"),
-    CloudDrip("cloud_drip");
+    CloudDrip("cloud_drip"),
+
+    // Marble chisel crop.
+    MarbleStrike1("marble_strike_1"),
+    MarbleStrike2("marble_strike_2"),
+    MarbleStrike3("marble_strike_3"),
+    MarbleFuse("marble_fuse"),
+    MarblePolish("marble_polish");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
