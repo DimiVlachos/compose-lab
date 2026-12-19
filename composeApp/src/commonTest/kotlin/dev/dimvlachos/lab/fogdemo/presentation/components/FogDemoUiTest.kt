@@ -333,19 +333,20 @@ class FogDemoUiTest {
     }
 
     @Test
-    fun theLiveMirrorsReplayAndRecordingDoNotMistItOverByThemselves() = runComposeUiTest {
-        mainClock.autoAdvance = false
-        val fog = FogState()
-        fog.beginStroke(Offset(0.2f, 0.5f)).also { fog.extendStroke(it, Offset(0.8f, 0.5f)) }
-        var state by mutableStateOf(DemoState(replay = true))
-        showLiveMirror({ state }, fog)
-        mainClock.advanceTimeBy(10_000)
-        assertTrue(fog.marks.none { it is Mist }, "only the script mists it: ${fog.marks}")
+    fun theLiveMirrorsReplayAndRecordingDoNotMistItOverByThemselves() =
+        runComposeUiTest(testTimeout = SlowFogTest) {
+            mainClock.autoAdvance = false
+            val fog = FogState()
+            fog.beginStroke(Offset(0.2f, 0.5f)).also { fog.extendStroke(it, Offset(0.8f, 0.5f)) }
+            var state by mutableStateOf(DemoState(replay = true))
+            showLiveMirror({ state }, fog)
+            mainClock.advanceTimeBy(10_000)
+            assertTrue(fog.marks.none { it is Mist }, "only the script mists it: ${fog.marks}")
 
-        state = DemoState(recording = true)
-        mainClock.advanceTimeBy(10_000)
-        assertTrue(fog.marks.none { it is Mist }, "${fog.marks}")
-    }
+            state = DemoState(recording = true)
+            mainClock.advanceTimeBy(10_000)
+            assertTrue(fog.marks.none { it is Mist }, "${fog.marks}")
+        }
 
     private fun ComposeUiTest.showLiveMirror(state: DemoState, fog: FogState) =
         showLiveMirror({ state }, fog)

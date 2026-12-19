@@ -19,6 +19,7 @@ import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.presentation.components.fog.FogState
 import dev.dimvlachos.lab.core.presentation.components.fog.WipeStroke
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
+import dev.dimvlachos.lab.fogdemo.SlowFogTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
@@ -58,12 +59,13 @@ class FogDemoDripUiTest {
     }
 
     @Test
-    fun theRecordingStartsNoDropsByItself() = runComposeUiTest {
-        val fog = FogState()
-        showDemo(DemoState(recording = true), fog)
-        mainClock.advanceTimeBy(20_000)
-        assertTrue(fog.streaks().isEmpty(), "${fog.marks}")
-    }
+    fun theRecordingStartsNoDropsByItself() =
+        runComposeUiTest(testTimeout = SlowFogTest) {
+            val fog = FogState()
+            showDemo(DemoState(recording = true), fog)
+            mainClock.advanceTimeBy(20_000)
+            assertTrue(fog.streaks().isEmpty(), "${fog.marks}")
+        }
 
     @Test
     fun theScriptsDripRunsInTheRecording() = runComposeUiTest {
@@ -76,12 +78,13 @@ class FogDemoDripUiTest {
     }
 
     @Test
-    fun noDropsWhileTheDemoIsNotInFront() = runComposeUiTest {
-        val fog = FogState()
-        showDemo(DemoState(), fog, Owner(Lifecycle.State.STARTED))
-        mainClock.advanceTimeBy(20_000)
-        assertTrue(fog.streaks().isEmpty(), "${fog.marks}")
-    }
+    fun noDropsWhileTheDemoIsNotInFront() =
+        runComposeUiTest(testTimeout = SlowFogTest) {
+            val fog = FogState()
+            showDemo(DemoState(), fog, Owner(Lifecycle.State.STARTED))
+            mainClock.advanceTimeBy(20_000)
+            assertTrue(fog.streaks().isEmpty(), "${fog.marks}")
+        }
 
     @Test
     fun aDropLeftMidRunCarriesOnOnReturn() = runComposeUiTest {

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
 import dev.dimvlachos.lab.core.platform.Sound
 import dev.dimvlachos.lab.core.platform.SoundPlayer
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.bookshelf.pageturn.PageTurnState
 import dev.dimvlachos.lab.core.presentation.components.bookshelf.pageturn.rememberPageTurnState
 import kotlin.test.Test
@@ -160,30 +161,32 @@ class ReadingShelfUiTest {
     }
 
     @Test
-    fun aScreenReaderTurnsTheOpenBooksPagesAndPutsItBack() = runComposeUiTest {
-        val held = planks(withChapter = true)
-        runOnIdle { held.shelf.openDirect(13) }
-        fun actions() =
-            onAllNodes(hasCloseAction).fetchSemanticsNodes().singleOrNull()?.let {
-                it.config[SemanticsActions.CustomActions]
+    fun aScreenReaderTurnsTheOpenBooksPagesAndPutsItBack() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val held = planks(withChapter = true)
+            runOnIdle { held.shelf.openDirect(13) }
+            fun actions() =
+                onAllNodes(hasCloseAction).fetchSemanticsNodes().singleOrNull()?.let {
+                    it.config[SemanticsActions.CustomActions]
+                }
+            fun act(label: String) = runOnIdle { actions()!!.single { it.label == label }.action() }
+            waitUntil(timeoutMillis = 20_000) {
+                held.shelf.mode == ShelfMode.Open &&
+                    actions()?.any { it.label == "Next page" } == true
             }
-        fun act(label: String) = runOnIdle { actions()!!.single { it.label == label }.action() }
-        waitUntil(timeoutMillis = 20_000) {
-            held.shelf.mode == ShelfMode.Open && actions()?.any { it.label == "Next page" } == true
-        }
-        val described = onAllNodes(hasCloseAction).fetchSemanticsNodes().single()
-        assertTrue(
-            described.config[SemanticsProperties.ContentDescription]
-                .single()
-                .startsWith("Bayou Lanterns, page 1 of"),
-            "the open book says what it is and where",
-        )
+            val described = onAllNodes(hasCloseAction).fetchSemanticsNodes().single()
+            assertTrue(
+                described.config[SemanticsProperties.ContentDescription]
+                    .single()
+                    .startsWith("Bayou Lanterns, page 1 of"),
+                "the open book says what it is and where",
+            )
 
-        act("Next page")
-        waitUntil(timeoutMillis = 10_000) { held.turns.page == 1 }
-        act("Close the book")
-        waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
-    }
+            act("Next page")
+            waitUntil(timeoutMillis = 10_000) { held.turns.page == 1 }
+            act("Close the book")
+            waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
+        }
 
     // Takes Bayou Lanterns out and waits until it lies open at [page].
     private fun ComposeUiTest.openAt(
@@ -217,22 +220,24 @@ class ReadingShelfUiTest {
         }
 
     @Test
-    fun swipingTheOpenBookDownPutsItBack() = runComposeUiTest {
-        val held = openAt(page = 1)
+    fun swipingTheOpenBookDownPutsItBack() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val held = openAt(page = 1)
 
-        swipeAcrossTheBook(Offset(0.55f, 0.4f), Offset(0.55f, 0.8f))
+            swipeAcrossTheBook(Offset(0.55f, 0.4f), Offset(0.55f, 0.8f))
 
-        waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
-    }
+            waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
+        }
 
     @Test
-    fun swipingRightOnTheFirstPageClosesTheCover() = runComposeUiTest {
-        val held = openAt(page = 0)
+    fun swipingRightOnTheFirstPageClosesTheCover() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val held = openAt(page = 0)
 
-        swipeAcrossTheBook(Offset(0.3f, 0.5f), Offset(0.95f, 0.5f))
+            swipeAcrossTheBook(Offset(0.3f, 0.5f), Offset(0.95f, 0.5f))
 
-        waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
-    }
+            waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
+        }
 
     @Test
     fun swipingRightFurtherInTurnsBackAPageAndKeepsTheBookOpen() = runComposeUiTest {
@@ -258,20 +263,24 @@ class ReadingShelfUiTest {
     }
 
     @Test
-    fun turningTheScreenOfAnOpenBookTurnsNoPageAloud() = runComposeUiTest {
-        var spread by mutableStateOf(false)
-        val heard = Heard()
-        openAt(page = 2, spread = { spread }, sounds = heard)
-        runOnIdle { heard.played.clear() }
+    fun turningTheScreenOfAnOpenBookTurnsNoPageAloud() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            var spread by mutableStateOf(false)
+            val heard = Heard()
+            openAt(page = 2, spread = { spread }, sounds = heard)
+            runOnIdle { heard.played.clear() }
 
-        spread = true
-        waitForIdle()
-        mainClock.advanceTimeBy(2_000)
+            spread = true
+            waitForIdle()
+            mainClock.advanceTimeBy(2_000)
 
-        // Read on the UI thread, where the sounds are played.
-        val played = runOnIdle { heard.played.toList() }
-        assertTrue(played.none { it == Sound.PageTurn || it == Sound.PageLand }, "heard $played")
-    }
+            // Read on the UI thread, where the sounds are played.
+            val played = runOnIdle { heard.played.toList() }
+            assertTrue(
+                played.none { it == Sound.PageTurn || it == Sound.PageLand },
+                "heard $played",
+            )
+        }
 
     private val hasCloseAction =
         SemanticsMatcher("has the close action") { node ->

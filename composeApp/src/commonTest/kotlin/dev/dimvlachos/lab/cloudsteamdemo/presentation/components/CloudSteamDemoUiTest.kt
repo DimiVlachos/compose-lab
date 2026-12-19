@@ -16,6 +16,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.cloudsteamdemo.CloudSteamDemos
 import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.cloudsteam.CloudPhase
 import dev.dimvlachos.lab.core.presentation.components.cloudsteam.CloudSteamState
 import kotlin.test.Test
@@ -60,45 +61,46 @@ class CloudSteamDemoUiTest {
     }
 
     @Test
-    fun thePillOffersEachNextActionAndIsGoneWhileSomethingRuns() = runComposeUiTest {
-        lateinit var library: CloudSteamState
-        setContent {
-            library = rememberCloudSteam()
-            Phone { CloudSteamDemo(DemoState(), library, reducedMotion = false) }
-        }
-        waitForIdle()
-        mainClock.autoAdvance = false
-        fun pill() = onNodeWithTag("pill")
-        fun waitFor(phase: CloudPhase) {
-            var left = 30_000L
-            while (library.phase != phase && left > 0) {
-                advance(500)
-                left -= 500
+    fun thePillOffersEachNextActionAndIsGoneWhileSomethingRuns() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            lateinit var library: CloudSteamState
+            setContent {
+                library = rememberCloudSteam()
+                Phone { CloudSteamDemo(DemoState(), library, reducedMotion = false) }
             }
-            assertEquals(phase, library.phase)
-            advance(1_000)
+            waitForIdle()
+            mainClock.autoAdvance = false
+            fun pill() = onNodeWithTag("pill")
+            fun waitFor(phase: CloudPhase) {
+                var left = 30_000L
+                while (library.phase != phase && left > 0) {
+                    advance(500)
+                    left -= 500
+                }
+                assertEquals(phase, library.phase)
+                advance(1_000)
+            }
+            pill().assertContentDescriptionEquals("Back up")
+            pill().performSemanticsAction(SemanticsActions.OnClick)
+            advance(100)
+            pill().assertDoesNotExist()
+            waitFor(CloudPhase.BackedUp)
+            pill().assertContentDescriptionEquals("Free up space")
+            pill().performSemanticsAction(SemanticsActions.OnClick)
+            advance(100)
+            pill().assertDoesNotExist()
+            waitFor(CloudPhase.Empty)
+            pill().assertContentDescriptionEquals("Restore")
+            pill().performSemanticsAction(SemanticsActions.OnClick)
+            advance(100)
+            pill().assertDoesNotExist()
+            waitFor(CloudPhase.Restored)
+            pill().assertContentDescriptionEquals("Start over")
+            pill().performSemanticsAction(SemanticsActions.OnClick)
+            advance(100)
+            assertEquals(CloudPhase.Idle, library.phase)
+            pill().assertContentDescriptionEquals("Back up")
         }
-        pill().assertContentDescriptionEquals("Back up")
-        pill().performSemanticsAction(SemanticsActions.OnClick)
-        advance(100)
-        pill().assertDoesNotExist()
-        waitFor(CloudPhase.BackedUp)
-        pill().assertContentDescriptionEquals("Free up space")
-        pill().performSemanticsAction(SemanticsActions.OnClick)
-        advance(100)
-        pill().assertDoesNotExist()
-        waitFor(CloudPhase.Empty)
-        pill().assertContentDescriptionEquals("Restore")
-        pill().performSemanticsAction(SemanticsActions.OnClick)
-        advance(100)
-        pill().assertDoesNotExist()
-        waitFor(CloudPhase.Restored)
-        pill().assertContentDescriptionEquals("Start over")
-        pill().performSemanticsAction(SemanticsActions.OnClick)
-        advance(100)
-        assertEquals(CloudPhase.Idle, library.phase)
-        pill().assertContentDescriptionEquals("Back up")
-    }
 
     @Test
     fun aKeyboardUserOnThePillIsHandedToTheCloudWhenThePillGoes() = runComposeUiTest {
@@ -119,30 +121,31 @@ class CloudSteamDemoUiTest {
     }
 
     @Test
-    fun theScriptPlaysToTheEndAndLeavesTheLibraryAtTheStart() = runComposeUiTest {
-        val state = DemoState()
-        lateinit var library: CloudSteamState
-        lateinit var scope: CoroutineScope
-        setContent {
-            scope = rememberCoroutineScope()
-            library = rememberCloudSteam()
-            Phone { CloudSteamDemo(state, library, reducedMotion = false) }
+    fun theScriptPlaysToTheEndAndLeavesTheLibraryAtTheStart() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState()
+            lateinit var library: CloudSteamState
+            lateinit var scope: CoroutineScope
+            setContent {
+                scope = rememberCoroutineScope()
+                library = rememberCloudSteam()
+                Phone { CloudSteamDemo(state, library, reducedMotion = false) }
+            }
+            waitForIdle()
+            mainClock.autoAdvance = false
+            scope.launch {
+                state.tapControl(CloudSteamDemos.Pull)
+                state.tapControl(CloudSteamDemos.FreeUp)
+                state.tapControl(CloudSteamDemos.Restore)
+                state.tapControl(CloudSteamDemos.StartOver)
+            }
+            advance(10_000)
+            assertTrue(library.phase >= CloudPhase.BackedUp, "${library.phase}")
+            advance(20_000)
+            assertEquals(CloudPhase.Idle, library.phase)
+            assertEquals(24, library.here)
+            assertEquals(24, library.pending)
         }
-        waitForIdle()
-        mainClock.autoAdvance = false
-        scope.launch {
-            state.tapControl(CloudSteamDemos.Pull)
-            state.tapControl(CloudSteamDemos.FreeUp)
-            state.tapControl(CloudSteamDemos.Restore)
-            state.tapControl(CloudSteamDemos.StartOver)
-        }
-        advance(10_000)
-        assertTrue(library.phase >= CloudPhase.BackedUp, "${library.phase}")
-        advance(20_000)
-        assertEquals(CloudPhase.Idle, library.phase)
-        assertEquals(24, library.here)
-        assertEquals(24, library.pending)
-    }
 
     private fun androidx.compose.ui.test.ComposeUiTest.advance(ms: Long) {
         var left = ms

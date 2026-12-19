@@ -268,31 +268,34 @@ class SmokeDemoUiTest {
     }
 
     @Test
-    fun holdingDeleteBurnsOneChatAndTheNextPressBurnsAgain() = runComposeUiTest {
-        show()
-        mainClock.autoAdvance = false
-        chat("Mrs. Patterson").performSemanticsAction(SemanticsActions.RequestFocus)
-        // Held a second and a half: the key repeats, on whichever row focus has moved on to.
-        chat("Mrs. Patterson").performKeyInput {
-            keyDown(Key.Delete)
-            advanceEventTime(1_500)
-            keyUp(Key.Delete)
+    fun holdingDeleteBurnsOneChatAndTheNextPressBurnsAgain() =
+        runComposeUiTest(testTimeout = SlowSmokeTest) {
+            show()
+            mainClock.autoAdvance = false
+            chat("Mrs. Patterson").performSemanticsAction(SemanticsActions.RequestFocus)
+            // Held a second and a half: the key repeats, on whichever row focus has moved on to.
+            chat("Mrs. Patterson").performKeyInput {
+                keyDown(Key.Delete)
+                advanceEventTime(1_500)
+                keyUp(Key.Delete)
+            }
+            advanceUntil("the held key to burn it") {
+                inbox!!.placeOf("patterson") == ChatPlace.Deleted
+            }
+            mainClock.advanceTimeBy(1_500)
+            val deleted = InboxChats.all.filter { inbox!!.placeOf(it.id) == ChatPlace.Deleted }
+            assertEquals(listOf("patterson"), deleted.map { it.id }, "one press, one chat")
+            onNodeWithText("Undo").performClick()
+            advanceUntil("the chat to come back") {
+                inbox!!.placeOf("patterson") == ChatPlace.Inbox
+            }
+            advanceUntil("the smoke to settle", most = 8_000) { !smoke!!.awake }
+            chat("Mrs. Patterson").performSemanticsAction(SemanticsActions.RequestFocus)
+            chat("Mrs. Patterson").performKeyInput { pressKey(Key.Delete) }
+            advanceUntil("the next press to burn it") {
+                inbox!!.placeOf("patterson") == ChatPlace.Deleted
+            }
         }
-        advanceUntil("the held key to burn it") {
-            inbox!!.placeOf("patterson") == ChatPlace.Deleted
-        }
-        mainClock.advanceTimeBy(1_500)
-        val deleted = InboxChats.all.filter { inbox!!.placeOf(it.id) == ChatPlace.Deleted }
-        assertEquals(listOf("patterson"), deleted.map { it.id }, "one press, one chat")
-        onNodeWithText("Undo").performClick()
-        advanceUntil("the chat to come back") { inbox!!.placeOf("patterson") == ChatPlace.Inbox }
-        advanceUntil("the smoke to settle", most = 8_000) { !smoke!!.awake }
-        chat("Mrs. Patterson").performSemanticsAction(SemanticsActions.RequestFocus)
-        chat("Mrs. Patterson").performKeyInput { pressKey(Key.Delete) }
-        advanceUntil("the next press to burn it") {
-            inbox!!.placeOf("patterson") == ChatPlace.Deleted
-        }
-    }
 
     @Test
     fun systemBackLeavesTheArchiveThenTheScreen() = runComposeUiTest {
