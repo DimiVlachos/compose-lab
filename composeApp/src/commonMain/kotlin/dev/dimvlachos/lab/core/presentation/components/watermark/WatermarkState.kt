@@ -42,6 +42,9 @@ internal class WatermarkState(private val random: Random = Random(9)) {
     var veil by mutableStateOf(false)
         private set
 
+    var backEnabled by mutableStateOf(false)
+        private set
+
     var hint by mutableStateOf(false)
         private set
 
@@ -127,6 +130,9 @@ internal class WatermarkState(private val random: Random = Random(9)) {
     private var lowerT0 = 0f
     private var lowerMoved = false
 
+    private var backing = false
+    private var backT0 = 0f
+
     private var moteW = 0f
     private var moteH = 0f
 
@@ -196,6 +202,7 @@ internal class WatermarkState(private val random: Random = Random(9)) {
         if (t <= 0f) return false
         press = false
         lower = false
+        backing = false
         if (target > 0f || !tw) setTarget(0f, velocity)
         return true
     }
@@ -204,6 +211,7 @@ internal class WatermarkState(private val random: Random = Random(9)) {
         tw = false
         press = false
         lower = false
+        backing = false
         want = Float.NaN
         wantS = Float.NaN
         t = 0f
@@ -373,17 +381,8 @@ internal class WatermarkState(private val random: Random = Random(9)) {
     val lowerScriptedNow: Boolean
         get() = lower && lowerScripted
 
-    // A touch on a moving sheet, rising or settling, hands it with the speed it had to the spring
-    // follower, so it is caught where it is with no jump.
     fun lowerStart(x: Float, y: Float, scripted: Boolean = false) {
-        if (tw && !reducedMotion) {
-            tw = false
-            want = t
-            wantS = t
-            // The spring coasts v / (ω·e) past its goal, so a fast sheet is caught with its speed
-            // capped, to stop within about .05 of the finger.
-            velocity = clamp(velocity, -CatchSpeed, CatchSpeed)
-        }
+        catchSheet()
         lower = true
         lowerScripted = scripted
         lowerY0 = y
@@ -419,9 +418,52 @@ internal class WatermarkState(private val random: Random = Random(9)) {
         setTarget(if (t > .7f) 1f else 0f, velocity)
     }
 
+    // The user's own drag owns the sheet, so a back gesture during it is used up and ignored.
+    fun backProgress(f: Float) {
+        if (press || lower) return
+        if (!backing) {
+            if (t <= 0f) return
+            catchSheet()
+            backing = true
+            backT0 = t
+        }
+        tw = false
+        want = clamp(backT0 * (1 - clamp(f, 0f, 1f)), 0f, 1f)
+        refresh()
+    }
+
+    fun backCompleted() {
+        val was = backing
+        backing = false
+        if (press || lower || t <= 0f) return
+        if (was || target > 0f || !tw) setTarget(0f, velocity)
+    }
+
+    fun backCancelled() {
+        if (!backing) return
+        backing = false
+        if (press || lower) return
+        setTarget(1f, velocity)
+    }
+
+    // A touch or a back gesture on a moving sheet, rising or settling, hands it with the speed it
+    // had to the spring follower, so it is caught where it is with no jump.
+    private fun catchSheet() {
+        if (!tw || reducedMotion) return
+        tw = false
+        want = t
+        wantS = t
+        // The spring coasts v / (ω·e) past its goal, so a fast sheet is caught with its speed
+        // capped, to stop within about .05 of the finger.
+        velocity = clamp(velocity, -CatchSpeed, CatchSpeed)
+    }
+
     private fun refresh() {
         val v = (t > 0f || lower) && !press
         if (v != veil) veil = v
+        // While the Watch tour's hand moves the sheet, back leaves the demo, as it always did.
+        val b = t > 0f && !(press && pressScripted) && !(lower && lowerScripted)
+        if (b != backEnabled) backEnabled = b
         frame++
     }
 

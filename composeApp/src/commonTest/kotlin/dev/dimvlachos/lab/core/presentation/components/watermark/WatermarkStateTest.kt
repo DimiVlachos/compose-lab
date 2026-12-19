@@ -362,6 +362,172 @@ class WatermarkStateTest {
         assertFalse(s.lowerFirst())
     }
 
+    private fun raised(): Pair<WatermarkState, MutableList<WatermarkEvent>> {
+        val (s, heard) = message()
+        s.show()
+        s.runUntil { t == 1f }
+        s.run(.1f)
+        return s to heard
+    }
+
+    @Test
+    fun aBackGestureLowersTheSheetAsItGoes() {
+        val (s, _) = raised()
+        s.backProgress(.2f)
+        s.run(.1f)
+        s.backProgress(.5f)
+        s.run(.3f)
+        assertTrue(abs(s.t - .5f) < .03f, "${s.t}")
+        assertTrue(s.veil)
+        assertEquals(1f, s.target)
+    }
+
+    @Test
+    fun aCancelledBackGestureLiftsItAgain() {
+        val (s, _) = raised()
+        s.backProgress(.5f)
+        s.run(.3f)
+        assertTrue(s.t < .6f, "${s.t}")
+        s.backCancelled()
+        assertEquals(1f, s.target)
+        s.runUntil { t == 1f && !tweening }
+        assertEquals(1f, s.t)
+        assertTrue(s.veil)
+    }
+
+    @Test
+    fun aCompletedBackGestureLowersItAllTheWay() {
+        val (s, heard) = raised()
+        s.backProgress(.3f)
+        s.run(.1f)
+        s.backProgress(.6f)
+        s.run(.1f)
+        s.backCompleted()
+        assertEquals(0f, s.target)
+        s.runUntil { t == 0f && !tweening }
+        s.step(h)
+        assertEquals(0f, s.t)
+        assertFalse(s.veil)
+        assertEquals(WatermarkEvent.Closed, heard.last())
+    }
+
+    // Before Android 14 back arrives as a bare completion, with no progress before it.
+    @Test
+    fun aBareBackCompletionAnimatesTheSheetDown() {
+        val (s, _) = raised()
+        s.backCompleted()
+        assertEquals(0f, s.target)
+        s.step(h)
+        assertTrue(s.t > .9f, "no snap: ${s.t}")
+        var between = 0
+        var last = s.t
+        while (s.t > 0f && between < 1000) {
+            s.step(h)
+            assertTrue(s.t <= last, "monotone: ${s.t} after $last")
+            last = s.t
+            between++
+        }
+        assertTrue(between > 30, "only $between frames on the way down")
+        s.step(h)
+        assertEquals(0f, s.t)
+        assertFalse(s.veil)
+    }
+
+    @Test
+    fun backDuringADragIsLeftToTheDrag() {
+        val (s, _) = raised()
+        s.lowerStart(180f, 300f)
+        s.lowerMove(340f)
+        s.run(.3f)
+        val dragged = s.t
+        assertTrue(dragged < .9f, "$dragged")
+        s.backProgress(.9f)
+        s.run(.3f)
+        assertTrue(abs(s.t - dragged) < .01f, "the drag holds it at $dragged, not ${s.t}")
+        s.backCompleted()
+        s.run(.3f)
+        assertTrue(abs(s.t - dragged) < .01f, "the drag holds it at $dragged, not ${s.t}")
+        assertEquals(1f, s.target)
+        s.lowerEnd()
+        s.runUntil { t == 1f && !tweening }
+        assertEquals(1f, s.t)
+    }
+
+    @Test
+    fun backDuringTheUsersOwnLiftIsHeldAndIgnored() {
+        val (s, _) = message()
+        s.pressStart(bx, by)
+        s.run(.37f)
+        assertFalse(s.backEnabled)
+        s.run(.43f)
+        assertTrue(s.lifted)
+        assertFalse(s.veil)
+        assertTrue(s.backEnabled)
+        val held = s.t
+        assertTrue(held > 0f, "$held")
+        s.backProgress(.8f)
+        s.run(.3f)
+        assertEquals(held, s.t)
+        s.backCompleted()
+        s.run(.3f)
+        assertEquals(held, s.t)
+        assertEquals(1f, s.target)
+        assertTrue(s.backEnabled)
+    }
+
+    @Test
+    fun backIsLeftToTheCatalogWhileTheTourMovesTheSheet() {
+        val (s, _) = message()
+        s.pressStart(bx, by, scripted = true)
+        s.run(.8f)
+        assertTrue(s.t > 0f, "${s.t}")
+        assertFalse(s.backEnabled)
+        s.pressEnd(scripted = true)
+        assertTrue(s.backEnabled)
+        s.runUntil { t == 1f && !tweening }
+        s.lowerStart(180f, 300f, scripted = true)
+        assertFalse(s.backEnabled)
+        s.lowerMove(420f, scripted = true)
+        s.run(.3f)
+        assertTrue(s.t in 0f..<1f, "${s.t}")
+        assertFalse(s.backEnabled)
+        s.lowerEnd(scripted = true)
+        assertTrue(s.backEnabled)
+        s.runUntil { t == 0f }
+        s.step(h)
+        assertFalse(s.backEnabled)
+    }
+
+    @Test
+    fun backHeldAllTheWayThenCompletedLetsTheFrameLoopIdle() {
+        val (s, heard) = raised()
+        s.backProgress(1f)
+        s.run(10f)
+        s.backCompleted()
+        assertEquals(0f, s.target)
+        s.step(h)
+        assertEquals(0f, s.t)
+        assertFalse(s.veil)
+        assertFalse(s.backEnabled)
+        assertFalse(s.busy)
+        assertEquals(WatermarkEvent.Closed, heard.last())
+    }
+
+    @Test
+    fun withReducedMotionBackLowersItAllTheWay() {
+        val (s, _) = message()
+        s.reducedMotion = true
+        s.show()
+        s.backProgress(.5f)
+        s.run(.3f)
+        assertTrue(s.t in 0f..<1f, "${s.t}")
+        s.backCompleted()
+        assertEquals(0f, s.t)
+        assertFalse(s.veil)
+        assertFalse(s.backEnabled)
+        assertFalse(s.busy)
+    }
+
     @Test
     fun theDustMotesOnlyDriftWhileItIsUp() {
         val (s, _) = message()
