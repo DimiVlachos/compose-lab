@@ -5,13 +5,17 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
 import dev.dimvlachos.lab.core.presentation.canvas2d.cssColor
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.roundToInt
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** What the roller's painter and the wet sheen draw, read back from their pixels. */
 class PaintRollerPainterTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private fun roller() =
         PaintRollerState().apply {
             layout(

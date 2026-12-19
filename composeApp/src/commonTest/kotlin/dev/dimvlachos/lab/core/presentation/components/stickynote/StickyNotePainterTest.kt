@@ -7,13 +7,17 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** What the painter draws, read back from its pixels. */
 class StickyNotePainterTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private val words =
         NoteWords(
             "Archive",

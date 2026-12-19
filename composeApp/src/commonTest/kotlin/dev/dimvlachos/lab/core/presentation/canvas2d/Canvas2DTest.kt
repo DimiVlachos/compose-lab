@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class Canvas2DTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private fun near(expected: Color, actual: Color, tolerance: Float = 0.03f) {
         val ok =
             abs(expected.red - actual.red) < tolerance &&

@@ -5,11 +5,15 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class BagPainterTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     @Test
     fun aBagGrowingAsItTipsBakesItsNumberAFewTimesNotEveryFrame() = runComposeUiTest {
         var ink: BagInk? = null

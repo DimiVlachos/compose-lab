@@ -20,7 +20,12 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
 
             extensions.configure<KotlinMultiplatformExtension> {
                 targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
-                    compileSdk = libs.int("android-compileSdk")
+                    compileSdk {
+                        version =
+                            release(libs.int("android-compileSdk")) {
+                                minorApiLevel = libs.int("android-compileSdkMinor")
+                            }
+                    }
                     minSdk = libs.int("android-minSdk")
                     compilerOptions { jvmTarget.set(LabJvmTarget) }
                     experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true

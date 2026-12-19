@@ -25,15 +25,19 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class PageTurnBookUiTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private val red = Color.Red
     private val blue = Color.Blue
     private val green = Color.Green

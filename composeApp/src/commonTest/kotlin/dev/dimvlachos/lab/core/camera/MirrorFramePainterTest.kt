@@ -11,7 +11,9 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.abs
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,6 +21,8 @@ import kotlin.test.assertTrue
 
 // The sensor's frame is sideways and unmirrored; the painter shows it upright, as a mirror would.
 class MirrorFramePainterTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     /** Red on the left, blue on the right, then [padding] green columns the frame does not use. */
     private fun redBlueFrame(rotation: Int, padding: Int = 0): CameraFrame {
         val image = ImageBitmap(2 + padding, 1)
