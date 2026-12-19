@@ -40,8 +40,7 @@ class ShelfStateTest {
     }
 
     private fun ShelfState.pagesReady(bookId: Int) {
-        pagesReadyFor = bookId
-        Snapshot.sendApplyNotifications()
+        Snapshot.withMutableSnapshot { pagesReadyFor = bookId }
     }
 
     @Test
@@ -123,7 +122,7 @@ class ShelfStateTest {
         assertEquals(0f, state.motion.value.open, 1e-3f)
 
         state.pagesReady(3)
-        settle()
+        settle(1_500)
 
         assertEquals(ShelfMode.Open, state.mode)
         job.cancel()
@@ -258,7 +257,11 @@ class ShelfStateTest {
     ) : MonotonicFrameClock {
         override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
             delay(FRAME_MS)
-            return onFrame(scheduler.currentTime * 1_000_000L).also { onDrawn() }
+            // Applied here, the frame's writes notify snapshotFlow on this thread. As global writes
+            // they would also wake the snapshot manager a UI test in this JVM left running, which
+            // could resume a snapshotFlow from the AWT thread after settle() ends.
+            return Snapshot.withMutableSnapshot { onFrame(scheduler.currentTime * 1_000_000L) }
+                .also { onDrawn() }
         }
     }
 
