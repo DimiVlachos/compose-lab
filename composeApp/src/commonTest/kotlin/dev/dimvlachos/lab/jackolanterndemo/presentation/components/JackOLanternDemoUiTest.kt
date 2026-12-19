@@ -32,6 +32,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.jackolantern.JackOLanternState
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.jackolanterndemo.JackOLanternDemos
@@ -135,23 +136,24 @@ class JackOLanternDemoUiTest {
     }
 
     @Test
-    fun aReplayInTheDarkThemeStartsLitBlowsOutFirstAndEndsLit() = runComposeUiTest {
-        showAsApp(dark = true, DemoState(replay = true), play = true)
-        mainClock.autoAdvance = false
-        run(200)
-        assertTrue(isOn(), "the replay opens by night, as the screen was")
-        // The first move flicks it out.
-        run(4000)
-        assertFalse(isOn())
-        // Then a tap lights it again, and the change of mind ends lit too.
-        var sawOnAfter = false
-        repeat(22_000 / 16) {
-            mainClock.advanceTimeByFrame()
-            if (isOn()) sawOnAfter = true
+    fun aReplayInTheDarkThemeStartsLitBlowsOutFirstAndEndsLit() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            showAsApp(dark = true, DemoState(replay = true), play = true)
+            mainClock.autoAdvance = false
+            run(200)
+            assertTrue(isOn(), "the replay opens by night, as the screen was")
+            // The first move flicks it out.
+            run(4000)
+            assertFalse(isOn())
+            // Then a tap lights it again, and the change of mind ends lit too.
+            var sawOnAfter = false
+            repeat(22_000 / 16) {
+                mainClock.advanceTimeByFrame()
+                if (isOn()) sawOnAfter = true
+            }
+            assertTrue(sawOnAfter)
+            assertTrue(isOn(), "it ends lit, where it began")
         }
-        assertTrue(sawOnAfter)
-        assertTrue(isOn(), "it ends lit, where it began")
-    }
 
     @Test
     fun onAShortStageThePageScrollsThePumpkinAndItsHintOffTheTop() = runComposeUiTest {

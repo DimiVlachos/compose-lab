@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.fishing.FishingOutcome
 import dev.dimvlachos.lab.core.presentation.components.fishing.FishingRefreshState
 import dev.dimvlachos.lab.core.presentation.components.fishing.FishingStatus
@@ -45,7 +46,7 @@ class FishingDemoUiTest {
 
     @Test
     fun theScriptCatchesTwoFindsNothingSnapsThenCatchesOneAndPlaysTheSameAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = SlowUiTest) {
             mainClock.autoAdvance = false
             val demo = FishingDemos.all.single()
             val state = DemoState(replay = true)

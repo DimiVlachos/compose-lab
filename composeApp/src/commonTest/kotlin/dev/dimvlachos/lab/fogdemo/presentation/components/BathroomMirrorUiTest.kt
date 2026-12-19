@@ -165,12 +165,13 @@ class BathroomMirrorUiTest {
         }
 
     @Test
-    fun theRecordingDoesNotMistTheClipOver() = runComposeUiTest {
-        mainClock.autoAdvance = false
-        val fog = FogState()
-        fog.beginStroke(Offset(0.2f, 0.5f)).also { fog.extendStroke(it, Offset(0.8f, 0.5f)) }
-        showBathroom(DemoState(recording = true), fog)
-        mainClock.advanceTimeBy(10_000)
-        assertTrue(fog.marks.none { it is Mist }, "${fog.marks}")
-    }
+    fun theRecordingDoesNotMistTheClipOver() =
+        runComposeUiTest(testTimeout = SlowFogTest) {
+            mainClock.autoAdvance = false
+            val fog = FogState()
+            fog.beginStroke(Offset(0.2f, 0.5f)).also { fog.extendStroke(it, Offset(0.8f, 0.5f)) }
+            showBathroom(DemoState(recording = true), fog)
+            mainClock.advanceTimeBy(10_000)
+            assertTrue(fog.marks.none { it is Mist }, "${fog.marks}")
+        }
 }

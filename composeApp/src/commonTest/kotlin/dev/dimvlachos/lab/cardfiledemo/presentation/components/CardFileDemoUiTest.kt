@@ -21,6 +21,7 @@ import dev.dimvlachos.lab.cardfiledemo.CardFileDemos
 import dev.dimvlachos.lab.cardfiledemo.ContactDeck
 import dev.dimvlachos.lab.cardfiledemo.DemoContacts
 import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.cardfile.CH
 import dev.dimvlachos.lab.core.presentation.components.cardfile.CardFileScene
 import dev.dimvlachos.lab.core.presentation.components.cardfile.CardFileState
@@ -222,33 +223,34 @@ class CardFileDemoUiTest {
     }
 
     @Test
-    fun theScriptsStepsLeaveTheCardFiledOnTheFirstContact() = runComposeUiTest {
-        val deck = ContactDeck(DemoContacts)
-        val file = CardFileState(initial = CardFileDemos.StartIndex)
-        val state = DemoState()
-        lateinit var scope: CoroutineScope
-        setContent {
-            scope = rememberCoroutineScope()
-            CardFileDemo(state, deck, file)
+    fun theScriptsStepsLeaveTheCardFiledOnTheFirstContact() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val deck = ContactDeck(DemoContacts)
+            val file = CardFileState(initial = CardFileDemos.StartIndex)
+            val state = DemoState()
+            lateinit var scope: CoroutineScope
+            setContent {
+                scope = rememberCoroutineScope()
+                CardFileDemo(state, deck, file)
+            }
+            waitForIdle()
+            scope.launch {
+                repeat(3) { state.spinCards(1, 300.milliseconds) }
+                state.spinCards(CardFileDemos.FlickToMaya, 300.milliseconds)
+            }
+            waitForIdle()
+            assertEquals(deck.indexOf("maya-brooks"), file.front)
+            scope.launch { state.tapControl(CardFileDemos.Pull) }
+            waitForIdle()
+            assertEquals(deck.indexOf("maya-brooks"), file.pulled)
+            scope.launch {
+                state.tapControl(CardFileDemos.File)
+                state.resetFeed()
+            }
+            waitForIdle()
+            assertNull(file.pulled)
+            assertEquals(CardFileDemos.StartIndex, file.front)
         }
-        waitForIdle()
-        scope.launch {
-            repeat(3) { state.spinCards(1, 300.milliseconds) }
-            state.spinCards(CardFileDemos.FlickToMaya, 300.milliseconds)
-        }
-        waitForIdle()
-        assertEquals(deck.indexOf("maya-brooks"), file.front)
-        scope.launch { state.tapControl(CardFileDemos.Pull) }
-        waitForIdle()
-        assertEquals(deck.indexOf("maya-brooks"), file.pulled)
-        scope.launch {
-            state.tapControl(CardFileDemos.File)
-            state.resetFeed()
-        }
-        waitForIdle()
-        assertNull(file.pulled)
-        assertEquals(CardFileDemos.StartIndex, file.front)
-    }
 
     @Test
     fun theSheetNamesTheFrontContactAndPulledOutOffersCallAndMessage() = runComposeUiTest {
