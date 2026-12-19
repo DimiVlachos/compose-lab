@@ -6,13 +6,17 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import dev.dimvlachos.lab.core.presentation.ui.PhotocopierScreenColors
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class PhotocopierPainterTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private val lists = listOf(CopierItem(1, "Weekly meal plan", "Mon tacos", "12 items · Sunday"))
 
     private fun withMeasurer(block: (TextMeasurer) -> Unit) = runComposeUiTest {

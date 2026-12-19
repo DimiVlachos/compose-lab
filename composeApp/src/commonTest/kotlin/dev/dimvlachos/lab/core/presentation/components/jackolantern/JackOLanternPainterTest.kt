@@ -3,13 +3,17 @@ package dev.dimvlachos.lab.core.presentation.components.jackolantern
 import androidx.compose.ui.graphics.toPixelMap
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
 import dev.dimvlachos.lab.core.presentation.canvas2d.cssColor
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.roundToInt
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** What the lantern's painter draws, read back from its pixels. */
 class JackOLanternPainterTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private fun drawn(lit: Boolean) =
         JackOLanternState(lit).run {
             layout(200f, 200f, 100f, 97f)

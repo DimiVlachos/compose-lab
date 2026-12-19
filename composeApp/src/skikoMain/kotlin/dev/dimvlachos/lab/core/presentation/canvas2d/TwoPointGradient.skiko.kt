@@ -4,7 +4,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.toArgb
-import org.jetbrains.skia.GradientStyle
+import org.jetbrains.skia.Color4f
+import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.Gradient
 
 internal actual fun twoPointConicalShader(
     x0: Float,
@@ -23,8 +25,13 @@ internal actual fun twoPointConicalShader(
             x1,
             y1,
             r1,
-            IntArray(colors.size) { colors[it].toArgb() },
-            offsets.toFloatArray(),
-            GradientStyle.DEFAULT,
+            Gradient(
+                Gradient.Colors(
+                    Array(colors.size) { Color4f(colors[it].toArgb()) },
+                    offsets.toFloatArray(),
+                    FilterTileMode.CLAMP,
+                ),
+                Gradient.Interpolation(),
+            ),
         )
         .asComposeShader()
