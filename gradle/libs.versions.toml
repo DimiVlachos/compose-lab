@@ -46,6 +46,7 @@ mlkit-segmentation-selfie = { module = "com.google.mlkit:segmentation-selfie", v
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 cmp-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 cmp-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
+cmp-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }

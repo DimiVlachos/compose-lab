@@ -4,6 +4,7 @@ dependencies {
     implementation(project(":composeApp"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    debugImplementation(libs.cmp.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.konsist)
 }
