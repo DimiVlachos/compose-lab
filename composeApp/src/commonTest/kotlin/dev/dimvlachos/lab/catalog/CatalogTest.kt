@@ -29,6 +29,7 @@ import dev.dimvlachos.lab.resources.demo_magnet_filter
 import dev.dimvlachos.lab.resources.demo_mailbox
 import dev.dimvlachos.lab.resources.demo_marblecrop
 import dev.dimvlachos.lab.resources.demo_morph_app
+import dev.dimvlachos.lab.resources.demo_movingstripes
 import dev.dimvlachos.lab.resources.demo_navbar
 import dev.dimvlachos.lab.resources.demo_padlock
 import dev.dimvlachos.lab.resources.demo_paintroller
@@ -117,6 +118,7 @@ class CatalogTest {
                 "crystalball.search",
                 "shadowsculpture.launch",
                 "treering.jump",
+                "movingstripes.preview",
             ),
             Catalog.demos.map { it.id },
         )
@@ -170,6 +172,7 @@ class CatalogTest {
                 Res.string.demo_crystalball,
                 Res.string.demo_shadowsculpture,
                 Res.string.demo_treering,
+                Res.string.demo_movingstripes,
             ),
             Catalog.demos.map { it.title },
         )
@@ -275,6 +278,7 @@ class CatalogTest {
                 "crystalball.search",
                 "shadowsculpture.launch",
                 "treering.jump",
+                "movingstripes.preview",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
