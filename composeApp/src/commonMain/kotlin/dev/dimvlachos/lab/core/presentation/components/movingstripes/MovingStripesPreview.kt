@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -61,8 +62,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.Sound
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.ui.MovingStripesColors
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.movingstripes_moment
@@ -72,6 +75,7 @@ import dev.dimvlachos.lab.resources.movingstripes_playing
 import dev.dimvlachos.lab.resources.movingstripes_sheet
 import dev.dimvlachos.lab.resources.movingstripes_sliding
 import dev.dimvlachos.lab.resources.movingstripes_still
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -105,6 +109,10 @@ internal fun MovingStripesPreview(
         }
     }
 
+    val sounds = rememberSoundPlayer(StripeSounds)
+    val slide = remember(sounds) { sounds.loop(Sound.StripesSlide, 0f) }
+    DisposableEffect(slide) { onDispose { slide.stop() } }
+
     var said by remember { mutableStateOf("") }
     val playing = stringResource(Res.string.movingstripes_playing)
     val sliding = stringResource(Res.string.movingstripes_sliding)
@@ -114,7 +122,7 @@ internal fun MovingStripesPreview(
     val events =
         rememberUpdatedState<(MovingStripesEvent) -> Unit> { event ->
             when (event) {
-                MovingStripesEvent.Paw -> {}
+                MovingStripesEvent.Paw -> sounds.play(Sound.StripesPaw)
                 MovingStripesEvent.Playing -> said = playing
                 MovingStripesEvent.SlidingOff -> said = sliding
                 MovingStripesEvent.PreviewStill -> said = still
@@ -133,21 +141,31 @@ internal fun MovingStripesPreview(
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(state, lifecycle) {
+    LaunchedEffect(state, lifecycle, slide) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var last = 0L
-            while (true) {
-                // At rest the loop sleeps until a finger, a button or the script moves the sheet.
-                if (state.settled) {
-                    snapshotFlow { state.settled }.first { !it }
-                    last = 0L
+            var volume = 0f
+            // Leaving RESUMED cancels this mid-glide, and the slide would play on.
+            try {
+                while (true) {
+                    if (state.settled) {
+                        volume = 0f
+                        slide.setVolume(volume)
+                        snapshotFlow { state.settled }.first { !it }
+                        last = 0L
+                    }
+                    withFrameNanos { now ->
+                        // The first frame moves nothing, so a stall can't jump the sheet.
+                        val dt = if (last == 0L) 0f else (now - last) / 1e9f
+                        last = now
+                        state.step(dt)
+                        val loudness = min(1f, state.speed / SlideFullSpeed)
+                        volume += (loudness - volume) * (1 - exp(-dt / SlideEaseSeconds))
+                    }
+                    slide.setVolume(volume)
                 }
-                withFrameNanos { now ->
-                    // The first frame moves nothing, so a stall can't jump the sheet.
-                    val dt = if (last == 0L) 0f else (now - last) / 1e9f
-                    last = now
-                    state.step(dt)
-                }
+            } finally {
+                slide.setVolume(0f)
             }
         }
     }
@@ -301,6 +319,12 @@ internal fun MovingStripesPreview(
 }
 
 private const val FadeMillis = 200
+
+// The prototype's gain.
+private const val SlideFullSpeed = 440f
+private const val SlideEaseSeconds = .05f
+
+private val StripeSounds = setOf(Sound.StripesSlide, Sound.StripesPaw)
 
 // As much of an edge as Android leaves an app to keep for itself.
 private val GestureExclusion = 200.dp

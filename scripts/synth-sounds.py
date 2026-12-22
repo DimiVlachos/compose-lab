@@ -2402,6 +2402,36 @@ def sand_clips(rng, rate):
     }
 
 
+def stripes_slide(rng, rate):
+    n = seconds(2.0, rate)
+    x = seconds(0.25, rate)
+    raw = bandpass(noise(n + x, rng), 2600, 0.6, rate)
+    loop = raw[:n]
+    # The end faded into the start, so it loops without a click.
+    for i in range(x):
+        w = i / x
+        loop[i] = raw[n + i] * (1 - w) + loop[i] * w
+    return normalise(loop, 0.24)
+
+
+def stripes_paw(rate):
+    out, phase = [], 0.0
+    for i in range(seconds(0.13, rate)):
+        t = i / rate
+        phase += 2 * math.pi * 105 * (58 / 105) ** min(1.0, t / 0.09) / rate
+        if t < 0.008:
+            gain = 0.0001 * (0.05 / 0.0001) ** (t / 0.008)
+        else:
+            gain = 0.05 * (0.0001 / 0.05) ** ((t - 0.008) / 0.122)
+        out.append(math.sin(phase) * gain)
+    return normalise(out, 0.6)
+
+
+def stripes_clips(rng, rate):
+    # The two peaks keep the prototype's levels against each other.
+    return {"stripes_slide": stripes_slide(rng, rate), "stripes_paw": stripes_paw(rate)}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2578,6 +2608,9 @@ def main():
         write(name, clip, fast)
     for name, clip in treering_clips(fast).items():
         write(name, clip, fast)
+    # At 22050 Hz: the slide sits around 2.6 kHz, and its 2 s loop stays small.
+    for name, clip in stripes_clips(random.Random(1222), soft).items():
+        write(name, clip, soft)
 
 
 if __name__ == "__main__":
