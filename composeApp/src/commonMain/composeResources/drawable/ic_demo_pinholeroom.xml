@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- The lit far wall, and below it the hole in the shutter with its cover slid aside. -->
+  <path
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M4,3h16a1,1 0 0,1 1,1v8a1,1 0 0,1 -1,1h-16a1,1 0 0,1 -1,-1v-8a1,1 0 0,1 1,-1zM5,5v6h14v-6z" />
+  <path
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M10,14.5a4,4 0 1,1 0,8a4,4 0 1,1 0,-8zM10,16.2a2.3,2.3 0 1,0 0,4.6a2.3,2.3 0 1,0 0,-4.6z" />
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M10,17.6a0.9,0.9 0 1,1 0,1.8a0.9,0.9 0 1,1 0,-1.8zM18.5,16a2.5,2.5 0 1,1 0,5a2.5,2.5 0 1,1 0,-5z" />
+</vector>

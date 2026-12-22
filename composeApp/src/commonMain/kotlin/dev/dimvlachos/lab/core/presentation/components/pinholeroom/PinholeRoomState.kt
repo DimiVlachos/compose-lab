@@ -117,6 +117,10 @@ internal class PinholeRoomState {
     var streetTime by mutableFloatStateOf(0f)
         private set
 
+    // Not snapshot state: only the frame loop reads it, as it steps.
+    val streetPace: Float
+        get() = clockSpeed
+
     var access by mutableStateOf(PinholeAccess.Unavailable)
         private set
 

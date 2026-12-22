@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -79,6 +80,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
 import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
@@ -89,18 +91,31 @@ import dev.dimvlachos.lab.core.presentation.ui.isWideStage
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.random.Random
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 
-/** What the button under the page asks for. */
+internal val PinholeRoomSounds =
+    setOf(
+        Sound.PinholeGrab,
+        Sound.PinholeShut,
+        Sound.PinholeThumb,
+        Sound.PinholeTurn,
+        Sound.PinholeFound,
+        Sound.PinholeBird1,
+        Sound.PinholeBird2,
+        Sound.PinholeStreetNoise,
+    )
+
 internal enum class PinholeAction {
     Allow,
     Settings,
 }
 
-internal class PinholeFind(val name: String, val day: String)
+internal data class PinholeFind(val name: String, val day: String)
 
-internal class PinholeRoomText(
+internal data class PinholeRoomText(
     val brand: String,
     val place: String,
     val title: String,
@@ -130,12 +145,6 @@ internal class PinholeRoomText(
     val spokenStopped: String,
 )
 
-/**
- * A camera request drawn as what the word means: a dark room with a brass hole in its shutter.
- *
- * [live] is the camera's picture, drawn once the state takes it as its source. [onOpenRequest] is
- * called whenever a press or a slide asks for the room to open.
- */
 @Composable
 internal fun PinholeRoom(
     state: PinholeRoomState,
@@ -151,16 +160,28 @@ internal fun PinholeRoom(
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     reducedMotion: Boolean = rememberReducedMotion(),
+    onTouch: () -> Unit = {},
 ) {
     SideEffect { state.reducedMotion = reducedMotion }
     // A preview is a still of the state it was given, and its renderer pumps frames.
-    if (!LocalInspectionMode.current) FrameLoop(state)
+    if (!LocalInspectionMode.current) FrameLoop(state, sounds)
     val grown by remember(state) { derivedStateOf { pinholeGrow(state.tau) > .75f } }
     RequestSystemBarIcons(navigationDarkIcons = if (grown) false else null)
     var spoken by remember { mutableStateOf("") }
-    LaunchedEffect(state, text) {
+    LaunchedEffect(state, text, sounds) {
         val listener: (PinholeEvent) -> Unit = { event ->
-            if (event is PinholeEvent.Say) spoken = text.said(event.words, state.source)
+            when (event) {
+                PinholeEvent.Grab -> sounds.play(Sound.PinholeGrab)
+                PinholeEvent.Thumb -> sounds.play(Sound.PinholeThumb)
+                PinholeEvent.Turn -> sounds.play(Sound.PinholeTurn)
+                PinholeEvent.Found -> sounds.play(Sound.PinholeFound)
+                PinholeEvent.Shut -> sounds.play(Sound.PinholeShut)
+                is PinholeEvent.Say -> {
+                    val words = text.said(event.words, state.source)
+                    // Only a change is read out: a space, which isn't spoken, tells a repeat apart.
+                    spoken = if (words == spoken) "$words\u00A0" else words
+                }
+            }
         }
         state.onEvent = listener
         try {
@@ -174,9 +195,11 @@ internal fun PinholeRoom(
     val notNow by rememberUpdatedState(onNotNow)
     val settings by rememberUpdatedState(onOpenSettings)
     val button by rememberUpdatedState(action)
+    val touched by rememberUpdatedState(onTouch)
     val presses =
         remember(state) {
             PinholePresses(
+                touch = { touched() },
                 open = { opened -> if (opened) request() },
                 action = {
                     if (button == PinholeAction.Settings) settings()
@@ -260,33 +283,59 @@ private fun PinholeRoomText.said(words: PinholeSpoken, source: PinholeSource) =
     }
 
 @Composable
-private fun FrameLoop(state: PinholeRoomState) {
+private fun FrameLoop(state: PinholeRoomState, sounds: SoundPlayer) {
+    val ambience = remember(sounds) { PinholeAmbience(sounds) }
+    DisposableEffect(ambience) { onDispose { ambience.stop() } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // The system's dialog pauses the screen, and the cover still has to settle behind it.
     val asking by
         remember(state) { derivedStateOf { state.gate == PinholeGate.Ajar && state.dir > 0 } }
-    LaunchedEffect(state, lifecycle, asking) {
+    LaunchedEffect(state, lifecycle, asking, ambience) {
         val from = if (asking) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
         lifecycle.repeatOnLifecycle(from) {
             var last = 0L
-            while (true) {
-                if (state.settled) {
-                    val seen = state.wake
-                    snapshotFlow { state.wake }.first { it != seen }
-                    last = 0L
+            try {
+                while (true) {
+                    ambience.follow(state)
+                    if (state.settled) {
+                        val seen = state.wake
+                        snapshotFlow { state.wake }.first { it != seen }
+                        last = 0L
+                    }
+                    withFrameNanos { now ->
+                        // The first frame moves nothing, so a stall can't jump the room.
+                        val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
+                        last = now
+                        state.step(dt)
+                    }
                 }
-                withFrameNanos { now ->
-                    // The first frame moves nothing, so a stall can't jump the room.
-                    val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
-                    last = now
-                    state.step(dt)
-                }
+            } finally {
+                ambience.hush()
             }
         }
     }
 }
 
+private class PinholeAmbience(private val sounds: SoundPlayer) {
+    private val noise = sounds.loop(Sound.PinholeStreetNoise, 0f)
+    private var nextBird = 0f
+
+    fun follow(state: PinholeRoomState) {
+        val heard = if (state.source == PinholeSource.Street) state.light * state.streetPace else 0f
+        noise.setVolume(heard * (.8f + .2f * sin(state.streetTime * .7f)))
+        if (heard > .3f && state.streetTime > nextBird) {
+            nextBird = state.streetTime + 1.8f + Random.nextFloat() * 3
+            sounds.play(if (Random.nextBoolean()) Sound.PinholeBird1 else Sound.PinholeBird2)
+        }
+    }
+
+    fun hush() = noise.setVolume(0f)
+
+    fun stop() = noise.stop()
+}
+
 private class PinholePresses(
+    val touch: () -> Unit,
     val open: (Boolean) -> Unit,
     val action: () -> Unit,
     val notNow: () -> Unit,
@@ -352,6 +401,7 @@ private fun PinholeStage(
                     role = Role.Button
                     contentDescription = text.notNow
                     onClick {
+                        presses.touch()
                         presses.notNow()
                         true
                     }
@@ -363,6 +413,7 @@ private fun PinholeStage(
                     contentDescription =
                         if (action == PinholeAction.Settings) text.openSettings else text.allow
                     onClick {
+                        presses.touch()
                         presses.action()
                         true
                     }
@@ -388,6 +439,7 @@ private fun PinholeStage(
                     contentDescription = text.hole
                     toggleableState = ToggleableState(state.isOn)
                     onClick {
+                        presses.touch()
                         presses.open(state.toggle())
                         true
                     }
@@ -412,6 +464,8 @@ private suspend fun PointerInputScope.pinholePresses(
 ) {
     awaitEachPress { down ->
         down.consume()
+        // The scripted finger lets go before this one is weighed.
+        presses.touch()
         val room = layout()
         fun inDp(position: Offset) = position / density
         val at = inDp(down.position)

@@ -1526,4 +1526,35 @@
         <item quantity="one">%1$d line copied into the note</item>
         <item quantity="other">%1$d lines copied into the note</item>
     </plurals>
+    <string name="demo_pinholeroom">Pinhole room camera</string>
+    <string name="demo_pinholeroom_description">Ask for the camera with a dark room: slide the cover off the brass hole in its shutter and the street pours in upside down, then turns upright into the viewfinder; a thumb over the hole turns it off</string>
+    <string name="pinholeroom_brand">Treeline</string>
+    <string name="pinholeroom_place">Maple St, Burlington VT</string>
+    <string name="pinholeroom_title">What tree is that?</string>
+    <string name="pinholeroom_body">Let some light in and Treeline names the tree in front of you. Nothing is recorded.</string>
+    <string name="pinholeroom_off">The camera is off, so the room stays dark. Slide the cover any time.</string>
+    <string name="pinholeroom_stopped">The camera stopped, so the room went dark.</string>
+    <string name="pinholeroom_finds">Recent finds</string>
+    <string name="pinholeroom_find_oak">Red oak</string>
+    <string name="pinholeroom_find_oak_day">Tue</string>
+    <string name="pinholeroom_find_ginkgo">Ginkgo</string>
+    <string name="pinholeroom_find_ginkgo_day">Sun</string>
+    <string name="pinholeroom_find_birch">River birch</string>
+    <string name="pinholeroom_find_birch_day">Oct 4</string>
+    <string name="pinholeroom_not_now">Not now</string>
+    <string name="pinholeroom_allow">Allow camera</string>
+    <string name="pinholeroom_open_settings">Open settings</string>
+    <string name="pinholeroom_hole">Camera</string>
+    <string name="pinholeroom_hold_to_cover">Hold to cover</string>
+    <string name="pinholeroom_tap_to_turn_off">Tap to turn off</string>
+    <string name="pinholeroom_tree_name">Sugar maple</string>
+    <string name="pinholeroom_tree_detail">Acer saccharum · about 60 years old</string>
+    <string name="pinholeroom_tree_match">96%</string>
+    <string name="pinholeroom_live_title">Your camera is on</string>
+    <string name="pinholeroom_live_detail">Treeline would name the tree here</string>
+    <string name="pinholeroom_spoken_letting_in">Letting the light in</string>
+    <string name="pinholeroom_spoken_on">Camera on. Sugar maple, 96 percent match</string>
+    <string name="pinholeroom_spoken_covered">Camera covered. Lift to turn it back on</string>
+    <string name="pinholeroom_spoken_off">Camera off</string>
+    <string name="pinholeroom_spoken_refused">Camera is off. Slide the cover any time.</string>
 </resources>
