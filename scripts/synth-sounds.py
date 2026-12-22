@@ -2600,6 +2600,25 @@ def footprints_clips(rng, rate):
             for name, (clip, peak) in clips.items()}
 
 
+def pianoroll_pluck(rate, freq, gain, dur):
+    """The prototype's pluck(): a triangle and two quiet sine partials, each dying sooner the higher it is."""
+    partials = ((1.0, 1.0, "triangle"), (2.0, 0.35, "sine"), (3.01, 0.12, "sine"))
+    return band_mix(*((1.0, frost_tone(rate, freq * m, freq * m, gain * a, dur / m, kind)) for m, a, kind in partials))
+
+
+def pianoroll_clips(rate):
+    """The roll's notes, from the prototype's snd('note'|'open'): the three notes are an octave apart, and the
+    app reaches the ones between by rate."""
+    clips = {
+        "pianoroll_note_1": (pianoroll_pluck(rate, 196, 0.05, 0.75), 0.2),
+        "pianoroll_note_2": (pianoroll_pluck(rate, 392, 0.05, 0.75), 0.2),
+        "pianoroll_note_3": (pianoroll_pluck(rate, 784, 0.05, 0.75), 0.2),
+        "pianoroll_open": (pianoroll_pluck(rate, 147, 0.03, 0.5), 0.12),
+    }
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+            for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2792,6 +2811,9 @@ def main():
         write(name, clip, rate)
     # At 22050 Hz: the highest band, the swish's, sits under 4 kHz, and the fall's 3.2 s stay small.
     for name, clip in footprints_clips(random.Random(1222), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest partial, the top note's third, sits at 2.4 kHz.
+    for name, clip in pianoroll_clips(soft).items():
         write(name, clip, soft)
 
 
