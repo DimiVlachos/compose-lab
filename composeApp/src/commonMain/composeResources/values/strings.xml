@@ -1455,4 +1455,23 @@
     <string name="stereocard_saguaros_caption">DUSK AMONG THE SAGUAROS</string>
     <string name="demo_secretmirror">Secret mirror privacy</string>
     <string name="demo_secretmirror_description">Balances smear into an unreadable swirl of ink; stand a brass cylinder on a ring and the numbers appear straight, only in its reflection</string>
+    <string name="secretmirror_title">Accounts</string>
+    <string name="secretmirror_hint">Stand the mirror on a ring</string>
+    <string name="secretmirror_transfer">Transfer</string>
+    <string name="secretmirror_pay">Pay a bill</string>
+    <string name="secretmirror_deposit">Deposit</string>
+    <string name="secretmirror_tab_accounts">Accounts</string>
+    <string name="secretmirror_tab_cards">Cards</string>
+    <string name="secretmirror_tab_activity">Activity</string>
+    <string name="secretmirror_tab_profile">Profile</string>
+    <string name="secretmirror_hide">Hide balances</string>
+    <string name="secretmirror_show">Show balances</string>
+    <string name="secretmirror_account">%1$s, %2$s</string>
+    <string name="secretmirror_account_owed">%1$s, %2$s owed</string>
+    <string name="secretmirror_read">Read %1$s with the mirror</string>
+    <string name="secretmirror_mirror">Mirror. Choose a ring to read an account</string>
+    <string name="secretmirror_put_away">Put the mirror away</string>
+    <string name="secretmirror_said_hidden">Balances hidden. Stand the mirror on a ring to read one</string>
+    <string name="secretmirror_said_shown">Balances shown</string>
+    <string name="secretmirror_said_put_away">Mirror put away. Balances are private</string>
 </resources>

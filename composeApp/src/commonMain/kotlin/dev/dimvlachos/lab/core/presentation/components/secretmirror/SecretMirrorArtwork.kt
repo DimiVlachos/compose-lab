@@ -34,7 +34,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** [trend] runs from 0 to 1, oldest first, and [spokenAmount] is what a screen reader says. */
-public class MirrorAccount(
+public data class MirrorAccount(
     public val name: String,
     public val shortName: String,
     public val amount: String,
@@ -45,7 +45,7 @@ public class MirrorAccount(
     public val owed: Boolean,
 )
 
-internal class MirrorWords(
+internal data class MirrorWords(
     val title: String,
     val bank: String,
     val hint: String,

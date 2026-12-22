@@ -71,10 +71,21 @@ internal class SecretMirrorState(hidden: Boolean = true) {
     var layout: MirrorLayout? by mutableStateOf(null)
         private set
 
+    // Kept with the state, so a screen made again for a replay draws at once.
+    var bake: MirrorBake? by mutableStateOf(null)
+
     // The ink can't move before it is baked.
     var ready by mutableStateOf(false)
 
     var reducedMotion = false
+
+    // A screen just opened must not flash a kept bake of the other theme.
+    fun dropBakeUnless(dark: Boolean) {
+        if (bake?.key?.dark == !dark) {
+            bake = null
+            ready = false
+        }
+    }
 
     var onEvent: ((MirrorEvent) -> Unit)? = null
 

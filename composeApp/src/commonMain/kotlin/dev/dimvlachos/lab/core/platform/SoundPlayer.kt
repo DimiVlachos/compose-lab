@@ -233,7 +233,14 @@ internal enum class Sound(val file: String) {
     StereoSlide("stereo_slide"),
     StereoGrab("stereo_grab"),
     StereoLock("stereo_lock"),
-    StereoKeep("stereo_keep");
+    StereoKeep("stereo_keep"),
+
+    // Secret mirror privacy.
+    SecretMirrorFall("secretmirror_fall"),
+    SecretMirrorRise("secretmirror_rise"),
+    SecretMirrorGrab("secretmirror_grab"),
+    SecretMirrorSet("secretmirror_set"),
+    SecretMirrorNear("secretmirror_near");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
