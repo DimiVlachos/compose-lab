@@ -2,6 +2,7 @@ package dev.dimvlachos.lab.core.presentation.components.snowglobe
 
 import androidx.compose.ui.geometry.Offset
 import dev.dimvlachos.lab.core.platform.shakeImpulse
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.min
@@ -11,6 +12,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SnowGlobeStateTest {
+    init {
+        registerComposeGraphics()
+    }
+
     private val dt = 1f / 120f
     private var shaken = 0
     private var settled = 0

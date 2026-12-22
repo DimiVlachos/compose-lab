@@ -15,14 +15,15 @@ import dev.dimvlachos.lab.core.camera.CameraFrame
 import dev.dimvlachos.lab.core.camera.MirrorFramePainter
 import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.abs
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 // The person from the camera, standing in front of the bathroom.
 class BackdropPainterTest {
-    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+    init {
+        registerComposeGraphics()
+    }
 
     private fun filled(width: Int, height: Int, paint: (Canvas) -> Unit) =
         ImageBitmap(width, height).also { paint(Canvas(it)) }

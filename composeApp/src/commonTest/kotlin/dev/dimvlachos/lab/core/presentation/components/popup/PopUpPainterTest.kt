@@ -3,11 +3,16 @@ package dev.dimvlachos.lab.core.presentation.components.popup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.unit.Density
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PopUpPainterTest {
+    init {
+        registerComposeGraphics()
+    }
+
     private val piece =
         PopUpPiece(
             ColorPainter(Color.Blue),
@@ -46,6 +51,10 @@ class PopUpPainterTest {
 }
 
 class PopUpPieceOrderTest {
+    init {
+        registerComposeGraphics()
+    }
+
     // As the crossing's lighthouse, at the gutter, stands before its island, a backdrop on the
     // far page.
     private val tower =

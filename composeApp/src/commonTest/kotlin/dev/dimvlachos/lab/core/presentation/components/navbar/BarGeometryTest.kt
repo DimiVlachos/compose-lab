@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -16,6 +17,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BarGeometryTest {
+    init {
+        registerComposeGraphics()
+    }
+
     @Test
     fun barWidthInterpolatesFromFullToCollapsed() {
         assertEquals(1000, barWidth(fullWidth = 1000, collapsedWidth = 256, collapse = 0f))
