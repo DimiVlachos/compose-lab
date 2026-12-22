@@ -1348,6 +1348,8 @@
     <!-- Tree-ring jump to date -->
     <string name="demo_treering">Tree-ring jump to date</string>
     <string name="demo_treering_description">Jump to a date in a chat by curling its bubbles onto a tree’s rings, one a month; drag across them to read the months, and tap one to jump there</string>
+    <string name="demo_charcoalrubbing">Charcoal rubbing</string>
+    <string name="demo_charcoalrubbing_description">Rub a plaque’s words onto paper and lift them into your note</string>
     <string name="treering_active">Active now</string>
     <string name="treering_back">Back</string>
     <string name="treering_calendar">Jump to date</string>

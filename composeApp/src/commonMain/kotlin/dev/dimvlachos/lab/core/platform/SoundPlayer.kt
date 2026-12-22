@@ -240,7 +240,15 @@ internal enum class Sound(val file: String) {
     SecretMirrorRise("secretmirror_rise"),
     SecretMirrorGrab("secretmirror_grab"),
     SecretMirrorSet("secretmirror_set"),
-    SecretMirrorNear("secretmirror_near");
+    SecretMirrorNear("secretmirror_near"),
+    CharcoalPaper("charcoal_paper"),
+    CharcoalRead1("charcoal_read_1"),
+    CharcoalRead2("charcoal_read_2"),
+    CharcoalRead3("charcoal_read_3"),
+    CharcoalRead4("charcoal_read_4"),
+    CharcoalTick("charcoal_tick"),
+    CharcoalDone("charcoal_done"),
+    CharcoalRub("charcoal_rub");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
