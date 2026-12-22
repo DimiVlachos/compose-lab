@@ -57,8 +57,8 @@ internal const val TrembleLight = .22f
 internal fun tableLightAlpha(dark: Boolean, db: Float, tremble: Float, sing: Float): Float =
     clamp01((if (dark) .42f else .75f) + .5f * (1 - tOf(db)) + tremble * TrembleLight + sing * .3f)
 
-private const val CardY = 80f
-private const val CardHeight = 60f
+internal const val CardY = 80f
+internal const val CardHeight = 60f
 private const val ArcRoom = 76f
 
 // Every position and size is in dp.
