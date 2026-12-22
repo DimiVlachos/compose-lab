@@ -227,7 +227,9 @@ internal enum class Sound(val file: String) {
     // Tree-ring jump to date.
     TreeRingTick("treering_tick"),
     TreeRingSettle("treering_settle"),
-    TreeRingLand("treering_land");
+    TreeRingLand("treering_land"),
+    StripesSlide("stripes_slide"),
+    StripesPaw("stripes_paw");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

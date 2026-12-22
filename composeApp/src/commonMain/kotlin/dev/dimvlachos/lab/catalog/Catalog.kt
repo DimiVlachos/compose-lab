@@ -23,6 +23,7 @@ import dev.dimvlachos.lab.locketdemo.LocketDemos
 import dev.dimvlachos.lab.magnetdemo.MagnetDemos
 import dev.dimvlachos.lab.mailboxdemo.MailboxDemos
 import dev.dimvlachos.lab.marblecropdemo.MarbleCropDemos
+import dev.dimvlachos.lab.movingstripesdemo.MovingStripesDemos
 import dev.dimvlachos.lab.navbardemo.NavBarDemos
 import dev.dimvlachos.lab.padlockdemo.PadlockDemos
 import dev.dimvlachos.lab.paintrollerdemo.PaintRollerDemos
@@ -107,7 +108,8 @@ internal object Catalog {
                     AmberPinDemos.all +
                     CrystalBallDemos.all +
                     ShadowSculptureDemos.all +
-                    TreeRingDemos.all)
+                    TreeRingDemos.all +
+                    MovingStripesDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

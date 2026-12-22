@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Moving stripes video preview** (`movingstripes`): a feed's thumbnail is one still picture with four moments of the clip woven into it, strip by strip. Pull the clear striped sheet taped at its edge across and the dog runs exactly as fast as your finger moves; flick it and the clip plays until the glide runs out, and a held finger eases onto the nearest moment. No frame is ever swapped. Soft stops, a rubber band past them, a slide and paw thumps, a slider with one-moment steps and announcements for screen readers, and jumps under reduced motion. Its demo is Longshore, a made-up video feed.
+
 ### Fixed
 
 - **Hold it to the light** (`watermark`): an edge swipe above the bottom 200 dp while the sheet was lifted went back to the catalog. Back now lowers the sheet as the gesture goes, springing back up if you let go early, and a drag that starts near an edge on the middle 200 dp of the sheet still moves the sheet.
