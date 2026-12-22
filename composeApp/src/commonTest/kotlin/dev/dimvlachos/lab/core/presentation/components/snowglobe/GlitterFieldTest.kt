@@ -1,5 +1,6 @@
 package dev.dimvlachos.lab.core.presentation.components.snowglobe
 
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -9,6 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class GlitterFieldTest {
+    init {
+        registerComposeGraphics()
+    }
+
     private val dt = 1f / 120f
     private val scenes = SantoriniScenes.shared
 

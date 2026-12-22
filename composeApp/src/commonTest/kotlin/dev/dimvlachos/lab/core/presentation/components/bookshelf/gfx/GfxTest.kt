@@ -7,7 +7,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.abs
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -16,6 +18,8 @@ private const val Rust = 0xFFC86440.toInt()
 
 @OptIn(ExperimentalTestApi::class)
 class GfxTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private fun Matrix.map(x: Float, y: Float): Offset {
         val m = compose
         val w = m[0, 3] * x + m[1, 3] * y + m[3, 3]
