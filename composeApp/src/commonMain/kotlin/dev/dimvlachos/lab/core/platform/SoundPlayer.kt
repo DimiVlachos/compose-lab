@@ -229,7 +229,11 @@ internal enum class Sound(val file: String) {
     TreeRingSettle("treering_settle"),
     TreeRingLand("treering_land"),
     StripesSlide("stripes_slide"),
-    StripesPaw("stripes_paw");
+    StripesPaw("stripes_paw"),
+    StereoSlide("stereo_slide"),
+    StereoGrab("stereo_grab"),
+    StereoLock("stereo_lock"),
+    StereoKeep("stereo_keep");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

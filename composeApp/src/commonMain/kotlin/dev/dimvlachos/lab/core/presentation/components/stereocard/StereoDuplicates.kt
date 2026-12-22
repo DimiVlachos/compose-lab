@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -68,6 +70,7 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -92,10 +95,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.TiltTracker
 import dev.dimvlachos.lab.core.platform.TurnRates
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
 import dev.dimvlachos.lab.core.presentation.ui.StereoCardColors
 import dev.dimvlachos.lab.core.presentation.ui.StereoCardInks
@@ -170,6 +176,26 @@ private const val MaxLetteringDensity = 3.4f
 
 private val ButtonShape = RoundedCornerShape(13.dp)
 
+private val StereoCardSounds =
+    setOf(Sound.StereoSlide, Sound.StereoGrab, Sound.StereoLock, Sound.StereoKeep)
+
+private fun feedback(event: StereoCardEvent, sounds: SoundPlayer, haptics: HapticFeedback) {
+    when (event) {
+        StereoCardEvent.Grabbed -> {
+            sounds.play(Sound.StereoGrab)
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+        is StereoCardEvent.Locked -> {
+            sounds.play(Sound.StereoLock)
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
+        is StereoCardEvent.Kept -> sounds.play(Sound.StereoKeep)
+        is StereoCardEvent.Opened,
+        is StereoCardEvent.Apart,
+        StereoCardEvent.Slid -> sounds.play(Sound.StereoSlide)
+    }
+}
+
 private fun megabytes(tenths: Int) = "${tenths / 10}.${tenths % 10}"
 
 @Composable
@@ -212,7 +238,9 @@ internal fun StereoDuplicates(
                 )
             }
         }
-    val said = announcements(state, photos)
+    val sounds = rememberSoundPlayer(StereoCardSounds)
+    val haptics = LocalHapticFeedback.current
+    val said = announcements(state, photos) { feedback(it, sounds, haptics) }
 
     FrameLoop(state)
     Tilt(state, places, tiltEnabled && !reduced)
@@ -294,7 +322,11 @@ internal fun StereoDuplicates(
 }
 
 @Composable
-private fun announcements(state: StereoCardState, photos: List<StereoPhotoText>): String {
+private fun announcements(
+    state: StereoCardState,
+    photos: List<StereoPhotoText>,
+    heard: (StereoCardEvent) -> Unit,
+): String {
     var said by remember { mutableStateOf("") }
     val opened = photos.map { stringResource(Res.string.stereocard_said_opened, it.name) }
     val kept = photos.mapIndexed { i, photo ->
@@ -308,6 +340,7 @@ private fun announcements(state: StereoCardState, photos: List<StereoPhotoText>)
     val apart = stringResource(Res.string.stereocard_said_apart)
     val latest by
         rememberUpdatedState<(StereoCardEvent) -> Unit> { event ->
+            heard(event)
             said =
                 when (event) {
                     is StereoCardEvent.Opened -> opened[event.index]
