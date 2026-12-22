@@ -2482,6 +2482,30 @@ def stereo_clips(rng, rate):
             for name, clip in soft.items()}
 
 
+# ---------- Secret mirror privacy ----------
+# The prototype's snd(): a long hiss falling as the balances go and one rising as they come back, a
+# breath of noise as the mirror is taken, a faint ping as it nears a ring, and a chime over a low
+# knock as it is set down.
+
+def secretmirror_clips(rng, rate):
+    """The mirror's clips, from the prototype's snd('fall'|'rise'|'grab'|'set'|'near')."""
+    def hiss(f0, f1, gain, dur):
+        return lantern_air(rng, rate, "bandpass", f0, f1, gain, dur * 0.4, dur, 0.8)
+
+    def tone(f, gain, dur):
+        return frost_tone(rate, f, f, gain, dur)
+
+    clips = {
+        "secretmirror_fall": (hiss(2600, 700, 0.03, 1.3), 0.2),
+        "secretmirror_rise": (hiss(700, 2600, 0.03, 1.2), 0.2),
+        "secretmirror_grab": (hiss(2400, 1800, 0.015, 0.08), 0.1),
+        "secretmirror_set": (band_mix((1.0, tone(1244, 0.02, 0.9)), (1.0, tone(1871, 0.01, 0.6)), (1.0, tone(210, 0.05, 0.12))), 0.3),
+        "secretmirror_near": (tone(1661, 0.008, 0.35), 0.1),
+    }
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+            for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2663,6 +2687,9 @@ def main():
         write(name, clip, soft)
     for name, clip in stereo_clips(random.Random(1222), fast).items():
         write(name, clip, fast)
+    # At 22050 Hz: nothing in them is over 2.6 kHz.
+    for name, clip in secretmirror_clips(random.Random(1222), soft).items():
+        write(name, clip, soft)
 
 
 if __name__ == "__main__":

@@ -41,6 +41,7 @@ import dev.dimvlachos.lab.resources.demo_fog_description
 import dev.dimvlachos.lab.resources.ic_demo_fog
 import dev.dimvlachos.lab.rubberbanddemo.RubberBandDemos
 import dev.dimvlachos.lab.sandmandalademo.SandMandalaDemos
+import dev.dimvlachos.lab.secretmirrordemo.SecretMirrorDemos
 import dev.dimvlachos.lab.shadowsculpturedemo.ShadowSculptureDemos
 import dev.dimvlachos.lab.shipinbottledemo.ShipBottleDemos
 import dev.dimvlachos.lab.smokedemo.SmokeDemos
@@ -111,7 +112,8 @@ internal object Catalog {
                     ShadowSculptureDemos.all +
                     TreeRingDemos.all +
                     MovingStripesDemos.all +
-                    StereoCardDemos.all)
+                    StereoCardDemos.all +
+                    SecretMirrorDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }
