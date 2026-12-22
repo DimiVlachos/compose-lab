@@ -5,6 +5,7 @@ import dev.dimvlachos.lab.birdcagedemo.BirdcageDemos
 import dev.dimvlachos.lab.bookdemo.BookDemos
 import dev.dimvlachos.lab.bookshelfdemo.BookshelfDemos
 import dev.dimvlachos.lab.cardfiledemo.CardFileDemos
+import dev.dimvlachos.lab.charcoalrubbingdemo.CharcoalRubbingDemos
 import dev.dimvlachos.lab.cloudsteamdemo.CloudSteamDemos
 import dev.dimvlachos.lab.coinsorterdemo.CoinSorterDemos
 import dev.dimvlachos.lab.core.demo.Demo
@@ -113,7 +114,8 @@ internal object Catalog {
                     TreeRingDemos.all +
                     MovingStripesDemos.all +
                     StereoCardDemos.all +
-                    SecretMirrorDemos.all)
+                    SecretMirrorDemos.all +
+                    CharcoalRubbingDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

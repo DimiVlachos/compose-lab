@@ -2506,6 +2506,33 @@ def secretmirror_clips(rng, rate):
             for name, (clip, peak) in clips.items()}
 
 
+def charcoal_clips(rng, rate):
+    """The rubbing's clips, from the prototype's snd('paper'|'read'|'tick'|'done') and hum()."""
+    def tone(f, gain, dur, start=0.0):
+        return web_tone(seconds(start + dur + 0.03, rate), rate, start, f, f, dur, gain, "triangle")
+
+    paper = [grave_shot(rng, rate, "bandpass", f, f, gain, dur * 0.35, dur, 0.7, delay)
+             for f, gain, dur, delay in [(3200, 0.02, 0.5, 0.0), (1500, 0.012, 0.4, 0.08)]]
+    clips = {
+        "charcoal_paper": (mix(*paper), 0.16),
+        "charcoal_tick": (tone(1300, 0.004, 0.05), 0.07),
+        "charcoal_done": (mix(tone(523, 0.012, 0.6), tone(784, 0.01, 0.8, 0.09)), 0.2),
+    }
+    for i, f in enumerate([392, 440, 523, 587], start=1):
+        clips[f"charcoal_read_{i}"] = (tone(f, 0.016, 0.7), 0.22)
+    out = {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.03)
+           for name, (clip, peak) in clips.items()}
+    # A loop has no room and no faded ends: its end is cross-faded into its start instead.
+    n, x = seconds(1.4, rate), seconds(0.2, rate)
+    raw = bandpass(noise(n + x, rng), 1900, 0.5, rate)
+    loop = raw[:n]
+    for i in range(x):
+        w = i / x
+        loop[i] = raw[n + i] * (1 - w) + loop[i] * w
+    out["charcoal_rub"] = normalise(loop, 0.25)
+    return out
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2689,6 +2716,9 @@ def main():
         write(name, clip, fast)
     # At 22050 Hz: nothing in them is over 2.6 kHz.
     for name, clip in secretmirror_clips(random.Random(1222), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest thing in them is the paper's 3.2 kHz.
+    for name, clip in charcoal_clips(random.Random(1222), soft).items():
         write(name, clip, soft)
 
 

@@ -10,6 +10,7 @@ import dev.dimvlachos.lab.resources.demo_birdcage
 import dev.dimvlachos.lab.resources.demo_book_turn
 import dev.dimvlachos.lab.resources.demo_bookshelf
 import dev.dimvlachos.lab.resources.demo_cardfile
+import dev.dimvlachos.lab.resources.demo_charcoalrubbing
 import dev.dimvlachos.lab.resources.demo_cloudsteam
 import dev.dimvlachos.lab.resources.demo_coinsorter
 import dev.dimvlachos.lab.resources.demo_crtpip
@@ -123,6 +124,7 @@ class CatalogTest {
                 "movingstripes.preview",
                 "stereocard.merge",
                 "secretmirror.reveal",
+                "charcoalrubbing.copy",
             ),
             Catalog.demos.map { it.id },
         )
@@ -179,6 +181,7 @@ class CatalogTest {
                 Res.string.demo_movingstripes,
                 Res.string.demo_stereocard,
                 Res.string.demo_secretmirror,
+                Res.string.demo_charcoalrubbing,
             ),
             Catalog.demos.map { it.title },
         )
@@ -287,6 +290,7 @@ class CatalogTest {
                 "movingstripes.preview",
                 "stereocard.merge",
                 "secretmirror.reveal",
+                "charcoalrubbing.copy",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

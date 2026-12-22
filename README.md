@@ -73,6 +73,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes) | `movingstripes` | `movingstripes.preview` | A feed’s still picture with four moments of a clip woven into it: pull the striped sheet taped at its edge across and the dog runs exactly as fast as your finger, or flick it and the clip plays |
 | [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard) | `stereocard` | `stereocard.merge` | Two near-identical shots on an old stereo card: slide them together until they lock and the photo gains depth to look around in, keep one, or pull them apart again |
 | [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror) | `secretmirror` | `secretmirror.reveal` | Hidden balances smear into stretched rings of ink; stand a brass cylinder on a ring and the name and balance stand upright in its reflection, and nowhere else |
+| [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing) | `charcoalrubbing` | `charcoalrubbing.copy` | Copy the words off a photo by rubbing them: pull thin paper over a bronze plaque, bring up its letters with charcoal and peel the sheet off, and the lines you rubbed land in the note as editable text |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -131,6 +132,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes)
 - [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard)
 - [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror)
+- [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1486,6 +1488,27 @@ The demo, `secretmirror.reveal`, is three accounts at the made-up Ridgeline Cred
 SecretMirrorAccounts(accounts, bankName = "Ridgeline Credit Union", modifier = Modifier.fillMaxSize())
 ```
 
+## Charcoal rubbing (`core/presentation/components/charcoalrubbing/`)
+
+![](docs/media/charcoalrubbing.copy.gif)
+
+A travel note with a photo of a bronze plaque in it: "copy text from image", done by hand. Drag down on the photo and a sheet of thin paper comes down over it. Rub with the stick of charcoal and the raised letters come up through the paper; a line counts as read once its letters are dark. Peel the sheet from its lower right corner and only the lines you rubbed are copied: their letters leave the paper, turn from the plaque's capitals into the note's type and land as real text you can edit. Drag down on the photo again to undo. A line you have edited stays in the note, and can be rubbed again.
+
+- **A real rubbing.** The plaque is a height map over the whole sheet, and each touch of the stick catches only what stands up, through the paper's tooth, harder when it moves slowly. The charcoal is one bitmap (`canvas2d/PixelSurface`), committed once per frame that changed it.
+- **Letters that change shape.** Each glyph is a signed distance field in both faces, and the steps between them are baked into one atlas, so a letter morphs as it flies and ends exactly on the typed glyph beneath it.
+- **The roll.** The paper peels as a cylinder, drawn as strips of two frozen images, so nothing is recomputed per pixel while it moves. No shader, so it draws the same way on every Android version.
+- **A field that knows what it copied.** The copied block is one `BasicTextField`; an `InputTransformation` follows each copied line through your edits, so undo takes back only the lines you left alone.
+- **Buttons for every move.** Copy text, Rub it all, Lift the sheet, Undo and Put away do what the drags do, with live announcements and a described photo for screen readers. Back rolls the sheet up before it leaves the screen.
+- **Feel and sound.** The stick hisses louder the faster it rubs, each line rings a note as it is read, and the letters tick as they land.
+- **Reduced motion.** Each move lands at once.
+
+The demo, `charcoalrubbing.copy`, is a day in Vermont. Its script pulls the paper down, rubs the first and last lines, lifts them into the note, undoes that and puts the paper away, so it ends as it began. A touch while it plays stops it, and Watch keeps anything you typed.
+
+```kotlin
+val note = rememberCharcoalRubbingNoteState(content)
+CharcoalRubbingNote(note, colors)
+```
+
 ## Moodboard: native on both platforms (`moodboard/`)
 
 ![](docs/media/moodboard.showcase.gif)
@@ -1707,6 +1730,8 @@ The star stickers' sheet is printed in [JetBrains Mono](https://github.com/JetBr
 The locket's engraving is in [Great Vibes](https://github.com/googlefonts/great-vibes), Copyright 2015 The Great Vibes Pro Project Authors, and [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant), Copyright 2015 the Cormorant Project Authors (SIL Open Font License 1.1, licences bundled at `composeApp/src/commonMain/composeResources/files/licenses/`; Cormorant Garamond Italic is a static instance, at weight 500, of the variable font).
 The zipper's tag letter is set in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; a static instance, at weight 700, of the variable font).
 The paper fans' answers are printed in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; static instances, at weights 400 and 700, of the variable font).
+
+The charcoal rubbing's plaque is cast in [Cinzel](https://github.com/NDISCOVER/Cinzel), Copyright 2020 The Cinzel Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Cinzel-OFL.txt`).
 
 The Moodboard's display face is [Instrument Serif](https://github.com/Instrument/instrument-serif) (SIL Open Font License 1.1, licence bundled at `moodboard/shared/src/commonMain/composeResources/files/licenses/`).
 
