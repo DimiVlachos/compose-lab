@@ -46,6 +46,8 @@ internal class Glass(val index: Int, db: Float) {
     var leanTarget = 0f
     var env = 0f
     var held = false
+    // The bar under a held glass's label, faded in and out.
+    var grip = 0f
 
     val atRest: Boolean
         get() =
@@ -53,6 +55,7 @@ internal class Glass(val index: Int, db: Float) {
                 level == target &&
                 sing == 0f &&
                 env == 0f &&
+                grip == 0f &&
                 touchFor == 0f &&
                 abs(th) + abs(thv) * .1f <= .0008f &&
                 abs(b) + abs(bv) * .05f <= .02f &&
@@ -353,6 +356,8 @@ internal class GlassesState(private val envelopes: (seconds: Double, out: FloatA
         changed()
     }
 
+    fun owns(pointer: Long): Boolean = finger?.id == pointer
+
     fun release(pointer: Long, cancel: Boolean = false) {
         if (finger?.id == pointer) endPointer(cancel, forPreset = false)
     }
@@ -541,6 +546,8 @@ internal class GlassesState(private val envelopes: (seconds: Double, out: FloatA
         // As slow to rise as to fall, so that the light never flickers with the kick.
         g.env += (loud - g.env) * 14 * h
         if (g.env < .002f) g.env = 0f
+        g.grip += ((if (g.held) 1f else 0f) - g.grip) * GripRate * h
+        if (!g.held && g.grip < .02f) g.grip = 0f
     }
 
     private companion object {
@@ -548,6 +555,8 @@ internal class GlassesState(private val envelopes: (seconds: Double, out: FloatA
         const val MaxFrame = .15f
         const val PourSeconds = 1.9f
         const val TapSeconds = .45f
+        // The prototype's fifth of the way at each frame, 60 a second.
+        const val GripRate = 13.4f
         // Half the prototype's rate, which blinked at about 4 Hz.
         const val RingRate = 21f * 1.3f / 2
     }
