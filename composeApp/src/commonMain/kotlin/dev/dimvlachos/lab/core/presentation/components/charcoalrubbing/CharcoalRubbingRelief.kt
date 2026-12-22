@@ -828,7 +828,7 @@ private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 private fun ease(t: Float) = if (t < .5f) 2 * t * t else 1 - (-2 * t + 2).let { it * it } / 2
 
-private fun smooth(a: Float, b: Float, x: Float): Float {
+internal fun smooth(a: Float, b: Float, x: Float): Float {
     val t = ((x - a) / (b - a)).coerceIn(0f, 1f)
     return t * t * (3 - 2 * t)
 }
@@ -843,7 +843,7 @@ private class Lehmer(seed: Int) {
     }
 }
 
-private fun valueNoise(width: Int, height: Int, cell: Float, seed: Int): FloatArray {
+internal fun valueNoise(width: Int, height: Int, cell: Float, seed: Int): FloatArray {
     val random = Lehmer(seed)
     val gw = ceil(width / cell).toInt() + 2
     val gh = ceil(height / cell).toInt() + 2
