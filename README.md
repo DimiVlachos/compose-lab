@@ -75,6 +75,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror) | `secretmirror` | `secretmirror.reveal` | Hidden balances smear into stretched rings of ink; stand a brass cylinder on a ring and the name and balance stand upright in its reflection, and nowhere else |
 | [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing) | `charcoalrubbing` | `charcoalrubbing.copy` | Copy the words off a photo by rubbing them: pull thin paper over a bronze plaque, bring up its letters with charcoal and peel the sheet off, and the lines you rubbed land in the note as editable text |
 | [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom) | `pinholeroom` | `pinholeroom.camera` | A camera request as a dark room: slide the cover off the brass hole in its shutter and the outside pours in upside down, then turns upright into the viewfinder; a thumb over the hole turns the camera off |
+| [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -135,6 +136,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror)
 - [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing)
 - [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom)
+- [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1531,6 +1533,28 @@ The demo, `pinholeroom.camera`, has a script that slides the cover, lets the roo
 val room = remember { PinholeRoomState() }
 PinholeRoom(room, street, text, colors, sounds, live = camera?.mirror, action = PinholeAction.Allow,
     onOpenRequest = ask, onNotNow = {}, onOpenSettings = openSettings)
+```
+
+## Singing glasses equalizer (`core/presentation/components/singingglasses/`)
+
+![](docs/media/singingglasses.equalizer.gif)
+
+A music app's equalizer as five crystal glasses standing in front of the song's cover: a slow river at sundown. The water in each glass is that band's gain, from −12 to +12 dB, with 0 dB etched round the glass. Drag the water or tap the height you want. Run a finger along the rims and the glasses sing, lower the fuller they are. Pick Flat, Warm, Vocal or Bass and the water arcs from the glasses with too much to the ones that need it; Custom brings back your own setting.
+
+- **One mixed stream.** The song is rendered in Kotlin from its note list and mixed through five peaking filters (60 Hz, 230 Hz, 910 Hz, 3.6 kHz and 14 kHz) together with the rims' voices, into an `AudioTrack` on Android and an `AVAudioEngine` on iOS. The filters follow the water, not the finger. The output is open only while sound is on and the screen is in front, and parks when nothing sounds.
+- **The pitch.** French's wine glass formula: the note falls with the fourth power of the water height, so the first few drops hardly change it.
+- **Glass art.** Each glass is drawn once per size, density and theme, a pixel at a time, into an empty and a full `ImageBitmap`, with a ray bent through the water so each one gathers its own small sun. The frame only fills the water's shape with the full one.
+- **The pour.** Each arc has its own height and its own place in the mouth of a glass, so they don't bunch. Catch a glass mid-pour and it stops under the finger, while the water meant for its partners runs off the screen's edge.
+- **Touch.** A finger straight down from a rim takes the water instead. The strip of rims keeps the system's back gesture off.
+- **Screen readers and keys.** Each glass is a slider read as "60 hertz, plus 4 decibels", with a Ring action; the presets are a radio group and changes are announced. Arrows move 1 dB, Page Up and Page Down 3, Home and End go to the ends, and Enter or Space rings.
+- **Reduced motion.** Levels are set at once, with no pouring or trembling.
+- **Wide stages.** The song card and the presets sit beside the glasses.
+
+The demo, `singingglasses.equalizer`, plays "Slow River" by Nora Vance, an invented song. Its script lifts the 3.6 kHz water to +7, slides along the rims, then picks Flat, Bass and Warm.
+
+```kotlin
+val glasses = remember { GlassesState(::songEnvelopes) }
+SingingGlasses(glasses, Modifier.fillMaxSize())
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
