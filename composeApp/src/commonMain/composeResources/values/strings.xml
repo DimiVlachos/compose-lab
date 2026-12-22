@@ -1624,4 +1624,6 @@
         <item quantity="one">%1$d minute left.</item>
         <item quantity="other">%1$d minutes left.</item>
     </plurals>
+    <string name="demo_snowfootprints">Snow footprints live location</string>
+    <string name="demo_snowfootprints_description">Share where you are for an hour on a snowed-in town map: your friend’s boot prints fill as they age, and brushing the trail clear buys more time</string>
 </resources>
