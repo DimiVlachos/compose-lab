@@ -74,6 +74,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard) | `stereocard` | `stereocard.merge` | Two near-identical shots on an old stereo card: slide them together until they lock and the photo gains depth to look around in, keep one, or pull them apart again |
 | [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror) | `secretmirror` | `secretmirror.reveal` | Hidden balances smear into stretched rings of ink; stand a brass cylinder on a ring and the name and balance stand upright in its reflection, and nowhere else |
 | [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing) | `charcoalrubbing` | `charcoalrubbing.copy` | Copy the words off a photo by rubbing them: pull thin paper over a bronze plaque, bring up its letters with charcoal and peel the sheet off, and the lines you rubbed land in the note as editable text |
+| [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom) | `pinholeroom` | `pinholeroom.camera` | A camera request as a dark room: slide the cover off the brass hole in its shutter and the outside pours in upside down, then turns upright into the viewfinder; a thumb over the hole turns the camera off |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -133,6 +134,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard)
 - [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror)
 - [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing)
+- [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1507,6 +1509,28 @@ The demo, `charcoalrubbing.copy`, is a day in Vermont. Its script pulls the pape
 ```kotlin
 val note = rememberCharcoalRubbingNoteState(content)
 CharcoalRubbingNote(note, colors)
+```
+
+## Pinhole room camera (`core/presentation/components/pinholeroom/`)
+
+![](docs/media/pinholeroom.camera.gif)
+
+A camera request drawn as what the word means: *camera* is Latin for a room. Treeline, a made-up tree finder, shows a dark room with a brass hole in its shutter. Slide the cover aside and the outside pours in upside down on the far wall, first wide, bright and blurred, then dim and sharp as the hole narrows. The picture turns upright while the wall comes forward and becomes the viewfinder. Hold a thumb over the hole and the room goes dark; lift it and the light comes back; tap it and the camera is off.
+
+- **One timeline, both ways.** A single time drives the cover, the hole, the blur, the turn and the growth, so every move reverses from wherever it is, and a finger scrubs the first second.
+- **Ask when the light is wanted.** Sliding past halfway, tapping the cover or **Allow camera** opens the system's own dialog, with the cover waiting ajar behind it. Refused, the room stays dark; refused for good, the button opens the phone's settings. **Not now** asks nothing.
+- **On Android the picture is the live back camera.** It runs only while the hole is open and the screen is showing. Covered, it is released and its last frame forgotten. While there is a live picture, Android 13 and later keeps it out of the Recents screen; older versions have no way to ask for that, so Recents may keep an image of it. No picture is taken, saved, recorded or logged, the app has no internet permission, and nothing names a tree in it: the card only says the camera is on.
+- **Everywhere else it is a drawn street.** On iOS, on a device without a back camera, in Watch and in recordings, the camera is never asked for. The street also steps in if the camera gives no picture, and a camera that fails with its picture up leaves the room dark.
+- **Drawn as the prototype draws it.** The street's 6,000 or so shapes and the room's planks, brass and chair are painted once, off the main thread, with the prototype's own seeds; the blur is one Gaussian on the picture's own layer.
+- **Feel and sound.** Brass as the cover moves, a soft sweep as the picture turns, a chime when the picture settles, and birds over the street. A live picture gets no street sounds. An idle street comes to rest, and a shut room draws nothing.
+- **Screen readers, large text and wide screens.** The hole is a switch named "Camera" and every step is announced. At very large text the words above the room scroll; on a wide screen they sit beside it. With reduced motion the room opens and shuts at once, under a thumb on the hole too.
+
+The demo, `pinholeroom.camera`, has a script that slides the cover, lets the room open, covers the hole with a thumb and lifts it, then taps the camera off.
+
+```kotlin
+val room = remember { PinholeRoomState() }
+PinholeRoom(room, street, text, colors, sounds, live = camera?.mirror, action = PinholeAction.Allow,
+    onOpenRequest = ask, onNotNow = {}, onOpenSettings = openSettings)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
