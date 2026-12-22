@@ -77,6 +77,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom) | `pinholeroom` | `pinholeroom.camera` | A camera request as a dark room: slide the cover off the brass hole in its shutter and the outside pours in upside down, then turns upright into the viewfinder; a thumb over the hole turns the camera off |
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
+| [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -139,6 +140,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom)
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
+- [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1580,6 +1582,26 @@ val scene = remember { SnowScene(SnowFootprintsState(names)) }
 SnowFootprintsMap(scene, SnowFriend("Ben Whitaker", "Ben"))
 ```
 
+## Piano roll listen (`core/presentation/components/pianoroll/`)
+
+![](docs/media/pianoroll.listen.gif)
+
+An article with a Listen pill. Tap it and the page narrows into the paper of a player piano, running over a brass bar between two spools: the words run up, and as each one nears the bar its letters drop out as holes with lamplight behind them, while the phone's own voice says the word. A word's holes run as long as the word takes to say, so the paper can be read as time. Drag it back and the letters return; tap it to pause; Done folds the roll back into the article at the place you reached, with that word marked.
+
+- **The paper is the clock.** The voice is rendered to samples once, with a mark for every word, on Android's `TextToSpeech` or iOS's `AVSpeechSynthesizer`, then stitched into one track in the roll's time. It joins muted, is faded in on a word once it is in step, and from there the paper runs up to 6% faster or slower to stay with it. A scrub, a pause or a stall hushes it, and it joins again.
+- **Without a voice.** If there is no offline American English voice, or it is not ready within 4 seconds of Listen, each word plays a plucked note instead, pitched by the word. With the app's sound off the roll runs silently. The player says which of the three it is.
+- **One canvas.** The article, the morph and the roll are the same words drawn by one painter, the prototype's own drawing through `canvas2d/Canvas2D`, with the case, lamp, fibres, brass and spools baked once per size and theme.
+- **Morph.** Each word travels from its place in the paragraph to its slot, words far from the bar leaving a little later. It can turn round anywhere, and a back swipe drives it with the finger.
+- **Screen readers and keys.** The article is read as text, the paper is a slider that says the current sentence, the buttons are labelled and each change is announced. The arrow keys step word by word, Space plays and pauses, and Escape is Done.
+- **Reduced motion.** The page and the roll swap at once.
+
+The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. Its script taps Listen, waits for a few words to be punched, pulls the roll back so their letters return, lets it punch them again and taps Done.
+
+```kotlin
+val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
+PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
+```
+
 ## Moodboard: native on both platforms (`moodboard/`)
 
 ![](docs/media/moodboard.showcase.gif)
@@ -1801,6 +1823,7 @@ The star stickers' sheet is printed in [JetBrains Mono](https://github.com/JetBr
 The locket's engraving is in [Great Vibes](https://github.com/googlefonts/great-vibes), Copyright 2015 The Great Vibes Pro Project Authors, and [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant), Copyright 2015 the Cormorant Project Authors (SIL Open Font License 1.1, licences bundled at `composeApp/src/commonMain/composeResources/files/licenses/`; Cormorant Garamond Italic is a static instance, at weight 500, of the variable font).
 The zipper's tag letter is set in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; a static instance, at weight 700, of the variable font).
 The paper fans' answers are printed in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; static instances, at weights 400 and 700, of the variable font).
+The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans.
 
 The charcoal rubbing's plaque is cast in [Cinzel](https://github.com/NDISCOVER/Cinzel), Copyright 2020 The Cinzel Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Cinzel-OFL.txt`).
 
