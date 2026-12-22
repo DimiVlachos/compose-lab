@@ -49,6 +49,8 @@ class FeatureBoundaryKonsistTest {
                         name == "dev.dimvlachos.lab.cardfiledemo" ||
                         name.startsWith("dev.dimvlachos.lab.bookshelfdemo.") ||
                         name == "dev.dimvlachos.lab.bookshelfdemo" ||
+                        name.startsWith("dev.dimvlachos.lab.pianorolldemo.") ||
+                        name == "dev.dimvlachos.lab.pianorolldemo" ||
                         name == "dev.dimvlachos.lab.App"
                 }
             }

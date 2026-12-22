@@ -1,6 +1,29 @@
 package dev.dimvlachos.lab.core.presentation.components.pianoroll
 
-import dev.dimvlachos.lab.pianorolldemo.PianoRollArticle
+// The demo's article, copied: core tests must not reach into the demo's package, and the measured
+// voice below was timed on these words.
+internal object TestArticle {
+    const val Kicker = "Long read"
+    val Title = listOf("The Piano That", "Kept Playing")
+    const val Byline = "June Hadley  ·  Winter issue"
+    val Paragraphs =
+        listOf(
+            "When the Orpheum Cafe in Duluth closed for the winter, nobody thought to switch off " +
+                "the piano. It stood by the window and played to the empty chairs, one waltz " +
+                "after another, until the roll ran out.",
+            "Walt Brennan found it in the spring. He is a retired bus mechanic, and he had never " +
+                "played a note. But he knew what worn bellows sound like, and he could hear that " +
+                "this one was only short of breath.",
+            "He took it home in a borrowed truck. For eleven months he patched cloth, cleaned " +
+                "brass and learned to read the paper rolls by eye. Long holes are long notes, he " +
+                "will tell you. High notes live on the right. Once you see it, a roll is just a " +
+                "song written down by somebody with a very small hammer.",
+            "On the first night of snow he carried in the last roll, pumped the pedals and sat " +
+                "back. The same waltz came out, a little slower than before. His neighbors stood " +
+                "in the yard to listen. Did anyone dance? Walt smiles. Everyone did, he says. " +
+                "Even the dog.",
+        )
+}
 
 // Letter widths in ems, close enough to a serif to break lines and crowd words as the real face
 // does.
@@ -20,7 +43,7 @@ private fun ems(text: String): Float =
 
 internal fun testLayout(
     stage: RollStage,
-    score: RollScore = RollScore.estimated(PianoRollArticle.Paragraphs),
+    score: RollScore = RollScore.estimated(TestArticle.Paragraphs),
 ): RollLayout = rollLayout(score, stage, { ems(it) * stage.fontSize }, { ems(it) * 16f })
 
 // The article as the macOS compact en-US voice timed it: each word's start and end, in seconds.
@@ -60,7 +83,7 @@ private const val MeasuredWordTimes =
     """
 
 internal fun measuredVoiceScore(): RollScore {
-    val estimated = RollScore.estimated(PianoRollArticle.Paragraphs)
+    val estimated = RollScore.estimated(TestArticle.Paragraphs)
     val times = MeasuredWordTimes.trim().split(Regex("\\s+")).map { it.toFloat() }.chunked(2)
     require(times.size == estimated.words.size)
     val words =

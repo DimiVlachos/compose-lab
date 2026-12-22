@@ -10,7 +10,6 @@ import dev.dimvlachos.lab.core.platform.speech.VoicePlayer
 import dev.dimvlachos.lab.core.platform.speech.awaitUtterance
 import dev.dimvlachos.lab.core.platform.speech.inDocumentedOrder
 import dev.dimvlachos.lab.core.platform.speech.words
-import dev.dimvlachos.lab.pianorolldemo.PianoRollArticle
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.abs
 import kotlin.random.Random
@@ -32,7 +31,7 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PianoRollVoiceTest {
-    private val paragraphs = PianoRollArticle.Paragraphs
+    private val paragraphs = TestArticle.Paragraphs
     private val estimated = RollScore.estimated(paragraphs)
 
     // One millisecond a frame. Quicker than the estimate, with silence after every sentence.
@@ -166,8 +165,7 @@ class PianoRollVoiceTest {
         engine: Channel<SpeechEvent>? = null,
         private val output: Output = Output(),
         private val delay: () -> Float = { .1f },
-        val state: PianoRollState =
-            PianoRollState(RollScore.estimated(PianoRollArticle.Paragraphs)),
+        val state: PianoRollState = PianoRollState(RollScore.estimated(TestArticle.Paragraphs)),
     ) {
         val events = mutableListOf<PianoRollEvent>()
         val renderer = FakeRenderer(result, engine)

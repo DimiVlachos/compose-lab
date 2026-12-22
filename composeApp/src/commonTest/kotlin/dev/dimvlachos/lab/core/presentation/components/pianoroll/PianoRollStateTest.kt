@@ -1,6 +1,5 @@
 package dev.dimvlachos.lab.core.presentation.components.pianoroll
 
-import dev.dimvlachos.lab.pianorolldemo.PianoRollArticle
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.test.Test
@@ -13,7 +12,7 @@ class PianoRollStateTest {
     private val phone = RollStage(427f, 844f)
     // Short enough for the article to scroll a long way.
     private val small = RollStage(360f, 500f)
-    private val score = RollScore.estimated(PianoRollArticle.Paragraphs)
+    private val score = RollScore.estimated(TestArticle.Paragraphs)
     private val events = mutableListOf<PianoRollEvent>()
     private var clock = 0L
 

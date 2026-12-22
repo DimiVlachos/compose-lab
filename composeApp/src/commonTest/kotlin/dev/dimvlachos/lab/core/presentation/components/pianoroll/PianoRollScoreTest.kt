@@ -1,12 +1,11 @@
 package dev.dimvlachos.lab.core.presentation.components.pianoroll
 
-import dev.dimvlachos.lab.pianorolldemo.PianoRollArticle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PianoRollScoreTest {
-    private val score = RollScore.estimated(PianoRollArticle.Paragraphs)
+    private val score = RollScore.estimated(TestArticle.Paragraphs)
 
     @Test
     fun `the estimated score counts the article's words and sentences`() {
