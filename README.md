@@ -72,6 +72,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering) | `treering` | `treering.jump` | A chat's jump to date as a tree's cross-section: the bubbles curl, words and all, onto one ring per month as the slice grows from its pith; drag across the rings to read the months and tap one to jump there |
 | [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes) | `movingstripes` | `movingstripes.preview` | A feed’s still picture with four moments of a clip woven into it: pull the striped sheet taped at its edge across and the dog runs exactly as fast as your finger, or flick it and the clip plays |
 | [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard) | `stereocard` | `stereocard.merge` | Two near-identical shots on an old stereo card: slide them together until they lock and the photo gains depth to look around in, keep one, or pull them apart again |
+| [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror) | `secretmirror` | `secretmirror.reveal` | Hidden balances smear into stretched rings of ink; stand a brass cylinder on a ring and the name and balance stand upright in its reflection, and nowhere else |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -129,6 +130,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering)
 - [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes)
 - [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard)
+- [Secret mirror privacy](#secret-mirror-privacy-corepresentationcomponentssecretmirror)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1459,6 +1461,29 @@ The demo, `stereocard.merge`, is four pairs from around the US. Its script slide
 ```kotlin
 val cards = remember { StereoCardState(photos) }
 StereoDuplicates(cards, text, colors)
+```
+
+## Secret mirror privacy (`core/presentation/components/secretmirror/`)
+
+![](docs/media/secretmirror.reveal.gif)
+
+A credit union's accounts screen with an eye button that hides the balances. Tap it and each account falls out of its list row into a flat, stretched ring of ink, with strips of a made-up balance cut in between, while a small brass cylinder comes out beside the eye. Stand the cylinder on a ring and it reflects that ring back into an upright name and balance. Anywhere else it shows broken strips. Flick it up or tap it to put it away, and tap the eye to stand the list up again.
+
+It hides a balance from a glance, not from a camera: a photo of the screen can be unrolled by anyone who knows the trick. Nothing blocks screenshots.
+
+- **A real cylinder mirror, as a mesh.** The mirror is ground into narrow flats, and each flat's view of the page is one affine map, so the reflection is 45 textured quads drawn with `drawVertices` over a baked page. There is no shader, so it works down to Android 12.
+- **The ink.** Each account's text is bent onto its ring by the same optics run backwards, then engraved as curved lines that start wide enough to keep the letters solid and narrow as they grow. The made-up balance fills the strips between the flats, which a mirror on the ring never sees.
+- **Focus.** As the cylinder comes within a few millimetres of a ring, the balance builds in it from the middle outwards, and the mirror leans into place under the finger.
+- **One hide, one curve.** The speed of the fall eases in and out, so a second tap mid-way turns it round without a jump. The mirror lands on a critically damped spring.
+- **Nothing is stored.** The screen opens hidden, after a restart too, and leaving the app sends the mirror home.
+- **Feel and sound.** A long hiss as the balances fall and rise, a breath as the mirror is taken, a faint ping near a ring, a chime as it is set down and a glint across the brass.
+- **Screen readers.** A hidden balance is not in the semantics tree at all. It is there, and announced, only while the mirror stands on its ring; each ring is a "Read with the mirror" button.
+- **Reduced motion.** Hiding, showing and the mirror's moves happen in one step, with no glint.
+
+The demo, `secretmirror.reveal`, is three accounts at the made-up Ridgeline Credit Union. Its script taps the eye, drags the cylinder onto Checking and on to Savings, puts it away and shows the list again, so it ends as it began.
+
+```kotlin
+SecretMirrorAccounts(accounts, bankName = "Ridgeline Credit Union", modifier = Modifier.fillMaxSize())
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
