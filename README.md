@@ -70,6 +70,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball) | `crystalball` | `crystalball.search` | A search field whose magnifier is a crystal ball: typed letters sink into its mist, suggestions curl out of it as wisps, and a sweep across it clears the search |
 | [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture) | `shadowsculpture` | `shadowsculpture.launch` | A launch screen built from the app's own home screen: its pieces hang in a heap whose shadow is the logo; drag the lamp and the shadow breaks, let go and every piece tumbles into its slot |
 | [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering) | `treering` | `treering.jump` | A chat's jump to date as a tree's cross-section: the bubbles curl, words and all, onto one ring per month as the slice grows from its pith; drag across the rings to read the months and tap one to jump there |
+| [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes) | `movingstripes` | `movingstripes.preview` | A feed’s still picture with four moments of a clip woven into it: pull the striped sheet taped at its edge across and the dog runs exactly as fast as your finger, or flick it and the clip plays |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -125,6 +126,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Crystal ball search](#crystal-ball-search-corepresentationcomponentscrystalball)
 - [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture)
 - [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering)
+- [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1413,6 +1415,27 @@ val rings = remember { TreeRingState(months) }
 TreeRingChat(rings, messages, text, colors, sounds)
 ```
 
+## Moving stripes video preview (`core/presentation/components/movingstripes/`)
+
+![](docs/media/movingstripes.preview.gif)
+
+A video feed's thumbnail that plays with no video. It is one still picture with four moments of the clip woven into it, strip by strip, and a clear sheet printed with fine dark lines is taped at its right edge. The lines hide every moment but one. Pull the sheet across and the dog runs exactly as fast as your finger moves, back again when you go back. Flick it and the clip plays until the glide runs out. No frame is ever swapped: one picture, one sheet.
+
+- **The weave.** The picture and the print share one `strip(x, y)` function of whole device pixels, so the sheet's position alone picks the moment. Each moment is drawn once by code and only its own strips are kept, brightened to make up for what the lines cover.
+- **Whole pixels.** The bitmaps are drawn at a whole fraction of the screen's density and enlarged by that whole number with nearest-pixel sampling, and the sheet moves in device pixels, so no strip is ever smeared.
+- **The sheet.** It follows the finger exactly, coasts from a flick, brakes softly at both stops and stretches like rubber past them. Released, or held still between two moments, it eases onto the nearest one. The page dims as more of the picture is covered.
+- **Preview and Slide off.** A button or a tap plays it, a tap on a moving sheet catches it, and Slide off takes it home.
+- **Feel and sound.** The slide of the film, its volume following the sheet's speed, and a soft paw thump each half stride.
+- **Screen readers and keys.** The band is a slider with one-moment steps and announces what it does. The arrow keys step through the moments, Home slides the sheet off, End plays to the far stop, and Enter or Space works like a tap.
+- **Reduced motion.** Only a finger moves the sheet; everything else jumps to a whole moment.
+
+The demo, `movingstripes.preview`, is Longshore, a made-up video feed where Biscuit runs the beach. Its script pulls the sheet across and part of the way back, flicks it so the clip plays itself, then slides it home.
+
+```kotlin
+val sheet = remember { MovingStripesState() }
+MovingStripesPreview(sheet, BiscuitClip, grid, dark, onTouch = {})
+```
+
 ## Moodboard: native on both platforms (`moodboard/`)
 
 ![](docs/media/moodboard.showcase.gif)
@@ -1526,6 +1549,17 @@ scripts/record.py android shadowsculpture.launch --tall --sound   # the shadow s
 ```
 
 Needs Python 3 and ffmpeg.
+
+The moving stripes clip has stripes two pixels tall, and any resampling makes them beat. Record it on an emulator set to 1080 px at 405 dpi, where `record.py` resizes nothing, and halve it to a 540 px GIF with nearest-pixel scaling. Reset the emulator's size and density afterwards, also when a step fails. If the GIF is over 9.5 MB, add `GIF_COLORS=64`; keep the width.
+
+```bash
+adb shell wm size 1080x2400
+adb shell wm density 405
+scripts/record.py android movingstripes.preview --tall --sound --max-mb 15
+GIF_FLAGS=neighbor GIF_WIDTH=540 GIF_FPS=12 scripts/gif.sh movingstripes.preview
+adb shell wm size reset
+adb shell wm density reset
+```
 
 ## Envelope
 
