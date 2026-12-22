@@ -76,6 +76,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing) | `charcoalrubbing` | `charcoalrubbing.copy` | Copy the words off a photo by rubbing them: pull thin paper over a bronze plaque, bring up its letters with charcoal and peel the sheet off, and the lines you rubbed land in the note as editable text |
 | [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom) | `pinholeroom` | `pinholeroom.camera` | A camera request as a dark room: slide the cover off the brass hole in its shutter and the outside pours in upside down, then turns upright into the viewfinder; a thumb over the hole turns the camera off |
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
+| [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -137,6 +138,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Charcoal rubbing](#charcoal-rubbing-corepresentationcomponentscharcoalrubbing)
 - [Pinhole room camera](#pinhole-room-camera-corepresentationcomponentspinholeroom)
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
+- [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1555,6 +1557,27 @@ The demo, `singingglasses.equalizer`, plays "Slow River" by Nora Vance, an inven
 ```kotlin
 val glasses = remember { GlassesState(::songEnvelopes) }
 SingingGlasses(glasses, Modifier.fillMaxSize())
+```
+
+## Snow footprints live location (`core/presentation/components/snowfootprints/`)
+
+![](docs/media/snowfootprints.share.gif)
+
+A live location, shared for an hour on a town map that lies under snow. Ben's boot prints press in as Ben walks toward you and the falling snow slowly fills them, so a print's depth says how long ago it was made. Drag the brush from where it lies, along the trail: the prints come back crisp, the road is bared and the hour gains time, up to a full hour for the whole trail. Tap the brush and it sweeps by itself. Tap Stop and one heavy fall buries the trail; Share again lifts it. Nothing is tracked: the walk is simulated, with no location permission, map SDK or network, and an hour runs in three minutes.
+
+- **A lit ground, without a shader.** The town is baked once per size and theme, off the main thread: its heights, the sun's shadows and two paintings, snow and streets, lit pixel by pixel into ordinary bitmaps. A print, a swept bank or a bristle streak is lit with the same maths into a small patch over that ground, so it works on every Android version the app supports and on iOS.
+- **Only what changed, on a budget.** Each frame lights the pixels whose snow moved since they were last lit, up to a fixed number, so a long sweep spreads over frames instead of dropping one. A map at rest costs a few image draws, and once sharing has stopped and the trail is buried the frame loop sleeps.
+- **The brush.** It follows the finger on a spring, leans into the stroke, throws powder and lies down in the snow where it started. A drag anywhere else pans the map, which glides and springs back.
+- **Day and night.** At night the windows are lit and the bared road keeps a paler asphalt, so prints on it still read. A theme change eases from one ground to the other.
+- **Sound.** A crunch for each new step, a swish that grows with the stroke and a low hush as the snow closes over.
+- **Screen readers and keys.** The map says who is where and how far away, the brush is a button that adds the time by itself, Stop and Share again are buttons, and each change is announced.
+- **Reduced motion.** No flakes or powder, Stop covers the trail at once and the brush button fills the hour at once.
+
+The demo, `snowfootprints.share`, is Ben Whitaker walking to you across a made-up town. Its script watches him for a moment, then sweeps the newer part of his trail and back.
+
+```kotlin
+val scene = remember { SnowScene(SnowFootprintsState(names)) }
+SnowFootprintsMap(scene, SnowFriend("Ben Whitaker", "Ben"))
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
