@@ -211,7 +211,9 @@ class SecretMirrorArtworkTest {
                     foot.y +
                         MirrorOptics.BlockTop * r +
                         (at / Columns + .5f + b / 3f) / Lines * height
-                sum += pixels[(x * density).toInt(), (y * density).toInt()].luminance()
+                val color = pixels[(x * density).toInt(), (y * density).toInt()]
+                // Ink is blended in sRGB, so half an ink is half way here and not in luminance.
+                sum += (color.red + color.green + color.blue) / 3f
             }
             sign * sum / 9f
         }
