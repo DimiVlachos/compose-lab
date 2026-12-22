@@ -143,6 +143,8 @@ internal class StereoPlaces {
 
     var ready = false
 
+    var tilting = false
+
     var origin = Offset.Zero
     var density = 1f
 
@@ -213,7 +215,7 @@ internal fun StereoDuplicates(
     val said = announcements(state, photos)
 
     FrameLoop(state)
-    Tilt(state, tiltEnabled && !reduced)
+    Tilt(state, places, tiltEnabled && !reduced)
 
     val ready by
         remember(state, art) {
@@ -348,11 +350,12 @@ private fun FrameLoop(state: StereoCardState) {
 
 // The sensor runs only while there is depth to turn.
 @Composable
-private fun Tilt(state: StereoCardState, enabled: Boolean) {
+private fun Tilt(state: StereoCardState, places: StereoPlaces, enabled: Boolean) {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val locked by remember(state) { derivedStateOf { state.openLocked } }
     val on = enabled && locked && lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     val tracker = remember(on) { TiltTracker() }
+    SideEffect { places.tilting = on }
     TurnRates(on) { rate, seconds -> tracker.turned(rate, seconds)?.let(state::tiltTo) }
     LaunchedEffect(state, on) { if (!on) state.tiltTo(0f) }
 }

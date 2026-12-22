@@ -1439,4 +1439,18 @@
     <string name="stereocard_said_kept">Kept one photo of %1$s. %2$s megabytes freed.</string>
     <string name="stereocard_maker">HOLLOW PINE VIEW CO.</string>
     <string name="stereocard_views">STEREOSCOPIC VIEWS</string>
+    <string name="demo_stereocard">Stereo card merge duplicates</string>
+    <string name="demo_stereocard_description">Slide two near-identical photos together on a stereo card until they lock and gain real depth; pull apart to get both back</string>
+    <string name="stereocard_dock_name">Lake Wilder</string>
+    <string name="stereocard_dock_date">Jul 19</string>
+    <string name="stereocard_dock_caption">EVENING ON THE DOCK, LAKE WILDER</string>
+    <string name="stereocard_barn_name">Haskell's barn</string>
+    <string name="stereocard_barn_date">Oct 12</string>
+    <string name="stereocard_barn_caption">HASKELL'S BARN IN OCTOBER</string>
+    <string name="stereocard_lighthouse_name">Point Avery Light</string>
+    <string name="stereocard_lighthouse_date">Aug 3</string>
+    <string name="stereocard_lighthouse_caption">THE LIGHT AT POINT AVERY</string>
+    <string name="stereocard_saguaros_name">Saguaros at dusk</string>
+    <string name="stereocard_saguaros_date">Mar 8</string>
+    <string name="stereocard_saguaros_caption">DUSK AMONG THE SAGUAROS</string>
 </resources>
