@@ -3,6 +3,7 @@ package dev.dimvlachos.lab.core.presentation.components.smoke
 import dev.dimvlachos.lab.core.platform.Sound
 import dev.dimvlachos.lab.core.platform.SoundLoop
 import dev.dimvlachos.lab.core.platform.SoundPlayer
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,6 +12,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SmokeStateTest {
+    init {
+        registerComposeGraphics()
+    }
+
     private var deleted = 0
     private var archived = 0
     private var ticks = 0

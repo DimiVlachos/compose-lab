@@ -1,5 +1,6 @@
 package dev.dimvlachos.lab.core.presentation.components.bookshelf.shelf
 
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import dev.dimvlachos.lab.core.presentation.components.bookshelf.geometry.ShelfBookSpec
 import dev.dimvlachos.lab.core.presentation.components.bookshelf.geometry.ShelfLighting
 import dev.dimvlachos.lab.core.presentation.components.bookshelf.geometry.layoutShelf
@@ -12,6 +13,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ShelfLightBakerTest {
+    init {
+        registerComposeGraphics()
+    }
+
     private val layout =
         layoutShelf(
             412f,

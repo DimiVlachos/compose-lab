@@ -1,12 +1,17 @@
 package dev.dimvlachos.lab.core.presentation.components.fog
 
 import androidx.compose.ui.graphics.toPixelMap
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 // How clear each part of "clear" glass is: 1 wiped clean, 0 fogged, with fog left round the edges.
 class EdgeFogTest {
+    init {
+        registerComposeGraphics()
+    }
+
     private val mask = edgeFogMask(seed = 5).toPixelMap()
 
     private fun clearAt(x: Int, y: Int) = mask[x, y].alpha

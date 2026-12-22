@@ -1,5 +1,6 @@
 package dev.dimvlachos.lab.core.presentation.components.cloudsteam
 
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -9,6 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CloudSteamScenesTest {
+    init {
+        registerComposeGraphics()
+    }
+
     @Test
     fun theRngIsThePrototypesParkMiller() {
         val r = CloudSteamScenes.parkMiller(1)

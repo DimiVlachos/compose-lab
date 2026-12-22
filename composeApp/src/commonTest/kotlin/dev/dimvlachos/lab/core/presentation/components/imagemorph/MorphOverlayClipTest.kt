@@ -6,12 +6,16 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MorphOverlayClipTest {
+    @BeforeTest fun registerGraphics() = registerComposeGraphics()
+
     private val bounds = Rect(0f, 0f, 100f, 100f)
     private val density = Density(1f)
 

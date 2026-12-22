@@ -1,11 +1,16 @@
 package dev.dimvlachos.lab.core.presentation.components.snowglobe
 
 import androidx.compose.ui.graphics.toPixelMap
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SantoriniSceneTest {
+    init {
+        registerComposeGraphics()
+    }
+
     // Printed from the prototype in Node, from the same mulberry(7) and the same cliff.
     @Test
     fun theVillageMatchesThePrototypesSeed() {

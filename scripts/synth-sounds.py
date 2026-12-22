@@ -2432,6 +2432,56 @@ def stripes_clips(rng, rate):
     return {"stripes_slide": stripes_slide(rng, rate), "stripes_paw": stripes_paw(rate)}
 
 
+# ---------- Stereo card ----------
+# A card slid in its holder: the paper under the finger, a print picked up, the click and two-note
+# ring of the lock, and the card put away. The prototype's snd(), through the soft toolkit.
+
+
+def stereo_tone(rate, f, dur, gain, kind="sine", delay=0.0):
+    """The prototype's tone(): rising to gain in 10 ms and falling to nothing at dur."""
+    out = []
+    for i in range(seconds(delay + dur + 0.02, rate)):
+        t = i / rate - delay
+        if t < 0 or t >= dur:
+            env = 0.0
+        elif t < 0.01:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.01)
+        else:
+            env = gain * (0.0001 / gain) ** ((t - 0.01) / (dur - 0.01))
+        p = (f * t) % 1.0
+        wave = math.sin(2 * math.pi * f * t) if kind == "sine" else 4 * abs(p - 0.5) - 1
+        out.append(wave * env)
+    return out
+
+
+def stereo_noise(rng, rate, freq, dur, gain, q=0.8):
+    """The prototype's noise(): band-passed at freq, rising to gain over 35 % of dur."""
+    return grave_shot(rng, rate, "bandpass", freq, freq, gain, dur * 0.35, dur, q)
+
+
+def stereo_clips(rng, rate):
+    """The card's clips, from the prototype's snd('slide'|'grab'|'lock'|'keep'), at its levels
+    against each other, the lock the loudest."""
+    raw = {
+        "stereo_slide": stereo_noise(rng, rate, 1500, 0.5, 0.02),
+        "stereo_grab": stereo_noise(rng, rate, 2200, 0.07, 0.012),
+        "stereo_lock": band_mix(
+            (1.0, stereo_noise(rng, rate, 2600, 0.035, 0.07, 2)),
+            (1.0, stereo_tone(rate, 210, 0.09, 0.05, "triangle")),
+            (1.0, stereo_tone(rate, 523, 1.1, 0.012, "sine", 0.05)),
+            (1.0, stereo_tone(rate, 784, 1.2, 0.009, "sine", 0.09)),
+        ),
+        "stereo_keep": band_mix(
+            (1.0, stereo_noise(rng, rate, 900, 0.3, 0.02)),
+            (1.0, stereo_tone(rate, 392, 0.5, 0.012, "sine", 0.1)),
+        ),
+    }
+    soft = {name: soft_room(soft_tilt(clip, rate, 4200), rate, 0.08) for name, clip in raw.items()}
+    k = 0.35 / max(abs(v) for v in soft["stereo_lock"])
+    return {name: soft_finish(clip, rate, k * max(abs(v) for v in clip), 0.002, 0.02)
+            for name, clip in soft.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2611,6 +2661,8 @@ def main():
     # At 22050 Hz: the slide sits around 2.6 kHz, and its 2 s loop stays small.
     for name, clip in stripes_clips(random.Random(1222), soft).items():
         write(name, clip, soft)
+    for name, clip in stereo_clips(random.Random(1222), fast).items():
+        write(name, clip, fast)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 package dev.dimvlachos.lab.core.presentation.components.magnet
 
 import androidx.compose.ui.geometry.Offset
+import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
@@ -8,6 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FilingsPainterTest {
+    init {
+        registerComposeGraphics()
+    }
+
     private val width = 400f
     private val height = 600f
 
