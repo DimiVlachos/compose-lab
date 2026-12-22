@@ -64,6 +64,20 @@ class MeshBatchTest {
     }
 
     @Test
+    fun aBatchThatAddsLaysLightOnWhatIsThere() {
+        val half = bitmap(4, 4) { _, _ -> 0x80FF0000.toInt() }
+        val corners = floatArrayOf(0f, 0f, 4f, 0f, 0f, 4f, 4f, 4f)
+        val target = ImageBitmap(4, 4)
+        val canvas = Canvas(target)
+        canvas.drawRect(0f, 0f, 4f, 4f, Paint().apply { color = Color(.25f, .25f, .25f) })
+        MeshBatch(MeshTexture(half, 1f, 1f, 0f, 0f), through = null, adds = true)
+            .draw(canvas, corners, corners, shortArrayOf(0, 1, 2, 1, 3, 2))
+        val pixel = target.toPixelMap()[1, 1]
+        assertEquals(.75f, pixel.red, .02f)
+        assertEquals(.25f, pixel.green, .02f)
+    }
+
+    @Test
     fun thePageMeshChangesSmoothlyAsTheMirrorMovesByPartsOfAPixel() {
         val stripes = bitmap(400, 900) { _, y -> if (y / 3 % 2 == 0) Black else Opaque }
         val batch = MeshBatch(stripes, perUnit = 1f, origin = 0f)

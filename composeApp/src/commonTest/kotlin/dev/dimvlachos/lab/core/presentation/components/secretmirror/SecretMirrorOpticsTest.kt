@@ -248,6 +248,46 @@ class SecretMirrorOpticsTest {
     }
 
     @Test
+    fun everyTriangleOfTheHatchCoversSomeOfItsTexture() {
+        val layout = mirrorLayout(427f, 844f)
+        for (overlap in listOf(0f, .5f / layout.r)) for (account in 0..2) {
+            val ink = MirrorInkMesh(seed = account + 1, overlap)
+            ink.shape(layout, account, hide = 1f)
+            val lines = ink.lines
+            var inked = 0
+            for (at in ink.mesh.indices.indices step 3) {
+                val (a, b, c) = List(3) { ink.mesh.indices[at + it] * 2 }
+                if (maxOf(lines[a], lines[b], lines[c]) <= 0f) continue
+                val area =
+                    abs(
+                        (lines[b] - lines[a]) * (lines[c + 1] - lines[a + 1]) -
+                            (lines[c] - lines[a]) * (lines[b + 1] - lines[a + 1]),
+                    ) / 2f
+                assertTrue(area > 1e-3f, "account $account overlap $overlap triangle $at: $area")
+                inked++
+            }
+            assertTrue(inked > 1_600, "only $inked")
+        }
+    }
+
+    @Test
+    fun aHatchLineLooksTheSameWidthRightAcrossAFlat() {
+        val layout = mirrorLayout(427f, 844f)
+        // The line profile has a column for every 1.6 / 95 of width.
+        val visible = 1.6f / 95f / 4f
+        for (overlap in listOf(0f, .5f / layout.r)) for (account in 0..2) {
+            val ink = MirrorInkMesh(seed = account + 1, overlap)
+            ink.shape(layout, account, hide = 1f)
+            for (at in ink.flats.indices step 6) {
+                for (left in listOf(ink.flats[at] * 2, ink.flats[at + 2] * 2)) {
+                    val apart = abs(ink.lines[left + 2] - ink.lines[left])
+                    assertTrue(apart < visible, "account $account overlap $overlap: $apart")
+                }
+            }
+        }
+    }
+
+    @Test
     fun hiddenInkLiesWhereTheMirrorLooksForIt() {
         val layout = mirrorLayout(427f, 844f)
         val ink = MirrorInkMesh(seed = 2)

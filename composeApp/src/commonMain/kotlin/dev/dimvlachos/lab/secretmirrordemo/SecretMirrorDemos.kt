@@ -24,15 +24,13 @@ import dev.dimvlachos.lab.core.demo.DemoTag
 import dev.dimvlachos.lab.core.demo.demoInsets
 import dev.dimvlachos.lab.core.demo.demoScript
 import dev.dimvlachos.lab.core.presentation.components.bookshelf.shelf.ShelfTextBakers
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.BakeBorder
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.MeshBatch
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.MirrorBodyMesh
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.SecretMirrorArtwork
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.bakeArtwork
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.bakeTextMask
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.drawCard
-import dev.dimvlachos.lab.core.presentation.components.secretmirror.drawReflection
+import dev.dimvlachos.lab.core.presentation.components.secretmirror.MirrorAccount
+import dev.dimvlachos.lab.core.presentation.components.secretmirror.MirrorWords
+import dev.dimvlachos.lab.core.presentation.components.secretmirror.SecretMirrorPainter
+import dev.dimvlachos.lab.core.presentation.components.secretmirror.SecretMirrorState
+import dev.dimvlachos.lab.core.presentation.components.secretmirror.bakeMirrorArtwork
 import dev.dimvlachos.lab.core.presentation.components.secretmirror.mirrorLayout
+import dev.dimvlachos.lab.core.presentation.components.secretmirror.setMirrorText
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.core.presentation.ui.SecretMirrorColors
 import dev.dimvlachos.lab.resources.Res
@@ -40,6 +38,8 @@ import dev.dimvlachos.lab.resources.demo_secretmirror
 import dev.dimvlachos.lab.resources.demo_secretmirror_description
 import dev.dimvlachos.lab.resources.ic_demo_secretmirror
 import dev.dimvlachos.lab.resources.instrument_sans_bold
+import dev.dimvlachos.lab.resources.instrument_sans_medium
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
 
@@ -60,11 +60,58 @@ internal object SecretMirrorDemos {
         )
 }
 
+private val Accounts =
+    listOf(
+        MirrorAccount(
+            "Everyday Checking",
+            "CHECKING",
+            "$4,218.36",
+            "4,218 dollars and 36 cents",
+            "Fernway Market",
+            "−$62",
+            listOf(.3f, .42f, .36f, .6f, .5f, .72f, .66f, .85f),
+            owed = false,
+        ),
+        MirrorAccount(
+            "Rainy Day Savings",
+            "SAVINGS",
+            "$18,940.07",
+            "18,940 dollars and 7 cents",
+            "Interest",
+            "+$31",
+            listOf(.2f, .28f, .34f, .45f, .52f, .6f, .74f, .86f),
+            owed = false,
+        ),
+        MirrorAccount(
+            "Travel Card",
+            "TRAVEL",
+            "$736.80",
+            "736 dollars and 80 cents",
+            "Birch Motel",
+            "−$118",
+            listOf(.7f, .55f, .62f, .4f, .48f, .3f, .42f, .25f),
+            owed = true,
+        ),
+    )
+
+private val Words =
+    MirrorWords(
+        "Accounts",
+        "Ridgeline Credit Union",
+        "Stand the mirror on a ring",
+        listOf("Transfer", "Pay a bill", "Deposit"),
+        listOf("Accounts", "Cards", "Activity", "Profile"),
+    )
+
 @Composable
 private fun StandingMirror(state: DemoState) {
     val colors = if (LabTheme.isDark) SecretMirrorColors.Dark else SecretMirrorColors.Light
     val density = LocalDensity.current.density
-    val family = FontFamily(Font(Res.font.instrument_sans_bold, weight = FontWeight.Bold))
+    val family =
+        FontFamily(
+            Font(Res.font.instrument_sans_medium, weight = FontWeight.Medium),
+            Font(Res.font.instrument_sans_bold, weight = FontWeight.Bold),
+        )
     val resolver = LocalFontFamilyResolver.current
     val measurer =
         remember(resolver) {
@@ -76,35 +123,36 @@ private fun StandingMirror(state: DemoState) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val layout =
                 remember(maxWidth, maxHeight) { mirrorLayout(maxWidth.value, maxHeight.value) }
-            val art by
-                produceState<SecretMirrorArtwork?>(null, layout, colors, density, family) {
-                    value =
+            val mirror =
+                remember(layout) {
+                    SecretMirrorState().apply {
+                        reducedMotion = true
+                        layout(layout)
+                        sendTo(0)
+                    }
+                }
+            val painter by
+                produceState<SecretMirrorPainter?>(null, layout, colors, density, family) {
+                    val text =
                         withContext(ShelfTextBakers) {
-                            bakeArtwork(layout, colors, density) { ink ->
-                                bakeTextMask(
-                                    measurer,
-                                    family,
-                                    "Everyday Checking",
-                                    "$4,218.36",
-                                    "Fernway Market  −$62",
-                                    layout.r,
-                                    minOf(density, 3f),
-                                    ink,
-                                )
-                            }
+                            setMirrorText(
+                                measurer,
+                                family,
+                                Accounts,
+                                Words,
+                                colors,
+                                layout,
+                                density,
+                            )
                         }
+                    val art =
+                        withContext(Dispatchers.Default) {
+                            bakeMirrorArtwork(layout, colors, text.blocks, text.labels)
+                        }
+                    value = SecretMirrorPainter(art, text)
                 }
-            val brass =
-                remember(art) {
-                    art?.let { MeshBatch(it.reflected, it.scale, BakeBorder.toFloat()) }
-                }
-            val body = remember { MirrorBodyMesh() }
             Canvas(Modifier.fillMaxSize()) {
-                val baked = art ?: return@Canvas
-                drawCard(baked, layout.card)
-                val foot = layout.rings[0]
-                body.shape(foot, layout.r, foot, layout.r, layout.card.topLeft, 1f / density)
-                brass?.let { drawReflection(it, body) }
+                painter?.run { draw(layout, mirror.progress, mirror.pose(), mirror.glint) }
             }
         }
     }
