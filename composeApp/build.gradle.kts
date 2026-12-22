@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 
 plugins { alias(libs.plugins.lab.kmp.library) }
@@ -59,6 +60,7 @@ compose.resources { packageOfResClass = "dev.dimvlachos.lab.resources" }
 // The shared tests' classes run spread over several JVMs at once, half the machine's cores.
 tasks.named<Test>("jvmTest") {
     maxParallelForks = Runtime.getRuntime().availableProcessors()
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
     // ReadmeTest reads these, so a change to them runs the tests again.
     inputs.file(rootProject.file("README.md"))
     inputs.dir(rootProject.file("docs/media"))
