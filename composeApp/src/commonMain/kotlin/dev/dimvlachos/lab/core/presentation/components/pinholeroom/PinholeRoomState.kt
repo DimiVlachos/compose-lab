@@ -75,8 +75,7 @@ private const val FrameSeconds = 4f
 private const val IdleSeconds = 20f
 private const val StopSeconds = 1f
 private const val WakeSeconds = .5f
-// Half the stage, 180 street units, and the cyclist's own half.
-private const val OutOfSight = 210f
+private const val CyclistHalf = 30f
 
 // Distances are in dp.
 @Stable
@@ -608,10 +607,12 @@ internal class PinholeRoomState {
     }
 
     // Now and still when the clock has run down.
-    private fun cyclistStaysOutOfSight(): Boolean =
-        listOf(0f, StopSeconds * .6f).all {
-            abs(pinholeCyclistX(streetTime + it, stageWidth, stageHeight)) > OutOfSight
+    private fun cyclistStaysOutOfSight(): Boolean {
+        val outOfSight = stageWidth / pinholeStreetUnit(stageWidth, stageHeight) / 2 + CyclistHalf
+        return listOf(0f, StopSeconds * .6f).all {
+            abs(pinholeCyclistX(streetTime + it, stageWidth, stageHeight)) > outOfSight
         }
+    }
 
     private fun showWords(value: PinholeWords) {
         words = value

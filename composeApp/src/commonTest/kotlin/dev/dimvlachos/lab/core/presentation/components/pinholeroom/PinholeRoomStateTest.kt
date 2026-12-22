@@ -751,6 +751,17 @@ class PinholeRoomStateTest {
     }
 
     @Test
+    fun onAWideStageTheStreetClockWaitsForTheCyclistToLeaveTheWiderView() {
+        val width = 780f
+        val height = 270f
+        state.stage(width, height)
+        openFully()
+        runUntil(90f) { state.settled }
+        val x = pinholeCyclistX(state.streetTime, width, height)
+        assertTrue(abs(x) > width / 2 / (height / 360f) + 27f, "cyclist at $x")
+    }
+
+    @Test
     fun theStreetClockEasesToItsStop() {
         openFully()
         var previous = state.streetTime

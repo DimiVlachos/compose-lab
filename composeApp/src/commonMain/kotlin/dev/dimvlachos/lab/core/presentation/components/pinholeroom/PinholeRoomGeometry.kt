@@ -117,11 +117,13 @@ internal fun pinholeBlur(tau: Float): Float = max(0f, pinholeIris(tau) - Pinhole
 internal fun pinholeSceneSide(width: Float, height: Float): Float = ceil(hypot(width, height)) + 8
 
 /**
- * Where the cyclist is at [time], from the middle of the street, in the street's own units (a 360th
- * of the stage's width).
+ * A unit of the drawn street, in dp: a 360th of the stage's width, or of its height on a wide stage,
+ * whose width would leave the road and the cyclist below it.
  */
+internal fun pinholeStreetUnit(width: Float, height: Float): Float = min(width, height) / 360f
+
 internal fun pinholeCyclistX(time: Float, width: Float, height: Float): Float {
-    val e = pinholeSceneSide(width, height) / (width / 360f) / 2
+    val e = pinholeSceneSide(width, height) / pinholeStreetUnit(width, height) / 2
     val span = 2 * e + 120
     return ((-190 + 40 * time + e + 60) % span + span) % span - e - 60
 }
