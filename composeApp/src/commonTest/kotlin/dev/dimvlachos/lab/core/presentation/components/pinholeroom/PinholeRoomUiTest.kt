@@ -92,6 +92,7 @@ private val Words =
         liveDetail = "Treeline would name the tree here",
         spokenLettingIn = "Letting the light in",
         spokenOn = "Camera on",
+        spokenStreet = "Camera off. Drawn street",
         spokenCovered = "Camera covered",
         spokenOff = "Camera off",
         spokenRefused = "Camera is off",

@@ -1533,6 +1533,7 @@
     <string name="pinholeroom_title">What tree is that?</string>
     <string name="pinholeroom_body">Let some light in and Treeline names the tree in front of you. Nothing is recorded.</string>
     <string name="pinholeroom_off">The camera is off, so the room stays dark. Slide the cover any time.</string>
+    <string name="pinholeroom_blocked">The camera is off for this app. Turn it on in your phone’s settings to let the light in.</string>
     <string name="pinholeroom_stopped">The camera stopped, so the room went dark.</string>
     <string name="pinholeroom_finds">Recent finds</string>
     <string name="pinholeroom_find_oak">Red oak</string>
@@ -1554,6 +1555,7 @@
     <string name="pinholeroom_live_detail">Treeline would name the tree here</string>
     <string name="pinholeroom_spoken_letting_in">Letting the light in</string>
     <string name="pinholeroom_spoken_on">Camera on. Sugar maple, 96 percent match</string>
+    <string name="pinholeroom_spoken_street">Camera off. Drawn street: sugar maple, 96 percent match</string>
     <string name="pinholeroom_spoken_covered">Camera covered. Lift to turn it back on</string>
     <string name="pinholeroom_spoken_off">Camera off</string>
     <string name="pinholeroom_spoken_refused">Camera is off. Slide the cover any time.</string>

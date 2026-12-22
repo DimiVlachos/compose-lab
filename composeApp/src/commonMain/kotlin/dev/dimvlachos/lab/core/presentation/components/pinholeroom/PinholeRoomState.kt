@@ -147,6 +147,7 @@ internal class PinholeRoomState {
     private var drag: Drag? = null
     private var thumbSince: Long? = null
     private var locked = false
+    private var stayOff = false
     private var darkFor = 0f
     private var waited = 0f
     private var idle = 0f
@@ -266,6 +267,7 @@ internal class PinholeRoomState {
     fun dragStart(x: Float, timeMillis: Long): Boolean {
         woken()
         if (drag != null || thumbHeld || !canDrag) return false
+        stayOff = false
         if (tau == 0f) chooseSource()
         drag = Drag(x, cover, tau, dir, timeMillis)
         if (!reducedMotion) {
@@ -348,6 +350,7 @@ internal class PinholeRoomState {
             return true
         }
         showWords(PinholeWords.Ask)
+        stayOff = false
         if (tau == 0f) chooseSource()
         dir = 1
         this.rate = rate
@@ -422,11 +425,20 @@ internal class PinholeRoomState {
             thumbSince = null
             startClosing()
         }
+        // Back from settings with it turned on: the usual words, the room shut until touched.
+        if (previous == PinholeAccess.Blocked && value != previous) showWords(PinholeWords.Ask)
         if (value == PinholeAccess.Blocked && previous != PinholeAccess.Blocked) {
             showWords(PinholeWords.Settings)
             say(PinholeSpoken.Blocked)
             if (tau > 0f || dir > 0) startClosing()
         }
+        sync()
+    }
+
+    // A closing caught by leaving the screen finishes without the camera being started again.
+    fun resumed() {
+        woken()
+        if (dir < 0 || (dir == 0 && tau == 0f && !dragging)) stayOff = true
         sync()
     }
 
@@ -437,7 +449,10 @@ internal class PinholeRoomState {
 
     fun dropout(out: Boolean) {
         woken()
+        val back = droppedOut && !out
         droppedOut = out && cameraWanted
+        // An opening that ended during the dropout kept quiet about the camera.
+        if (back && dir == 0 && tau >= PinholeTimeline.End) say(PinholeSpoken.On)
     }
 
     fun fail() {
@@ -564,7 +579,7 @@ internal class PinholeRoomState {
     private fun arriveOpen() {
         dir = 0
         velocity = 0f
-        say(PinholeSpoken.On)
+        if (pictureReady) say(PinholeSpoken.On)
         if (!reducedMotion) emit(PinholeEvent.Found)
     }
 
@@ -578,7 +593,10 @@ internal class PinholeRoomState {
 
     private fun sync() {
         val possible =
-            source == PinholeSource.Live && access == PinholeAccess.Granted && !cameraFailed
+            source == PinholeSource.Live &&
+                access == PinholeAccess.Granted &&
+                !cameraFailed &&
+                !stayOff
         val wanted = possible && (tau > 0f || (cameraWanted && darkFor < ReleaseSeconds))
         if (cameraWanted && !wanted) {
             hadFrame = false

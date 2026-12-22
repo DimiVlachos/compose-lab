@@ -1,5 +1,7 @@
 package dev.dimvlachos.lab.pinholeroomdemo
 
+import dev.dimvlachos.lab.core.camera.CameraFacing
+import dev.dimvlachos.lab.core.camera.rememberCameraAccess
 import dev.dimvlachos.lab.core.demo.Demo
 import dev.dimvlachos.lab.core.demo.DemoTag
 import dev.dimvlachos.lab.core.demo.demoScript
@@ -50,7 +52,10 @@ internal object PinholeRoomDemos {
                 tags = setOf(DemoTag.Gesture, DemoTag.Canvas, DemoTag.Camera, DemoTag.Motion),
                 tall = true,
             ) {
-                PinholeRoomDemo(it)
+                PinholeRoomDemo(
+                    it,
+                    cameraAccess = { enabled -> rememberCameraAccess(enabled, CameraFacing.Back) },
+                )
             },
         )
 }

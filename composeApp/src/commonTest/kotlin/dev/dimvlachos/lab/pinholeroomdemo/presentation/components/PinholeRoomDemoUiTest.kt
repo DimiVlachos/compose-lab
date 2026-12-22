@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.dimvlachos.lab.core.camera.CameraAccess
 import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.pinholeroom.PinholeRoomState
@@ -43,7 +44,12 @@ class PinholeRoomDemoUiTest {
             scope = rememberCoroutineScope()
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 Box(Modifier.size(360.dp, 640.dp).testTag("stage")) {
-                    PinholeRoomDemo(state, room, reducedMotion = false)
+                    PinholeRoomDemo(
+                        state,
+                        cameraAccess = { CameraAccess.Unavailable },
+                        room = room,
+                        reducedMotion = false,
+                    )
                 }
             }
         }

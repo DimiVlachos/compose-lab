@@ -27,6 +27,9 @@ internal interface MirrorCamera {
 
     // Only once [run] has ended: a running camera's next frame would bring the picture back.
     fun forget()
+
+    // Android's Recents keeps a picture of the screen, which must not hold a camera frame.
+    fun keepOutOfRecents(keep: Boolean)
 }
 
 /** Whether this demo may use the camera, and what can be done if not. */

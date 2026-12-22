@@ -415,6 +415,69 @@ class PinholeRoomStateTest {
     }
 
     @Test
+    fun backOnScreenAClosingFinishesWithoutTheCamera() {
+        openLive()
+        state.close()
+        run(.5f)
+        assertTrue(state.tau > 0f)
+        state.resumed()
+        assertFalse(state.cameraWanted)
+        run(4f) { assertFalse(state.cameraWanted) }
+        assertEquals(0f, state.tau)
+        assertEquals(0f, state.picture)
+        state.open()
+        run(1f)
+        assertTrue(state.cameraWanted)
+    }
+
+    @Test
+    fun backOnScreenJustAfterDarkTheCameraIsNotStartedAgain() {
+        openLive()
+        state.close()
+        runUntil { state.tau == 0f }
+        assertTrue(state.cameraWanted)
+        state.resumed()
+        assertFalse(state.cameraWanted)
+    }
+
+    @Test
+    fun backOnScreenWithTheHoleOpenOrOpeningTheCameraIsStillWanted() {
+        openLive()
+        state.resumed()
+        assertTrue(state.cameraWanted)
+        shut()
+        run(1f)
+        state.open()
+        run(.5f)
+        state.resumed()
+        assertTrue(state.cameraWanted)
+    }
+
+    @Test
+    fun aPictureThatHasDroppedOutIsNotSaidToBeOn() {
+        state.access(PinholeAccess.Granted)
+        state.open()
+        runUntil { state.cameraWanted }
+        state.firstFrame()
+        run(1f)
+        state.dropout(true)
+        runUntil { state.tau == PinholeTimeline.End }
+        assertEquals(0, said(PinholeSpoken.On))
+        state.dropout(false)
+        assertEquals(1, said(PinholeSpoken.On))
+    }
+
+    @Test
+    fun aDropoutAfterTheCameraWasSaidToBeOnDoesNotSayItAgain() {
+        openLive()
+        state.dropout(true)
+        run(1f)
+        state.dropout(false)
+        run(1f)
+        assertEquals(1, said(PinholeSpoken.On))
+    }
+
+    @Test
     fun aPictureOnShowKeepsItsSource() {
         openFully()
         assertEquals(PinholeSource.Street, state.source)
@@ -612,6 +675,17 @@ class PinholeRoomStateTest {
         run(1f)
         assertEquals(0f, state.tau)
         assertFalse(state.cameraWanted)
+    }
+
+    @Test
+    fun grantedFromSettingsTheUsualWordsComeBackAndTheRoomStaysShut() {
+        state.access(PinholeAccess.Blocked)
+        assertEquals(PinholeWords.Settings, state.words)
+        state.access(PinholeAccess.Granted)
+        run(2f)
+        assertEquals(PinholeWords.Ask, state.words)
+        assertEquals(0f, state.tau)
+        assertEquals(0f, state.deniedText)
     }
 
     @Test

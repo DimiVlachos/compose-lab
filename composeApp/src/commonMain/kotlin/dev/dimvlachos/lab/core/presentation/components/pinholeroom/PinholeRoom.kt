@@ -138,6 +138,7 @@ internal data class PinholeRoomText(
     val liveDetail: String,
     val spokenLettingIn: String,
     val spokenOn: String,
+    val spokenStreet: String,
     val spokenCovered: String,
     val spokenOff: String,
     val spokenRefused: String,
@@ -177,7 +178,7 @@ internal fun PinholeRoom(
                 PinholeEvent.Found -> sounds.play(Sound.PinholeFound)
                 PinholeEvent.Shut -> sounds.play(Sound.PinholeShut)
                 is PinholeEvent.Say -> {
-                    val words = text.said(event.words, state.source)
+                    val words = text.said(event.words, state)
                     // Only a change is read out: a space, which isn't spoken, tells a repeat apart.
                     spoken = if (words == spoken) "$words\u00A0" else words
                 }
@@ -270,11 +271,15 @@ internal fun PinholeRoom(
     }
 }
 
-private fun PinholeRoomText.said(words: PinholeSpoken, source: PinholeSource) =
+private fun PinholeRoomText.said(words: PinholeSpoken, state: PinholeRoomState) =
     when (words) {
         PinholeSpoken.LettingIn -> spokenLettingIn
         PinholeSpoken.On ->
-            if (source == PinholeSource.Live) "$liveTitle. $liveDetail" else spokenOn
+            when {
+                state.source == PinholeSource.Live -> "$liveTitle. $liveDetail"
+                state.cameraFailed -> spokenStreet
+                else -> spokenOn
+            }
         PinholeSpoken.Covered -> spokenCovered
         PinholeSpoken.Off -> spokenOff
         PinholeSpoken.Refused -> spokenRefused
@@ -823,7 +828,9 @@ private val PreviewText =
         body =
             "Let some light in and Treeline names the tree in front of you. Nothing is recorded.",
         off = "The camera is off, so the room stays dark. Slide the cover any time.",
-        blocked = "The camera is off, so the room stays dark. Slide the cover any time.",
+        blocked =
+            "The camera is off for this app. Turn it on in your phone’s settings to let the " +
+                "light in.",
         stopped = "The camera stopped, so the room went dark.",
         findsTitle = "Recent finds",
         finds =
@@ -845,10 +852,13 @@ private val PreviewText =
         liveDetail = "Treeline would name the tree here",
         spokenLettingIn = "Letting the light in",
         spokenOn = "Camera on. Sugar maple, 96 percent match",
+        spokenStreet = "Camera off. Drawn street: sugar maple, 96 percent match",
         spokenCovered = "Camera covered. Lift to turn it back on",
         spokenOff = "Camera off",
         spokenRefused = "Camera is off. Slide the cover any time.",
-        spokenBlocked = "Camera is off. Slide the cover any time.",
+        spokenBlocked =
+            "The camera is off for this app. Turn it on in your phone’s settings to let the " +
+                "light in.",
         spokenStopped = "The camera stopped, so the room went dark.",
     )
 

@@ -1,14 +1,17 @@
 package dev.dimvlachos.lab.core.camera
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.util.Range
 import android.util.Size
+import androidx.activity.compose.LocalActivity
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -49,10 +52,13 @@ internal actual fun rememberCameraAccess(enabled: Boolean, facing: CameraFacing)
         }
     if (!hasCamera) return CameraAccess.Unavailable
     val status = rememberPermissionStatus(Manifest.permission.CAMERA)
+    val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val grantedAccess =
         remember(context, lifecycleOwner, facing) {
-            CameraAccess.Granted(AndroidMirrorCamera(context, lifecycleOwner, facing))
+            CameraAccess.Granted(
+                AndroidMirrorCamera(context, activity, lifecycleOwner, facing),
+            )
         }
     // Remembered per status, so each refusal still hands the demo a new Askable.
     return remember(status, grantedAccess) {
@@ -76,6 +82,7 @@ private val log = Logger.withTag("MirrorCamera")
  */
 private class AndroidMirrorCamera(
     private val context: Context,
+    private val activity: Activity?,
     private val lifecycleOwner: LifecycleOwner,
     private val facing: CameraFacing,
 ) : MirrorCamera {
@@ -105,6 +112,11 @@ private class AndroidMirrorCamera(
         get() = dropout.isOut
 
     override fun forget() = painter.show(null)
+
+    override fun keepOutOfRecents(keep: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        activity?.setRecentsScreenshotEnabled(!keep)
+    }
 
     // Only called once CAMERA is granted, on the main thread.
     @OptIn(ExperimentalCamera2Interop::class)
