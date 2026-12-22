@@ -2,25 +2,36 @@ package dev.dimvlachos.lab.core.camera
 
 import androidx.compose.runtime.Composable
 
-/** The front camera, shown as a mirror. */
+internal enum class CameraFacing {
+    Front,
+    Back,
+}
+
+/** A camera's live picture: the front one shown as a mirror, the back one as it sees. */
 internal interface MirrorCamera {
     /**
      * Shows the camera in [mirror] until cancelled, which stops it but keeps its last frame, so a
-     * pause never flashes something else. Throws if the camera cannot work at all; a camera that
-     * drops out for a moment only stops [showing] until it is back.
+     * pause never flashes something else. Throws if the camera cannot work at all. When it drops
+     * out for a moment, the front camera stops [showing] until it is back; the back one keeps its
+     * last frame and says so in [droppedOut].
      */
     suspend fun run()
 
-    /** The camera's latest frame, upright and mirrored. Paints nothing while not [showing]. */
+    /** The camera's latest frame, upright. Paints nothing while not [showing]. */
     val mirror: MirrorFramePainter
 
     /** Whether [mirror] has a frame to show. */
     val showing: Boolean
+
+    val droppedOut: Boolean
+
+    // Only once [run] has ended: a running camera's next frame would bring the picture back.
+    fun forget()
 }
 
 /** Whether this demo may use the camera, and what can be done if not. */
 internal sealed interface CameraAccess {
-    /** No camera to ask for: not on this platform, no front camera, or not while recording. */
+    /** No camera to ask for: not on this platform, no such camera, or not while recording. */
     data object Unavailable : CameraAccess
 
     class Granted(val camera: MirrorCamera) : CameraAccess
@@ -36,7 +47,11 @@ internal sealed interface CameraAccess {
 }
 
 /**
- * Where the front camera stands for this app; it never asks by itself. Disabled, it is always
- * [CameraAccess.Unavailable].
+ * Where the camera [facing] this way stands for this app; it never asks by itself. Disabled, it is
+ * always [CameraAccess.Unavailable].
  */
-@Composable internal expect fun rememberCameraAccess(enabled: Boolean): CameraAccess
+@Composable
+internal expect fun rememberCameraAccess(
+    enabled: Boolean,
+    facing: CameraFacing = CameraFacing.Front,
+): CameraAccess

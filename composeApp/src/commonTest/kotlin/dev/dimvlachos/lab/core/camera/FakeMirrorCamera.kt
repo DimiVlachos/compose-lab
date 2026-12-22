@@ -28,21 +28,27 @@ internal class FakeMirrorCamera(
     override val showing: Boolean
         get() = painter.hasFrame
 
+    override val droppedOut = false
+
+    override fun forget() = painter.show(null)
+
     override suspend fun run() {
         starts++
         failure?.let { throw it }
         running++
+        val gate = FrameGate(painter)
         try {
             if (starting) awaitCancellation()
             val image = ImageBitmap(4, 4)
             Canvas(image)
                 .drawRect(0f, 0f, 4f, 4f, Paint().apply { color = this@FakeMirrorCamera.color })
             val mask = if (nobodyThere) ImageBitmap(4, 4) else null
-            painter.show(
+            gate.offer(
                 CameraFrame(image, width = 4, height = 4, rotationDegrees = 0, mask = mask),
             )
             awaitCancellation()
         } finally {
+            gate.close()
             // Stopped, it keeps its last frame, as the real one does.
             running--
         }

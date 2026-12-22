@@ -36,11 +36,12 @@ internal class CameraFrame(
 )
 
 /**
- * Paints the latest [CameraFrame] upright and flipped left to right, as a mirror shows a face. A
- * new frame only redraws: the frame is read while drawing, never while composing, and the size
- * changes only with the resolution or the rotation.
+ * Paints the latest [CameraFrame] upright and, if [mirrored], flipped left to right, as a mirror
+ * shows a face. A new frame only redraws: the frame is read while drawing, never while composing,
+ * and the size changes only with the resolution or the rotation.
  */
-internal class MirrorFramePainter : Painter() {
+internal class MirrorFramePainter(mirrored: Boolean = true) : Painter() {
+    private val flip = if (mirrored) -1f else 1f
     private var frame by mutableStateOf<CameraFrame?>(null)
     private var uprightSize by mutableStateOf(Size.Unspecified)
     private var colorFilter: ColorFilter? = null
@@ -91,9 +92,9 @@ internal class MirrorFramePainter : Painter() {
             // own, which the caller's filter tints as it lands.
             drawIntoCanvas { canvas ->
                 canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { colorFilter = filter })
-                drawTurned(frame, sensorSize, brighten)
+                drawTurned(frame, sensorSize, brighten, flip)
                 // Upright already: only the mirror's flip.
-                withTransform({ scale(-1f, 1f) }) {
+                withTransform({ scale(flip, 1f) }) {
                     drawImage(
                         mask,
                         dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
@@ -109,7 +110,7 @@ internal class MirrorFramePainter : Painter() {
             {
                 translate(size.width / 2, size.height / 2)
                 // The mirror's flip, left to right as the frame will be seen, after it is turned.
-                scale(-1f, 1f, pivot = Offset.Zero)
+                scale(flip, 1f, pivot = Offset.Zero)
                 rotate(frame.rotationDegrees.toFloat(), pivot = Offset.Zero)
             },
         ) {
@@ -145,12 +146,17 @@ internal class MirrorFramePainter : Painter() {
     }
 }
 
-// The frame turned upright and mirrored, filling the box.
-private fun DrawScope.drawTurned(frame: CameraFrame, sensorSize: IntSize, filter: ColorFilter?) {
+// The frame turned upright, then flipped as a mirror does if [flip] is -1, filling the box.
+private fun DrawScope.drawTurned(
+    frame: CameraFrame,
+    sensorSize: IntSize,
+    filter: ColorFilter?,
+    flip: Float,
+) {
     withTransform(
         {
             translate(size.width / 2, size.height / 2)
-            scale(-1f, 1f, pivot = Offset.Zero)
+            scale(flip, 1f, pivot = Offset.Zero)
             rotate(frame.rotationDegrees.toFloat(), pivot = Offset.Zero)
         },
     ) {
