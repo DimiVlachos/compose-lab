@@ -566,8 +566,13 @@ class CharcoalRubbingNoteUiTest {
             settle()
         }
         onNodeWithTag("charcoal-action").performClick()
+        val arriving = mutableListOf<List<Float>>()
         val frames = mutableListOf<List<Float>>()
-        playToLanding(screen) { if (screen.state.sheet.p > .998f) frames += inkOfLines() }
+        playToLanding(screen) {
+            val p = screen.state.sheet.p
+            if (p > .6f && p < .8f) arriving += inkOfLines()
+            if (p > .89f) frames += inkOfLines()
+        }
         val before = frames.size
         repeat(10) {
             mainClock.advanceTimeByFrame()
@@ -577,9 +582,19 @@ class CharcoalRubbingNoteUiTest {
         assertTrue(before > 5, "only $before frames before the landing")
         settle()
         val landed = inkOfLines()
-        frames.forEachIndexed { i, lines ->
-            for (line in lines.indices) {
-                assertEquals(1f, lines[line] / landed[line], .1f, "frame ${i - before}, line $line")
+        val flying = frames.first()
+        // The field already holds its text here. Dark text over dark text adds little ink, so a
+        // field shown too early only stands out in a line whose letters are still on their way.
+        for (line in 0..2) {
+            val emptiest = arriving.minOf { it[line] } / landed[line]
+            assertTrue(emptiest < .4f, "line $line shows before its letters: $emptiest")
+        }
+        for (line in landed.indices) {
+            // How heavy text comes out next to a scaled picture of it differs between platforms.
+            assertEquals(1f, flying[line] / landed[line], .25f, "in the air, line $line")
+            frames.forEachIndexed { i, lines ->
+                val shown = if (i < before - 1) flying else landed
+                assertEquals(1f, lines[line] / shown[line], .02f, "frame ${i - before}, line $line")
             }
         }
     }
