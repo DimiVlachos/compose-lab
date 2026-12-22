@@ -71,6 +71,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture) | `shadowsculpture` | `shadowsculpture.launch` | A launch screen built from the app's own home screen: its pieces hang in a heap whose shadow is the logo; drag the lamp and the shadow breaks, let go and every piece tumbles into its slot |
 | [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering) | `treering` | `treering.jump` | A chat's jump to date as a tree's cross-section: the bubbles curl, words and all, onto one ring per month as the slice grows from its pith; drag across the rings to read the months and tap one to jump there |
 | [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes) | `movingstripes` | `movingstripes.preview` | A feed’s still picture with four moments of a clip woven into it: pull the striped sheet taped at its edge across and the dog runs exactly as fast as your finger, or flick it and the clip plays |
+| [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard) | `stereocard` | `stereocard.merge` | Two near-identical shots on an old stereo card: slide them together until they lock and the photo gains depth to look around in, keep one, or pull them apart again |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -127,6 +128,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Shadow sculpture launch](#shadow-sculpture-launch-corepresentationcomponentsshadowsculpture)
 - [Tree-ring jump to date](#tree-ring-jump-to-date-corepresentationcomponentstreering)
 - [Moving stripes video preview](#moving-stripes-video-preview-corepresentationcomponentsmovingstripes)
+- [Stereo card merge duplicates](#stereo-card-merge-duplicates-corepresentationcomponentsstereocard)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1434,6 +1436,29 @@ The demo, `movingstripes.preview`, is Longshore, a made-up video feed where Bisc
 ```kotlin
 val sheet = remember { MovingStripesState() }
 MovingStripesPreview(sheet, BiscuitClip, grid, dark, onTouch = {})
+```
+
+## Stereo card merge duplicates (`core/presentation/components/stereocard/`)
+
+![](docs/media/stereocard.merge.gif)
+
+A photo library's Duplicates screen, with the two nearly identical shots side by side on an old stereo card. Slide them together and you see double: the far shore lines up first, then the people, then the branch right in front. The pair locks with a click and the photo has depth, because that small step between the two shots was depth all along. Drag across it or turn the phone to look around. **Keep one** folds the card into a list row and counts the space; **Pull apart** brings both shots back.
+
+- **The photos are drawn.** The four pairs are painted scenes, cut into layers that each carry a known shift between the two shots. Nothing reads a photo library or asks for a permission. A real pair needs a disparity map (block matching, or a small on-device depth model) cut into 5 to 8 layers, with the gaps filled behind each.
+- **Nothing is deleted.** Keep one only marks the pair in memory, so Pull apart restores it exactly, and leaving the demo puts all four pairs back. What Keep one shows is the view halfway between the two shots, which neither took; a real app would keep one original and its depth.
+- **The optics.** A layer sits at its shift times the eye. Sliding brings the prints together and then the eyes to one, so far things meet first and near things last. Where the prints overlap, each pixel is the plain average of both, which is what two eyes see.
+- **Cached layers.** Every layer is painted once, off the main thread, into a bitmap trimmed to what it covers. A frame only draws textures under a transform, and the frame loop sleeps once the card is still.
+- **Gestures.** One finger or two, on either print. A sideways start is the card's and an upward one scrolls the page, and a turn of the screen in mid-slide ends the drag without a cut.
+- **Tilt.** The gyroscope's turn about the screen's up axis, leaking back to the middle however the phone is held, and on only while a pair is locked. The demo's clip looks around by finger, because the emulator it is recorded on doesn't tilt.
+- **Feel and sound.** A tick as a print is picked up and a firmer one at the lock, with the hush of card, a click and two soft notes.
+- **Screen readers.** Merge, Keep one and Pull apart are buttons, the card says whether it holds two photos or one, and each change is announced.
+- **Reduced motion.** Actions land at once, with no sway and no tilt; dragging still looks around.
+
+The demo, `stereocard.merge`, is four pairs from around the US. Its script slides the dock together, looks right and left, keeps one, and pulls it apart again from its row, so it ends as it began.
+
+```kotlin
+val cards = remember { StereoCardState(photos) }
+StereoDuplicates(cards, text, colors)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
