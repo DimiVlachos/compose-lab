@@ -1387,4 +1387,11 @@
     <string name="treering_preview_who">%1$s · %2$s %3$d</string>
     <string name="treering_opened">Timeline, %1$d months. %2$s picked.</string>
     <string name="treering_jumped">Jumped to %1$s</string>
+    <string name="movingstripes_sheet">Striped sheet over the video preview</string>
+    <string name="movingstripes_off">Sheet off, still picture</string>
+    <string name="movingstripes_moment">Moment %1$d of %2$d</string>
+    <string name="movingstripes_playing">Playing preview</string>
+    <string name="movingstripes_sliding">Sliding the sheet off</string>
+    <string name="movingstripes_still">Preview, still</string>
+    <string name="movingstripes_paused">Paused</string>
 </resources>

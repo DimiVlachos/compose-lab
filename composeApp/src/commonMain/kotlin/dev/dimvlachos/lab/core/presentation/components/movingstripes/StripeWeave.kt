@@ -18,6 +18,7 @@ internal interface MovingStripesClip {
 }
 
 internal class StripeWeave(
+    val clip: MovingStripesClip,
     val grid: StripeGrid,
     val dark: Boolean,
     val rest: ImageBitmap,
@@ -99,6 +100,7 @@ internal suspend fun buildStripeWeave(
             if (grid.strip(it % printWidth, it / printWidth) == 0) 0 else ink
         }
     return StripeWeave(
+        clip = clip,
         grid = grid,
         dark = dark,
         rest = imageBitmapOf(rest, w, h),

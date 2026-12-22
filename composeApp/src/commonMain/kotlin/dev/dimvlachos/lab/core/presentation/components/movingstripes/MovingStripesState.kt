@@ -37,6 +37,10 @@ internal class MovingStripesState {
 
     var onEvent: ((MovingStripesEvent) -> Unit)? = null
 
+    // Kept here so a run again starts with the bitmaps, not with an empty band.
+    var weave by mutableStateOf<StripeWeave?>(null)
+        private set
+
     var grid by mutableStateOf<StripeGrid?>(null)
         private set
 
@@ -52,7 +56,7 @@ internal class MovingStripesState {
     var target = 0f
         private set
 
-    /** How fast the sheet went over the last [step], in dp a second. */
+    // Not v, which is 0 under a finger: the slide sound follows a finger's pull too.
     var speed = 0f
         private set
 
@@ -115,6 +119,11 @@ internal class MovingStripesState {
     private var sampled = 0
     private var clock = 0f
     private var stillV = 0f
+
+    fun show(next: StripeWeave) {
+        layout(next.grid)
+        weave = next
+    }
 
     fun layout(next: StripeGrid) {
         val old = grid
@@ -265,7 +274,7 @@ internal class MovingStripesState {
     fun step(dt: Float) {
         if (grid == null || dt <= 0f) return
         val total = min(dt, MaxStep)
-        val from = x
+        val from = lastX
         var left = total
         do {
             val h = min(left, Tick)

@@ -297,6 +297,17 @@ class MovingStripesStateTest {
     }
 
     @Test
+    fun theSheetsSpeedCountsTheFingersOwnPull() {
+        down(gx)
+        run(30)
+        move(gx - 8)
+        state.step(Step)
+        assertEquals(8 / Step, state.speed, 1f)
+        state.step(Step)
+        assertEquals(0f, state.speed, 1f)
+    }
+
+    @Test
     fun aResizeMidDragEndsItOnAWholeMoment() {
         down(gx)
         run(30)

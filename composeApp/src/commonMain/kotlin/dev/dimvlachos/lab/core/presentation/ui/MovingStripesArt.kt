@@ -19,6 +19,12 @@ internal class MovingStripesColors(
         val Avatar = Color(0xFF2F7F86)
         val AvatarInk = Color(0xFFFFFFFF)
 
+        // The film's own light and shade, the same over either theme's page.
+        val ContactShadow = Color.Black
+        val SheenInk = Color(235, 248, 255)
+        val EdgeLight = Color.White
+        val EdgeShade = Color.Black
+
         val Light =
             MovingStripesColors(
                 background = Color(0xFFFBFAF7),
