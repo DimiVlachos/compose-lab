@@ -185,6 +185,9 @@ internal class StereoCardState(val photos: List<StereoPhoto>) {
         return item.u >= g.u - .6f
     }
 
+    val openLocked: Boolean
+        get() = openItem?.let(::locked) == true
+
     val merged: Boolean
         get() {
             val g = geometry ?: return false

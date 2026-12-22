@@ -1413,4 +1413,30 @@
     <string name="movingstripes_tab_explore">Explore</string>
     <string name="movingstripes_tab_library">Library</string>
     <string name="movingstripes_tab_you">You</string>
+    <string name="stereocard_title">Duplicates</string>
+    <plurals name="stereocard_pairs">
+        <item quantity="one">%1$d pair · %2$s MB to free up</item>
+        <item quantity="other">%1$d pairs · %2$s MB to free up</item>
+    </plurals>
+    <string name="stereocard_clear">All clear · %1$s MB freed</string>
+    <string name="stereocard_avatar">NB</string>
+    <string name="stereocard_library">Library</string>
+    <string name="stereocard_albums">Albums</string>
+    <string name="stereocard_tidy">Tidy up</string>
+    <string name="stereocard_merge">Merge photos</string>
+    <string name="stereocard_keep">Keep one · free %1$s MB</string>
+    <string name="stereocard_keep_label">Keep one photo, free %1$s megabytes</string>
+    <string name="stereocard_apart">Pull apart</string>
+    <string name="stereocard_row_date">%1$s · 2 photos</string>
+    <string name="stereocard_row_freed">%1$s MB freed</string>
+    <string name="stereocard_row_compare">Compare %1$s, 2 photos</string>
+    <string name="stereocard_row_merged">%1$s, merged. Pull apart</string>
+    <string name="stereocard_two">Two photos</string>
+    <string name="stereocard_one">One photo, with depth</string>
+    <string name="stereocard_said_opened">%1$s. Two photos on the card.</string>
+    <string name="stereocard_said_locked">Locked. One photo, with depth. Drag to look around.</string>
+    <string name="stereocard_said_apart">Both photos are back.</string>
+    <string name="stereocard_said_kept">Kept one photo of %1$s. %2$s megabytes freed.</string>
+    <string name="stereocard_maker">HOLLOW PINE VIEW CO.</string>
+    <string name="stereocard_views">STEREOSCOPIC VIEWS</string>
 </resources>
