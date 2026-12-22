@@ -1453,4 +1453,6 @@
     <string name="stereocard_saguaros_name">Saguaros at dusk</string>
     <string name="stereocard_saguaros_date">Mar 8</string>
     <string name="stereocard_saguaros_caption">DUSK AMONG THE SAGUAROS</string>
+    <string name="demo_secretmirror">Secret mirror privacy</string>
+    <string name="demo_secretmirror_description">Balances smear into an unreadable swirl of ink; stand a brass cylinder on a ring and the numbers appear straight, only in its reflection</string>
 </resources>

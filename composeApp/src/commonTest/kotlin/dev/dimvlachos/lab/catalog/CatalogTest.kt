@@ -43,6 +43,7 @@ import dev.dimvlachos.lab.resources.demo_popup
 import dev.dimvlachos.lab.resources.demo_pull_cord
 import dev.dimvlachos.lab.resources.demo_rubberband
 import dev.dimvlachos.lab.resources.demo_sandmandala
+import dev.dimvlachos.lab.resources.demo_secretmirror
 import dev.dimvlachos.lab.resources.demo_shadowsculpture
 import dev.dimvlachos.lab.resources.demo_shipinbottle
 import dev.dimvlachos.lab.resources.demo_smoke
@@ -121,6 +122,7 @@ class CatalogTest {
                 "treering.jump",
                 "movingstripes.preview",
                 "stereocard.merge",
+                "secretmirror.reveal",
             ),
             Catalog.demos.map { it.id },
         )
@@ -176,6 +178,7 @@ class CatalogTest {
                 Res.string.demo_treering,
                 Res.string.demo_movingstripes,
                 Res.string.demo_stereocard,
+                Res.string.demo_secretmirror,
             ),
             Catalog.demos.map { it.title },
         )
@@ -283,6 +286,7 @@ class CatalogTest {
                 "treering.jump",
                 "movingstripes.preview",
                 "stereocard.merge",
+                "secretmirror.reveal",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
