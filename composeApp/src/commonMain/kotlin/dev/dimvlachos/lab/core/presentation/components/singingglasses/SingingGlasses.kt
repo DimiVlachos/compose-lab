@@ -131,6 +131,8 @@ import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+internal const val StageFadeMs = 300
+
 // What is slow to make, kept across Watch's fresh runs. Nothing in it changes once made.
 internal class KeptGlasses {
     var art: GlassesArt? by mutableStateOf(null)
@@ -426,7 +428,7 @@ private fun Stage(
         }
     val painter = remember(state) { GlassesPainter(state) }
     val ready = kept.art != null
-    LaunchedEffect(ready) { if (ready) appear.animateTo(1f, tween(300)) }
+    LaunchedEffect(ready) { if (ready) appear.animateTo(1f, tween(StageFadeMs)) }
     Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }) {
         state.frame
         val art = kept.art ?: return@Canvas

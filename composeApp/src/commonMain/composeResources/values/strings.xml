@@ -1559,6 +1559,8 @@
     <string name="pinholeroom_spoken_covered">Camera covered. Lift to turn it back on</string>
     <string name="pinholeroom_spoken_off">Camera off</string>
     <string name="pinholeroom_spoken_refused">Camera is off. Slide the cover any time.</string>
+    <string name="demo_singingglasses">Singing glasses equalizer</string>
+    <string name="demo_singingglasses_description">Set five bands as water in five crystal glasses: drag it, run a finger round the rims to make them sing, or pick a preset and watch it pour from glass to glass</string>
     <string name="singingglasses_title">Equalizer</string>
     <string name="singingglasses_speaker">Kitchen speaker</string>
     <string name="singingglasses_song">Slow River</string>
