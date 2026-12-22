@@ -123,7 +123,6 @@ internal class RollLayout(
         val w = score.words[word]
         val rollY = rollY((w.start + w.end) / 2, pos)
         val articleY = place.articleY - scroll
-        // Words far from the bar leave the article a little later.
         val lag = clamp01(abs(articleY - stage.bar) / stage.height) * .22f
         val u = easeInOut(clamp01(m * 1.22f - lag))
         return WordPose(
@@ -214,7 +213,6 @@ internal fun rollLayout(
     return RollLayout(score, stage, places, articleHeight)
 }
 
-// A hole keeps its pitch column, or takes the nearest one, right first, where it touches no slot.
 private fun slotColumns(score: RollScore, stage: RollStage): IntArray {
     val ends = FloatArray(stage.columns) { Float.NEGATIVE_INFINITY }
     return IntArray(score.words.size) { i ->
@@ -232,7 +230,6 @@ private fun slotColumns(score: RollScore, stage: RollStage): IntArray {
     }
 }
 
-// A printed word that would run into an earlier one moves sideways to the nearest free place.
 private fun printPlaces(
     score: RollScore,
     stage: RollStage,

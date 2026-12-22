@@ -56,6 +56,37 @@ class PianoRollScoreTest {
     }
 
     @Test
+    fun `a paragraph that ends without a stop closes its sentence`() {
+        val open = RollScore.estimated(listOf("One two", "Three."))
+        assertEquals(listOf(RollSentence(0, 1), RollSentence(2, 2)), open.sentences)
+        assertEquals(open.words[1].end + .045f + .42f + .35f, open.words[2].start, .0001f)
+        val last = RollScore.estimated(listOf("One.", "Two three"))
+        assertEquals(listOf(RollSentence(0, 0), RollSentence(1, 2)), last.sentences)
+    }
+
+    @Test
+    fun `a closing quote after a stop is part of the stop`() {
+        val quoted =
+            RollScore.estimated(
+                listOf("\"Go.\" \u201cWhy?\u201d \u2018Now!\u2019 \"Well,\" he said."),
+            )
+        assertEquals(4, quoted.sentences.size)
+        val comma = quoted.words[3]
+        assertTrue(comma.stop)
+        assertEquals(comma.end + .045f + .2f, quoted.words[4].start, .0001f)
+        val asked = RollScore.estimated(listOf("\u201cIs it you?\u201d"))
+        val bare = RollScore.estimated(listOf("Is it you?"))
+        assertEquals(bare.words.map { it.pitch }, asked.words.map { it.pitch })
+    }
+
+    @Test
+    fun `a run of white space splits as one`() {
+        val loose = RollScore.estimated(listOf(" One  two.\n\tThree. "))
+        assertEquals(listOf("One", "two.", "Three."), loose.words.map { it.text })
+        assertEquals(2, loose.sentences.size)
+    }
+
+    @Test
     fun `the word at a time is the last one started and is spoken only while it lasts`() {
         assertEquals(0, score.wordAt(-RollLead))
         val word = score.words[40]

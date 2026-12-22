@@ -246,6 +246,44 @@ class PianoRollStateTest {
     }
 
     @Test
+    fun `the paper holds still through a back swipe and carries on when it is called off`() {
+        for (reduced in listOf(false, true)) {
+            val state = roll()
+            state.reducedMotion = reduced
+            state.listening(12f)
+            state.backProgress(.5f)
+            val at = state.pos
+            val notes = events.count { it is PianoRollEvent.Reached }
+            state.run(2f)
+            assertEquals(at, state.pos, "reduced $reduced")
+            assertEquals(notes, events.count { it is PianoRollEvent.Reached })
+            state.backCancelled()
+            state.run(.02f)
+            assertEquals(at, state.pos, .02f)
+            state.run(3f)
+            assertTrue(state.playing)
+            assertTrue(state.pos > at + 1, "${state.pos} from $at")
+        }
+    }
+
+    @Test
+    fun `a rewind waits for a back swipe to be called off`() {
+        val state = roll()
+        state.listening(20f)
+        val to = state.pos - 10
+        state.rewind()
+        state.run(.1f)
+        state.backProgress(.5f)
+        val at = state.pos
+        state.run(1f)
+        assertEquals(at, state.pos)
+        state.backCancelled()
+        var lowest = state.pos
+        state.run(5f) { lowest = minOf(lowest, state.pos) }
+        assertEquals(to, lowest, .3f)
+    }
+
+    @Test
     fun `Done lands at the reached word`() {
         val state = roll(stage = small)
         state.listening(30f)
@@ -301,6 +339,34 @@ class PianoRollStateTest {
         state.run(3f)
         state.listen()
         assertEquals(-RollLead, state.pos)
+    }
+
+    @Test
+    fun `Listen at the end while the page folds back winds back first`() {
+        val state = roll()
+        state.listening(score.total + 8)
+        state.done()
+        state.run(.3f)
+        assertTrue(state.m > 0f)
+        state.listen()
+        assertEquals(score.total, state.pos, .02f)
+        var lowest = state.pos
+        state.run(8f) { lowest = minOf(lowest, state.pos) }
+        assertEquals(-.6f, lowest, .2f)
+        assertTrue(state.playing)
+        assertTrue(state.pos < 6f)
+    }
+
+    @Test
+    fun `leaving the app rests a playing roll`() {
+        val state = roll()
+        state.listening(5f)
+        state.leave()
+        assertFalse(state.playing)
+        assertTrue(events.last() is PianoRollEvent.Paused)
+        events.clear()
+        state.leave()
+        assertTrue(events.isEmpty())
     }
 
     @Test
