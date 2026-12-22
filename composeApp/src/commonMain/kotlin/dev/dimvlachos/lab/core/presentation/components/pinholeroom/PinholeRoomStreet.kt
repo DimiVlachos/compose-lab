@@ -10,6 +10,8 @@ import androidx.compose.ui.util.lerp
 import dev.dimvlachos.lab.core.presentation.canvas2d.Canvas2D
 import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
 import dev.dimvlachos.lab.core.presentation.ui.PinholeSceneColors
+import dev.dimvlachos.lab.core.presentation.ui.PinholeSprites
+import dev.dimvlachos.lab.core.presentation.ui.buildPinholeSprites
 import dev.dimvlachos.lab.core.presentation.ui.pinholeRandom
 import kotlin.math.PI
 import kotlin.math.abs
@@ -21,6 +23,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,29 +31,70 @@ private const val CrownWidth = 236f
 private const val CrownHeight = 206f
 
 @Stable
-internal class PinholeStreet {
+internal class PinholeStreet(private val painting: CoroutineDispatcher = Dispatchers.Default) {
     private var art by mutableStateOf<StreetArt?>(null)
+    private var spritesKey: List<Float>? = null
 
-    val painted: Boolean
-        get() = art != null
+    var sprites by mutableStateOf<PinholeSprites?>(null)
+        private set
 
     suspend fun paint(width: Float, height: Float, density: Float) {
-        val current = art
-        if (
-            current != null &&
-                current.width == width &&
-                current.height == height &&
-                current.density == density
-        ) {
-            return
-        }
-        art = withContext(Dispatchers.Default) { StreetArt(width, height, density) }
+        if (isPainted(width, height, density)) return
+        art = withContext(painting) { StreetArt(width, height, density) }
     }
 
-    /**
-     * Draws the street around ([cx], [cy]) of [g], whose units are dp, [scale] times its size and
-     * turned by [turn] radians.
-     */
+    fun paintNow(width: Float, height: Float, density: Float) {
+        if (!isPainted(width, height, density)) art = StreetArt(width, height, density)
+    }
+
+    suspend fun paintSprites(layout: PinholeLayout, density: Float) {
+        val key = key(layout, density)
+        if (key == spritesKey) return
+        val painted = withContext(painting) { sprites(layout, density) }
+        sprites = painted
+        spritesKey = key
+    }
+
+    fun paintSpritesNow(layout: PinholeLayout, density: Float) {
+        val key = key(layout, density)
+        if (key == spritesKey) return
+        sprites = sprites(layout, density)
+        spritesKey = key
+    }
+
+    private fun isPainted(width: Float, height: Float, density: Float): Boolean {
+        val current = art ?: return false
+        return current.width == width && current.height == height && current.density == density
+    }
+
+    // All that the sprites' look depends on.
+    fun key(layout: PinholeLayout, density: Float): List<Float> =
+        listOf(
+            layout.width,
+            layout.hole.x,
+            layout.card.left,
+            layout.card.right,
+            layout.wall.width,
+            layout.wall.height,
+            density,
+        )
+
+    private fun sprites(layout: PinholeLayout, density: Float): PinholeSprites =
+        buildPinholeSprites(
+            width = layout.width,
+            holeX = layout.hole.x,
+            cardLeft = layout.card.left,
+            cardRight = layout.card.right,
+            wallWidth = layout.wall.width,
+            wallHeight = layout.wall.height,
+            density = density,
+            ring = PinholeSizes.Ring,
+            hole = PinholeSizes.Wide,
+            cover = PinholeSizes.Cover,
+            slide = PinholeSizes.Slide,
+            plankAbove = PinholeSizes.PlankAbove,
+        )
+
     fun draw(g: Canvas2D, cx: Float, cy: Float, scale: Float, turn: Float, time: Float) {
         art?.draw(g, cx, cy, scale, turn, time)
     }

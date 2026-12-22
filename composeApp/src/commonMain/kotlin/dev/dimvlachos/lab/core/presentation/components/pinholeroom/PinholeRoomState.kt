@@ -132,7 +132,9 @@ internal class PinholeRoomState {
     var cameraWanted by mutableStateOf(false)
         private set
 
-    /** Counts the calls from outside, which a sleeping loop waits on. */
+    var layout by mutableStateOf<PinholeLayout?>(null)
+
+    // Calls from outside bump this to wake a sleeping loop.
     var wake by mutableIntStateOf(0)
         private set
 

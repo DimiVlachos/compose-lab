@@ -116,7 +116,51 @@ internal object PinholeSceneColors {
     const val Helmet = "#f5f2ea"
 }
 
-/** The board, its brass and the chair. */
+internal object PinholeRoomShades {
+    const val Dark = "#0e0b0a"
+    const val Ceiling = "#15110f"
+    const val Floor = "#1d1510"
+    const val LeftWall = "#1a1614"
+    const val RightWall = "#171311"
+
+    val SideLight = Color(206, 186, 160)
+
+    val SkyLight = intArrayOf(150, 190, 214)
+    val StreetLight = intArrayOf(206, 150, 92)
+
+    const val FloorSeam = "rgba(6,3,2,.55)"
+    val WallRib = Color(255, 236, 205)
+    val FarWall = listOf("#2c2520", "#1a1512")
+    val Wash = Color(255, 246, 226)
+    val ChairShadow = Color(5, 3, 2)
+    val TopScrim = Color(10, 18, 28)
+    val FootScrim = Color(8, 14, 8)
+    const val Leaves = "#2b2118"
+    const val LeafEdge = "rgba(224,180,108,.4)"
+    const val Pinhole = "#060403"
+    val Daylight = listOf("#cfe6f5", "#fff9ea", "#ffe9bd")
+    val LeakEdge = Color(255, 222, 160)
+    val PlankShade = Color(8, 5, 4)
+
+    fun baseboard(light: Float): Color =
+        Color(
+            (60 + light * 50).toInt(),
+            (48 + light * 42).toInt(),
+            (40 + light * 34).toInt(),
+            (.75f * 255).toInt(),
+        )
+
+    fun skirting(light: Float): Color =
+        Color((70 + light * 60).toInt(), (56 + light * 56).toInt(), (46 + light * 50).toInt())
+}
+
+internal object PinholeControlColors {
+    val Finds = listOf("#8f3b26", "#dba92f", "#86923f")
+    const val SugarMaple = "#e2662b"
+    const val Midrib = "rgba(0,0,0,.28)"
+    val OverPicture = Color(0xFFFFFFFF)
+}
+
 private object PinholeWoodColors {
     const val PlankTop = "#4a3122"
     const val PlankFoot = "#2b1b12"
@@ -210,13 +254,11 @@ internal const val PinholePlankHeight = 130f
 internal const val PinholeRingSpan = 88f
 internal const val PinholeCoverSpan = 72f
 
-/**
- * The room's sprites, for a stage [width] dp across whose hole is [holeX] dp in, with a far wall of
- * [wallWidth] by [wallHeight] dp. The rest are the board's and the brass's sizes, in dp.
- */
 internal fun buildPinholeSprites(
     width: Float,
     holeX: Float,
+    cardLeft: Float,
+    cardRight: Float,
     wallWidth: Float,
     wallHeight: Float,
     density: Float,
@@ -227,7 +269,7 @@ internal fun buildPinholeSprites(
     plankAbove: Float,
 ): PinholeSprites =
     PinholeSprites(
-        plank = plank(width, holeX, density, slide, plankAbove),
+        plank = plank(width, holeX, cardLeft + 18, cardRight - 18, density, slide, plankAbove),
         ring = ring(ring, hole, density),
         cover = cover(cover, density),
         chair = chair(density),
@@ -295,6 +337,8 @@ private fun Canvas2D.wood(w: Float, h: Float, seed: Int) {
 private fun plank(
     width: Float,
     holeX: Float,
+    leftScrew: Float,
+    rightScrew: Float,
     density: Float,
     slide: Float,
     plankAbove: Float,
@@ -333,7 +377,7 @@ private fun plank(
             c.stroke()
         }
     }
-    for (x in listOf(34f, width - 34)) {
+    for (x in listOf(leftScrew, rightScrew)) {
         val head = c.createRadialGradient(x - 1.5f, cy - 2, 0f, x, cy, 5f)
         head.addColorStop(0f, PinholeWoodColors.Screw[0])
         head.addColorStop(1f, PinholeWoodColors.Screw[1])

@@ -41,7 +41,10 @@ internal object PinholeSizes {
 
     const val Finds = 102f
 
-    /** The prototype's own foot under the buttons. */
+    const val Result = 66f
+
+    const val MinRoom = 160f
+
     const val Foot = 44f
 }
 
@@ -116,10 +119,7 @@ internal fun pinholeBlur(tau: Float): Float = max(0f, pinholeIris(tau) - Pinhole
 // Large enough that turning the street leaves no gaps.
 internal fun pinholeSceneSide(width: Float, height: Float): Float = ceil(hypot(width, height)) + 8
 
-/**
- * A unit of the drawn street, in dp: a 360th of the stage's width, or of its height on a wide stage,
- * whose width would leave the road and the cyclist below it.
- */
+// By the height on a wide stage: by its width, the road and cyclist would fall below it.
 internal fun pinholeStreetUnit(width: Float, height: Float): Float = min(width, height) / 360f
 
 internal fun pinholeCyclistX(time: Float, width: Float, height: Float): Float {
@@ -128,7 +128,31 @@ internal fun pinholeCyclistX(time: Float, width: Float, height: Float): Float {
     return ((-190 + 40 * time + e + 60) % span + span) % span - e - 60
 }
 
-/** The room at one τ: what is clipped, the box the eye is in, the far wall and the picture. */
+internal class PinholeCardLines(
+    val title: Float = 29f,
+    val detail: Float = 48f,
+    val height: Float = PinholeSizes.Result,
+)
+
+internal fun pinholeCardLines(
+    titleHeight: Float,
+    titleBaseline: Float,
+    detailHeight: Float,
+    detailBaseline: Float,
+): PinholeCardLines {
+    val usual = PinholeCardLines()
+    val title = max(usual.title, titleBaseline + 10)
+    val detail = max(usual.detail, title + titleHeight - titleBaseline + detailBaseline + 2)
+    return PinholeCardLines(
+        title,
+        detail,
+        max(usual.height, detail + detailHeight - detailBaseline + 10),
+    )
+}
+
+internal fun pinholeLabelGap(firstHeight: Float, firstBaseline: Float, secondBaseline: Float) =
+    max(15f, firstHeight - firstBaseline + secondBaseline)
+
 internal class PinholeRoomAt(
     val grow: Float,
     val clip: Rect,
@@ -140,11 +164,6 @@ internal class PinholeRoomAt(
     val turn: Float,
 )
 
-/**
- * Where everything sits on a stage of [width] by [height] dp, with words that end at [headerBottom]
- * and a navigation bar [bottomInset] tall. On a [wide] stage the words and buttons take the left
- * and the room the right.
- */
 internal class PinholeLayout(
     val width: Float,
     val height: Float,
@@ -152,8 +171,10 @@ internal class PinholeLayout(
     headerBottom: Float,
     val wide: Boolean,
     findsHeight: Float = PinholeSizes.Finds,
+    val lines: PinholeCardLines = PinholeCardLines(),
 ) {
     val wordsWidth: Float = wordsWidth(width, wide)
+    val header: Rect = Rect(0f, 0f, wordsWidth + 32, headerBottom)
     val findsTop: Float = max(122f, headerBottom + 14)
     val finds: Boolean
     val card: Rect
@@ -172,19 +193,23 @@ internal class PinholeLayout(
             val notWidth = (wordsWidth - 10) * .38f
             notNow = Rect(Offset(16f, bottom - 48), Size(notWidth, 48f))
             action = Rect(notNow.right + 10, notNow.top, 16 + wordsWidth, bottom)
-            result = Rect(16f, bottom - 66, 16 + wordsWidth, bottom)
+            result = Rect(16f, bottom - lines.height, 16 + wordsWidth, bottom)
             finds = height > 760 && notNow.top - 16 - findsTop >= findsHeight
         } else {
-            val foot = height - max(0f, bottomInset - PinholeSizes.Foot)
-            val cardBottom = foot - 106
+            val foot = foot(height, bottomInset)
+            val cardBottom = cardBottom(height, bottomInset, lines)
             finds = height > 760 && cardBottom - findsTop - findsHeight >= 360
-            val top = findsTop + if (finds) findsHeight else 0f
+            val top =
+                min(
+                    findsTop + if (finds) findsHeight else 0f,
+                    max(0f, cardBottom - PinholeSizes.MinRoom),
+                )
             card = Rect(16f, top, width - 16, max(top, cardBottom))
-            hole = Offset(width / 2, foot - 148)
+            hole = Offset(width / 2, foot - 148 - lift(lines))
             val notWidth = (width - 42) * .38f
             notNow = Rect(Offset(16f, foot - 92), Size(notWidth, 48f))
             action = Rect(notNow.right + 10, notNow.top, width - 16, foot - 44)
-            result = Rect(Offset(16f, foot - 104), Size(width - 32, 66f))
+            result = Rect(16f, foot - 38 - lines.height, width - 16, foot - 38)
         }
         val wallWidth = card.width * .62f
         // A short room keeps its wall above the board.
@@ -223,5 +248,25 @@ internal class PinholeLayout(
     companion object {
         fun wordsWidth(width: Float, wide: Boolean): Float =
             if (wide) width * .42f - 32 else width - 32
+
+        fun headerRoom(
+            height: Float,
+            bottomInset: Float,
+            wide: Boolean,
+            lines: PinholeCardLines,
+        ): Float =
+            max(
+                0f,
+                if (wide) height - max(16f, bottomInset) - 48 - 8
+                else cardBottom(height, bottomInset, lines) - PinholeSizes.MinRoom - 14,
+            )
+
+        private fun foot(height: Float, bottomInset: Float) =
+            height - max(0f, bottomInset - PinholeSizes.Foot)
+
+        private fun lift(lines: PinholeCardLines) = lines.height - PinholeSizes.Result
+
+        private fun cardBottom(height: Float, bottomInset: Float, lines: PinholeCardLines) =
+            foot(height, bottomInset) - 106 - lift(lines)
     }
 }

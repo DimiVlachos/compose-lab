@@ -152,6 +152,60 @@ class PinholeRoomGeometryTest {
         assertEquals(without.card.bottom - 16f, with.card.bottom)
     }
 
+    @Test
+    fun atTheUsualTextSizeTheCardsLinesStayWhereTheyAre() {
+        val lines = pinholeCardLines(18f, 15f, 15f, 12f)
+        assertEquals(29f, lines.title)
+        assertEquals(48f, lines.detail)
+        assertEquals(PinholeSizes.Result, lines.height)
+    }
+
+    @Test
+    fun largerTextKeepsBothLinesInsideTheCard() {
+        val lines = pinholeCardLines(36f, 30f, 30f, 24f)
+        assertTrue(lines.title - 30f >= 0f)
+        assertTrue(lines.detail - 24f >= lines.title + 6f, "the lines overlap")
+        assertTrue(lines.height >= lines.detail + 6f, "the detail runs out of the card")
+    }
+
+    @Test
+    fun aTallerCardPushesTheHoleAndTheRoomUpWithIt() {
+        val usual = PinholeLayout(360f, 640f, 0f, 126f, false)
+        val tall =
+            PinholeLayout(360f, 640f, 0f, 126f, false, lines = PinholeCardLines(height = 96f))
+        assertEquals(usual.result.bottom, tall.result.bottom)
+        assertEquals(usual.hole.y - 30f, tall.hole.y)
+        assertEquals(usual.card.bottom - 30f, tall.card.bottom)
+        assertTrue(tall.result.top >= tall.hole.y + PinholeSizes.Ring)
+    }
+
+    @Test
+    fun theRoomKeepsItsHeightUnderAnyWords() {
+        for (stage in stages) {
+            val limit =
+                PinholeLayout.headerRoom(
+                    stage.height,
+                    stage.bottomInset,
+                    stage.wide,
+                    PinholeCardLines(),
+                )
+            val layout =
+                PinholeLayout(stage.width, stage.height, stage.bottomInset, 2000f, stage.wide)
+            if (stage.wide) {
+                assertTrue(limit <= layout.notNow.top, stage.name)
+            } else {
+                assertEquals(PinholeSizes.MinRoom, layout.card.height, stage.name)
+                assertTrue(limit <= layout.card.top, stage.name)
+            }
+        }
+    }
+
+    @Test
+    fun theSecondLineBesideTheHoleOnlyMovesDownForTallText() {
+        assertEquals(15f, pinholeLabelGap(15f, 12f, 11f))
+        assertEquals(30f, pinholeLabelGap(30f, 24f, 24f))
+    }
+
     private fun Rect.holds(other: Rect) =
         other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
 }
