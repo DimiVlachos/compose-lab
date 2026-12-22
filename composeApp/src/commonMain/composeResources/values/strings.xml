@@ -1493,4 +1493,35 @@
     <string name="secretmirror_travel_spoken">736 dollars and 80 cents</string>
     <string name="secretmirror_travel_place">Birch Motel</string>
     <string name="secretmirror_travel_last">−$118</string>
+    <string name="charcoalrubbing_notes">‹ Notes</string>
+    <string name="charcoalrubbing_put_away">Put away</string>
+    <string name="charcoalrubbing_copy_text">Copy text</string>
+    <string name="charcoalrubbing_rub_all">Rub it all</string>
+    <string name="charcoalrubbing_rubbing">Rubbing…</string>
+    <string name="charcoalrubbing_lift">Lift the sheet</string>
+    <string name="charcoalrubbing_undo">Undo</string>
+    <string name="charcoalrubbing_rub_hint">Rub over the words</string>
+    <string name="charcoalrubbing_reading">Reading the plaque</string>
+    <string name="charcoalrubbing_lines_up">%1$d of %2$d lines up</string>
+    <string name="charcoalrubbing_all_up">Every line is up</string>
+    <plurals name="charcoalrubbing_copied">
+        <item quantity="one">%1$d line copied</item>
+        <item quantity="other">%1$d lines copied</item>
+    </plurals>
+    <plurals name="charcoalrubbing_edit_kept">
+        <item quantity="one">Your edited line stays in the note</item>
+        <item quantity="other">Your %1$d edited lines stay in the note</item>
+    </plurals>
+    <string name="charcoalrubbing_photo">Photo of a bronze plaque on a stone wall</string>
+    <string name="charcoalrubbing_field">Text copied from the photo</string>
+    <string name="charcoalrubbing_said_draped">Paper laid over the photo. Rub over the words, or choose Rub it all.</string>
+    <string name="charcoalrubbing_said_words_back">The words go back to the sheet</string>
+    <string name="charcoalrubbing_said_put_away">Paper put away</string>
+    <string name="charcoalrubbing_said_all_read">Every line is up. Lift the sheet to copy them.</string>
+    <string name="charcoalrubbing_said_read">Read: %1$s</string>
+    <string name="charcoalrubbing_said_nothing">Nothing was rubbed, so nothing was copied</string>
+    <plurals name="charcoalrubbing_said_copied">
+        <item quantity="one">%1$d line copied into the note</item>
+        <item quantity="other">%1$d lines copied into the note</item>
+    </plurals>
 </resources>

@@ -172,18 +172,33 @@ internal fun bakeAtlas(
     measurer: TextMeasurer,
     plaque: FontFamily,
     note: FontFamily,
-): CharcoalRubbingAtlas {
+): CharcoalRubbingAtlas = prepareAtlas(chars, measurer, plaque, note)()
+
+// Off-main text layout isn't known to be safe on skiko, so the glyphs are laid out and rasterised
+// on the caller's thread; what this returns belongs on a background one.
+internal fun prepareAtlas(
+    chars: Set<Char>,
+    measurer: TextMeasurer,
+    plaque: FontFamily,
+    note: FontFamily,
+): () -> CharcoalRubbingAtlas {
     val ordered = chars.toList()
+    val from = GlyphRaster(measurer, plaque, FontWeight.Bold)
+    val to = GlyphRaster(measurer, note, FontWeight.Medium)
+    val glyphs = ordered.map { from.of(it) to to.of(it) }
+    return { morphs(ordered, glyphs.map { (a, b) -> signedDistance(a) to signedDistance(b) }) }
+}
+
+private fun morphs(
+    ordered: List<Char>,
+    fields: List<Pair<FloatArray, FloatArray>>,
+): CharcoalRubbingAtlas {
     val cell = LETTER_CELL
     val width = cell * LETTER_FRAMES
     val height = cell * ordered.size
     val pixels = IntArray(width * height)
     val grain = valueNoise(cell, cell, 3.1f, 61)
-    val from = GlyphField(measurer, plaque, FontWeight.Bold)
-    val to = GlyphField(measurer, note, FontWeight.Medium)
-    ordered.forEachIndexed { row, char ->
-        val a = from.of(char)
-        val b = to.of(char)
+    fields.forEachIndexed { row, (a, b) ->
         for (frame in 0 until LETTER_FRAMES) {
             val t = frame / (LETTER_FRAMES - 1f)
             val rough = (1 - t) * (1 - t)
@@ -205,14 +220,14 @@ internal fun bakeAtlas(
     )
 }
 
-private class GlyphField(
+private class GlyphRaster(
     private val measurer: TextMeasurer,
     private val font: FontFamily,
     private val weight: FontWeight,
 ) {
     private val size = LETTER_CAP / capRatio(measurer, font, weight)
 
-    fun of(char: Char): FloatArray {
+    fun of(char: Char): IntArray {
         val cell = LETTER_CELL
         val one = Density(1f, 1f)
         val layout =
@@ -239,13 +254,17 @@ private class GlyphField(
                     ),
             )
         }
-        val pixels = IntArray(cell * cell).also { bitmap.readPixels(it) }
-        val ink = BooleanArray(cell * cell) { (pixels[it] ushr 24) > 127 }
-        val outside = distanceToInk(ink, cell, cell)
-        val inside = distanceToInk(BooleanArray(cell * cell) { !ink[it] }, cell, cell)
-        return FloatArray(cell * cell) {
-            inside[it] - outside[it] + ((pixels[it] ushr 24) / 255f - .5f) * .6f
-        }
+        return IntArray(cell * cell).also { bitmap.readPixels(it) }
+    }
+}
+
+private fun signedDistance(pixels: IntArray): FloatArray {
+    val cell = LETTER_CELL
+    val ink = BooleanArray(cell * cell) { (pixels[it] ushr 24) > 127 }
+    val outside = distanceToInk(ink, cell, cell)
+    val inside = distanceToInk(BooleanArray(cell * cell) { !ink[it] }, cell, cell)
+    return FloatArray(cell * cell) {
+        inside[it] - outside[it] + ((pixels[it] ushr 24) / 255f - .5f) * .6f
     }
 }
 
