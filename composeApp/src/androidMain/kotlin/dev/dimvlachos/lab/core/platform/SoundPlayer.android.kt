@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import co.touchlab.kermit.Logger
 import dev.dimvlachos.lab.resources.Res
 import java.io.File
+import java.util.concurrent.Executors
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,6 +46,10 @@ private class SoundPoolPlayer(private val context: Context) : SoundPlayer {
                     .build(),
             )
             .build()
+
+    // Starting a stream can hold its caller for longer than a frame, so every stream is worked from
+    // one other thread, in order.
+    private val streams = Executors.newSingleThreadExecutor()
     private val ids = mutableMapOf<Sound, Int>()
     private val ready = mutableSetOf<Int>()
     private val loops = mutableMapOf<LiveLoop, Sound>()
@@ -99,7 +104,11 @@ private class SoundPoolPlayer(private val context: Context) : SoundPlayer {
     override fun play(sound: Sound, volume: Float, rate: Float) {
         val id = readyId(sound) ?: return
         val v = volume.coerceIn(0f, 1f)
-        pool.play(id, v, v, OneShotPriority, 0, rate.coerceIn(0.5f, 2f))
+        onStreams { pool.play(id, v, v, OneShotPriority, 0, rate.coerceIn(0.5f, 2f)) }
+    }
+
+    private fun onStreams(work: () -> Unit) {
+        if (!released) streams.execute(work)
     }
 
     override fun loop(sound: Sound, volume: Float): SoundLoop {
@@ -113,8 +122,9 @@ private class SoundPoolPlayer(private val context: Context) : SoundPlayer {
     fun release() {
         if (released) return
         loops.keys.toList().forEach { it.stop() }
+        onStreams { pool.release() }
         released = true
-        pool.release()
+        streams.shutdown()
     }
 
     /** A looping stream of [sound]. It outranks one-shots, so a burst of clicks never takes it. */
@@ -123,17 +133,19 @@ private class SoundPoolPlayer(private val context: Context) : SoundPlayer {
 
         override fun start(volume: Float) {
             val id = ids[sound] ?: return
-            if (stream != 0) pool.stop(stream)
-            stream = pool.play(id, volume, volume, LoopPriority, -1, 1f)
+            onStreams {
+                if (stream != 0) pool.stop(stream)
+                stream = pool.play(id, volume, volume, LoopPriority, -1, 1f)
+            }
         }
 
-        override fun setVolume(volume: Float) = pool.setVolume(stream, volume, volume)
+        override fun setVolume(volume: Float) = onStreams { pool.setVolume(stream, volume, volume) }
 
-        override fun pause() = pool.pause(stream)
+        override fun pause() = onStreams { pool.pause(stream) }
 
-        override fun resume() = pool.resume(stream)
+        override fun resume() = onStreams { pool.resume(stream) }
 
-        override fun stop() = pool.stop(stream)
+        override fun stop() = onStreams { pool.stop(stream) }
     }
 
     private companion object {

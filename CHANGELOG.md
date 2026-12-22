@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - **Hold it to the light** (`watermark`): an edge swipe above the bottom 200 dp while the sheet was lifted went back to the catalog. Back now lowers the sheet as the gesture goes, springing back up if you let go early, and a drag that starts near an edge on the middle 200 dp of the sheet still moves the sheet.
+- **Sounds on Android**: starting a sound could hold up the frame it was played in by several milliseconds. Sounds now start from their own thread.
 
 ## [0.5.0] - 2026-12-18
 
