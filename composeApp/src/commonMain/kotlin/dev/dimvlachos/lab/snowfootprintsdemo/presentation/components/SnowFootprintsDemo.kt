@@ -12,9 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.scale
 import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.demo.demoInsets
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowFootprintsMap
+import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowFootprintsSounds
 import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowFootprintsState
 import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowScene
+import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowSoundBoard
 import dev.dimvlachos.lab.core.presentation.components.touch.drawTouch
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.snowfootprintsdemo.SnowFootprintsDemos
@@ -75,6 +78,8 @@ internal fun SnowFootprintsDemo(
     }
     LaunchedEffect(state.replay) { if (!state.replay) hand.stop() }
 
+    val player = rememberSoundPlayer(SnowFootprintsSounds)
+    val sounds = remember(player) { SnowSoundBoard(player) }
     val insets = demoInsets(state)
     val touch = LabTheme.colors.touch
     Box(Modifier.fillMaxSize()) {
@@ -86,6 +91,7 @@ internal fun SnowFootprintsDemo(
                 hand.stop()
                 if (state.replay) state.endReplay()
             },
+            onEvent = sounds::hear,
             bakeOn = bakeOn,
         )
         Canvas(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
