@@ -54,6 +54,7 @@ internal data class LetterFlight(
     val cap: Float,
     val x: Float,
     val baseline: Float,
+    val visible: Float = 1f,
 )
 
 internal fun wordsOf(line: String): List<Int> {
