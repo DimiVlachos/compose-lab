@@ -1597,4 +1597,31 @@
     </plurals>
     <string name="singingglasses_zero">0 decibels</string>
     <string name="singingglasses_band_said">%1$s, %2$s</string>
+    <string name="snowfootprints_sharing_with">You and %1$s are sharing</string>
+    <string name="snowfootprints_cant_see">%1$s can’t see you</string>
+    <string name="snowfootprints_hour_left">1 hour left</string>
+    <string name="snowfootprints_minutes_left">%1$d min left</string>
+    <string name="snowfootprints_sharing_ended">Sharing ended</string>
+    <string name="snowfootprints_hidden">Location hidden</string>
+    <string name="snowfootprints_here">%1$s’s here</string>
+    <string name="snowfootprints_walking">Walking to you · %1$d min away</string>
+    <string name="snowfootprints_hint">Brush the snow off the trail for more time</string>
+    <string name="snowfootprints_hint_ended">%1$s’s trail is under the snow</string>
+    <string name="snowfootprints_stop">Stop</string>
+    <string name="snowfootprints_share_again">Share again</string>
+    <string name="snowfootprints_you">You</string>
+    <string name="snowfootprints_map">Map under snow. %1$s, walking to you, %2$d min away</string>
+    <string name="snowfootprints_map_here">Map under snow. %1$s is here</string>
+    <string name="snowfootprints_map_hidden">Map under snow. %1$s, location hidden</string>
+    <string name="snowfootprints_brush">Brush the snow off %1$s’s trail to add time</string>
+    <string name="snowfootprints_add_time">Add time</string>
+    <string name="snowfootprints_said_stopped">Sharing stopped. Your locations are hidden.</string>
+    <string name="snowfootprints_said_hour_up">The hour is up. Your locations are hidden.</string>
+    <string name="snowfootprints_said_started">Sharing with %1$s for 1 hour.</string>
+    <string name="snowfootprints_said_brushing">Brushing the trail.</string>
+    <string name="snowfootprints_said_hour">1 hour left.</string>
+    <plurals name="snowfootprints_said_minutes">
+        <item quantity="one">%1$d minute left.</item>
+        <item quantity="other">%1$d minutes left.</item>
+    </plurals>
 </resources>

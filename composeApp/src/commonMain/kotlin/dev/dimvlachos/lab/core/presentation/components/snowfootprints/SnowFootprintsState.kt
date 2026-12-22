@@ -31,7 +31,7 @@ private const val FillingMinutes = 10f
 private const val PressSeconds = .42f
 private const val PressGap = .084f
 private const val PanLimit = 40f
-private const val MaxPowder = 90
+internal const val MaxPowder = 90
 private const val Substep = 1f / 90f
 
 internal fun smooth(from: Float, to: Float, value: Float): Float {

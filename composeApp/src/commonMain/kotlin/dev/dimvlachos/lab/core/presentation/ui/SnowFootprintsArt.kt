@@ -16,6 +16,30 @@ internal object SnowTownPaint {
     val LampCore = Color(0xFFFFC460)
     val LampMid = Color(0xFFFFB050)
     val LampEdge = Color(0xFFFFAA46)
+
+    val FaceBackground = Color(0xFFD9A04C)
+    val Coat = Color(0xFF2F4A6B)
+    val Neck = Color(0xFFC9864F)
+    val Scarf = Color(0xFFB8473A)
+    val Skin = Color(0xFFD99A66)
+    val Beard = Color(0xFF5A3A22)
+    val Hat = Color(0xFFB8473A)
+    val HatBrim = Color(0xFFD8695A)
+    val Bobble = Color(0xFFF4ECE2)
+    val Eyes = Color(0xFF2C1E14)
+
+    val Bristles =
+        listOf(Color(0xFFD8BD8A), Color(0xFFB99A63), Color(0xFFECD9B0), Color(0xFF8F744A))
+    val WoodLight = Color(0xFFE2AE72)
+    val WoodMid = Color(0xFFC1864A)
+    val WoodDark = Color(0xFF8A5628)
+    val HandleHole = Color(0xFF5B3718)
+    val WoodGrain = Color(0x40502D0F)
+    val WoodShine = Color(0x8CFFF0D2)
+
+    val MarkerRim = Color(0xFFFFFFFF)
+    val MeShadow = Color(0x73142446)
+    val FriendShadow = Color(0x6B142446)
 }
 
 internal class SnowFootprintsColors(
@@ -41,6 +65,8 @@ internal class SnowFootprintsColors(
     val labelShadow: Color,
     val drift: List<Pair<Float, Color>>,
     val brushShadow: Color,
+    val meInk: Color,
+    val meGlow: Color,
 ) {
     internal companion object {
         val Light =
@@ -71,6 +97,8 @@ internal class SnowFootprintsColors(
                         1f to Color(0xFFB9C8E0),
                     ),
                 brushShadow = Color(0x80263A68),
+                meInk = Color(0xFF17315F),
+                meGlow = Color(0xFFFFFFFF),
             )
 
         val Dark =
@@ -96,6 +124,8 @@ internal class SnowFootprintsColors(
                 labelShadow = Color(0xD9081024),
                 drift = listOf(0f to Color(0xFF8B9CBD), 1f to Color(0xFF4A5A7A)),
                 brushShadow = Color(0x99030712),
+                meInk = Color(0xFFDFE9FF),
+                meGlow = Color(0xFF0A1430),
             )
     }
 }
