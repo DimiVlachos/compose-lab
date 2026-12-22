@@ -1474,4 +1474,23 @@
     <string name="secretmirror_said_hidden">Balances hidden. Stand the mirror on a ring to read one</string>
     <string name="secretmirror_said_shown">Balances shown</string>
     <string name="secretmirror_said_put_away">Mirror put away. Balances are private</string>
+    <string name="secretmirror_bank">Ridgeline Credit Union</string>
+    <string name="secretmirror_checking">Everyday Checking</string>
+    <string name="secretmirror_checking_short">CHECKING</string>
+    <string name="secretmirror_checking_amount">$4,218.36</string>
+    <string name="secretmirror_checking_spoken">4,218 dollars and 36 cents</string>
+    <string name="secretmirror_checking_place">Fernway Market</string>
+    <string name="secretmirror_checking_last">−$62</string>
+    <string name="secretmirror_savings">Rainy Day Savings</string>
+    <string name="secretmirror_savings_short">SAVINGS</string>
+    <string name="secretmirror_savings_amount">$18,940.07</string>
+    <string name="secretmirror_savings_spoken">18,940 dollars and 7 cents</string>
+    <string name="secretmirror_savings_place">Interest</string>
+    <string name="secretmirror_savings_last">+$31</string>
+    <string name="secretmirror_travel">Travel Card</string>
+    <string name="secretmirror_travel_short">TRAVEL</string>
+    <string name="secretmirror_travel_amount">$736.80</string>
+    <string name="secretmirror_travel_spoken">736 dollars and 80 cents</string>
+    <string name="secretmirror_travel_place">Birch Motel</string>
+    <string name="secretmirror_travel_last">−$118</string>
 </resources>

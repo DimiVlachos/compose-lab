@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,13 +22,13 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -38,8 +37,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -47,10 +47,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
 import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.bookshelf.shelf.ShelfTextBakers
@@ -86,7 +87,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
 
-private val Sounds =
+internal val SecretMirrorSounds =
     setOf(
         Sound.SecretMirrorFall,
         Sound.SecretMirrorRise,
@@ -124,6 +125,7 @@ internal fun SecretMirrorAccounts(
     accounts: List<MirrorAccount>,
     bankName: String,
     modifier: Modifier = Modifier,
+    sounds: SoundPlayer = rememberSoundPlayer(SecretMirrorSounds),
     onTouch: () -> Unit = {},
 ) {
     require(accounts.size == 3) { "The card has three rings" }
@@ -149,19 +151,19 @@ internal fun SecretMirrorAccounts(
         )
 
     var notice by remember { mutableStateOf("") }
-    Listen(state) { notice = it }
-    LifecycleResumeEffect(state) {
-        onPauseOrDispose {
-            state.leave()
-            notice = ""
-        }
+    Listen(state, sounds) { notice = it }
+    // Only on leaving the front: a Watch disposes this screen too, and there the mirror moves home.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        state.leave()
+        notice = ""
     }
-    val reading = state.reading
     // A notice from before a reading is not said again when the mirror leaves the ring.
-    LaunchedEffect(reading) { if (reading != null) notice = "" }
+    LaunchedEffect(state) {
+        snapshotFlow { state.reading }.collect { if (it != null) notice = "" }
+    }
 
-    val still = rememberReducedMotion()
-    SideEffect { state.reducedMotion = still }
+    val reducedMotion = rememberReducedMotion()
+    SideEffect { state.reducedMotion = reducedMotion }
     LaunchedEffect(state, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var last = 0L
@@ -178,7 +180,7 @@ internal fun SecretMirrorAccounts(
             }
         }
     }
-    Bakes(state, accounts, words, colors, density)
+    val still = rememberBakes(state, accounts, words, colors, density)
 
     val spoken = accounts.map {
         val line =
@@ -226,21 +228,23 @@ internal fun SecretMirrorAccounts(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val layout = state.layout ?: return@Canvas
-            val painter = state.bake?.painter ?: return@Canvas
+            val painter = still?.invoke(layout) ?: state.bake?.painter ?: return@Canvas
             with(painter) { draw(layout, state.progress, state.pose(), state.glint) }
         }
-        state.layout?.let { Nodes(state, it, accounts, spoken, words.title) }
-        BasicText(
-            reading?.let { spoken[it] } ?: notice,
-            Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            style = TextStyle(color = Color.Transparent),
+        state.layout?.let { Nodes(state, it, accounts, spoken, words.title) { touched() } }
+        // Not a text composable: that would compose and measure again on the frame the mirror
+        // lands.
+        Box(
+            Modifier.size(1.dp).semantics {
+                liveRegion = LiveRegionMode.Polite
+                text = AnnotatedString(state.reading?.let { spoken[it] } ?: notice)
+            },
         )
     }
 }
 
 @Composable
-private fun Listen(state: SecretMirrorState, say: (String) -> Unit) {
-    val sounds = rememberSoundPlayer(Sounds)
+private fun Listen(state: SecretMirrorState, sounds: SoundPlayer, say: (String) -> Unit) {
     val hidden by rememberUpdatedState(stringResource(Res.string.secretmirror_said_hidden))
     val shown by rememberUpdatedState(stringResource(Res.string.secretmirror_said_shown))
     val putAway by rememberUpdatedState(stringResource(Res.string.secretmirror_said_put_away))
@@ -267,15 +271,16 @@ private fun Listen(state: SecretMirrorState, say: (String) -> Unit) {
     }
 }
 
-// Until a new bake lands, the one before it is drawn stretched.
+// Until a new bake lands, the one before it is drawn stretched. A preview is a single frame, which
+// can't wait for another thread, so there it gets a bake to run as it draws.
 @Composable
-private fun Bakes(
+private fun rememberBakes(
     state: SecretMirrorState,
     accounts: List<MirrorAccount>,
     words: MirrorWords,
     colors: SecretMirrorColors,
     density: Float,
-) {
+): ((MirrorLayout) -> SecretMirrorPainter)? {
     val family =
         FontFamily(
             Font(Res.font.instrument_sans_medium, weight = FontWeight.Medium),
@@ -309,10 +314,19 @@ private fun Bakes(
         state.bake = MirrorBake(key, SecretMirrorPainter(art, text))
         state.ready = true
     }
+    if (!LocalInspectionMode.current) return null
+    return { layout ->
+        val text = setMirrorText(measurer, family, accounts, words, colors, layout, density)
+        SecretMirrorPainter(
+            bakeMirrorArtwork(layout, colors, text.blocks, text.labels),
+            text,
+        )
+    }
 }
 
 // The canvas has no semantics of its own. A balance is in these nodes only while the list is shown,
-// or while the mirror stands on its ring.
+// or while the mirror stands on its ring. Where the mirror is, is read inside the semantics, so
+// moving it recomposes nothing.
 @Composable
 private fun Nodes(
     state: SecretMirrorState,
@@ -320,6 +334,8 @@ private fun Nodes(
     accounts: List<MirrorAccount>,
     spoken: List<String>,
     title: String,
+    // A screen reader's action takes over from a tour as a finger does.
+    onTouch: () -> Unit,
 ) {
     val baseline = layout.titleBaseline
     Box(
@@ -337,6 +353,7 @@ private fun Nodes(
             role = Role.Button
             contentDescription = eye
             onClick {
+                onTouch()
                 state.toggle()
                 true
             }
@@ -352,33 +369,31 @@ private fun Nodes(
     }
     layout.rings.forEachIndexed { i, ring ->
         val half = Offset(layout.r, layout.r * MirrorOptics.Squash)
-        val area = Modifier.area(Rect(ring - half, ring + half))
-        if (state.reading == i) {
-            Box(area.semantics { contentDescription = spoken[i] })
-        } else {
-            val read = stringResource(Res.string.secretmirror_read, accounts[i].name)
-            Box(
-                area.semantics {
+        val read = stringResource(Res.string.secretmirror_read, accounts[i].name)
+        Box(
+            Modifier.area(Rect(ring - half, ring + half)).semantics {
+                if (state.reading == i) {
+                    contentDescription = spoken[i]
+                } else {
                     role = Role.Button
                     contentDescription = read
                     onClick {
+                        onTouch()
                         state.sendTo(i)
                         true
                     }
-                },
-            )
-        }
-    }
-    val mirror =
-        stringResource(
-            if (state.place == MirrorPlace.Parked) Res.string.secretmirror_mirror
-            else Res.string.secretmirror_put_away,
+                }
+            },
         )
+    }
+    val parked = stringResource(Res.string.secretmirror_mirror)
+    val out = stringResource(Res.string.secretmirror_put_away)
     Box(
         Modifier.mirrorArea(state, layout).semantics {
             role = Role.Button
-            contentDescription = mirror
+            contentDescription = if (state.place == MirrorPlace.Parked) parked else out
             onClick {
+                onTouch()
                 state.putAway()
                 true
             }

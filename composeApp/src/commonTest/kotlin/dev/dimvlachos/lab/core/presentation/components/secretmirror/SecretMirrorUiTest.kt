@@ -2,11 +2,19 @@ package dev.dimvlachos.lab.core.presentation.components.secretmirror
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ExperimentalComposeRuntimeApi
+import androidx.compose.runtime.RecomposeScope
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.tooling.CompositionObserver
+import androidx.compose.runtime.tooling.ObservableComposition
+import androidx.compose.runtime.tooling.setObserver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -64,6 +72,38 @@ private fun account(
         owed,
     )
 
+@OptIn(ExperimentalComposeRuntimeApi::class)
+private class ScopeCounter : CompositionObserver {
+    var entered = 0
+
+    override fun onBeginComposition(composition: ObservableComposition) = Unit
+
+    override fun onScopeEnter(scope: RecomposeScope) {
+        entered++
+    }
+
+    override fun onReadInScope(scope: RecomposeScope, value: Any) = Unit
+
+    override fun onScopeExit(scope: RecomposeScope) = Unit
+
+    override fun onEndComposition(composition: ObservableComposition) = Unit
+
+    override fun onScopeInvalidated(scope: RecomposeScope, value: Any?) = Unit
+
+    override fun onScopeDisposed(scope: RecomposeScope) = Unit
+}
+
+// Counts every scope of the whole composition it is called in, from the next recomposition on.
+@OptIn(ExperimentalComposeRuntimeApi::class)
+@Composable
+private fun Count(scopes: ScopeCounter) {
+    val composition = currentComposer.composition
+    DisposableEffect(composition) {
+        val handle = composition.setObserver(scopes)
+        onDispose { handle?.dispose() }
+    }
+}
+
 @OptIn(ExperimentalTestApi::class)
 class SecretMirrorUiTest {
     private class Owner : LifecycleOwner {
@@ -71,7 +111,11 @@ class SecretMirrorUiTest {
             LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
     }
 
-    private fun ComposeUiTest.stage(hidden: Boolean = true, owner: Owner = Owner()) =
+    private fun ComposeUiTest.stage(
+        hidden: Boolean = true,
+        owner: Owner = Owner(),
+        beside: @Composable () -> Unit = {},
+    ) =
         SecretMirrorState(hidden).also { state ->
             setContent {
                 CompositionLocalProvider(
@@ -81,6 +125,7 @@ class SecretMirrorUiTest {
                     Box(Modifier.size(402.dp, 760.dp)) {
                         SecretMirrorAccounts(state, Accounts, "Ridgeline Credit Union")
                     }
+                    beside()
                 }
             }
             waitUntil(timeoutMillis = 30_000) { state.ready }
@@ -216,6 +261,46 @@ class SecretMirrorUiTest {
         read("Travel Card")
         assertSaid(Travel)
         assertEquals(setOf("736", "dollars"), told())
+    }
+
+    @Test
+    fun reachingAndLeavingARingRecomposesNothing() = runComposeUiTest {
+        val scopes = ScopeCounter()
+        val state = stage { Count(scopes) }
+        val layout = state.layout!!
+        fun assertStill(moment: String) {
+            waitForIdle()
+            assertEquals(0, scopes.entered, moment)
+        }
+        fun dragTo(foot: Offset) {
+            onRoot().performTouchInput { moveTo(foot - Offset(0f, 25f)) }
+        }
+        scopes.entered = 0
+
+        onRoot().performTouchInput { down(layout.park - Offset(0f, 10f)) }
+        dragTo(layout.rings[0])
+        assertStill("on the first ring")
+        assertSaid(Checking)
+
+        dragTo((layout.rings[0] + layout.rings[1]) / 2f)
+        assertStill("between rings")
+        assertSaid("")
+
+        dragTo(layout.rings[1] + Offset(0f, 30f))
+        onRoot().performTouchInput {
+            advanceEventTime(200)
+            up()
+        }
+        assertStill("let go and landed")
+        assertSaid(Savings)
+
+        press("Put the mirror away")
+        assertStill("put away")
+        assertSaid("Mirror put away. Balances are private")
+
+        press("Show balances")
+        waitForIdle()
+        assertTrue(scopes.entered > 0, "the counter sees a recomposition")
     }
 
     // Watch, back and a reopen keep the bake, and the phone may have changed theme since.
