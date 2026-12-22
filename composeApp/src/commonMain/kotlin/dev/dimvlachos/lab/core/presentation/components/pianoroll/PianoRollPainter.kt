@@ -3,6 +3,7 @@ package dev.dimvlachos.lab.core.presentation.components.pianoroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.TextLayoutResult
@@ -42,8 +43,13 @@ private const val CaptionLine = 23f
 private const val LeastUnderline = .5f
 // How far a finger can pull the paper past its end.
 private const val PastEndSeconds = 4
+private const val LayoutsAFrame = 4
 private const val HoleValues = 6
 private const val LetterValues = 5
+internal const val PillWidth = 148f
+private const val PillIcon = 26f
+private const val PillText = 43f
+private const val PillPadding = 26f
 
 @Composable
 internal fun rememberPianoRollFonts(): Map<String, FontFamily> {
@@ -69,6 +75,7 @@ internal data class RollLabels(
     val done: String,
     val rewindSeconds: String,
     val timeOf: String,
+    val warming: String,
 )
 
 internal class RollFrame(
@@ -79,6 +86,8 @@ internal class RollFrame(
     val resumed: Boolean,
     val pill: String,
     val voice: String,
+    val warming: Float = 0f,
+    val listenLeft: Float? = null,
 )
 
 internal class RollFont(val size: Float, weight: Int, family: String) {
@@ -120,6 +129,7 @@ internal class RollType(
     val title = RollFont(min(35f, stage.articleWidth * .092f), 600, Serif)
     val byline = RollFont(13f, 500, Sans)
 
+    val wordCount = words.size
     val letterCount = words.sumOf { it.length }
 
     // Held apart from the cache, which the main thread fills while the sprites bake off it.
@@ -157,8 +167,14 @@ internal class RollType(
             )
         }
 
+    private var laidOut: RollLayout? = null
+
+    // The last one is kept, so the voice's can be made before the tap that brings its score in.
     fun layout(score: RollScore): RollLayout =
-        rollLayout(score, stage, { textWidth(word, it) }, { textWidth(caption, it) })
+        laidOut?.takeIf { it.score === score }
+            ?: rollLayout(score, stage, { textWidth(word, it) }, { textWidth(caption, it) }).also {
+                laidOut = it
+            }
 
     // A lone space is trailing white space, which a line's width may leave out.
     private fun textWidth(font: RollFont, text: String): Float =
@@ -557,9 +573,49 @@ private fun Canvas2D.fade(colors: PianoRollColors) {
     )
 }
 
+internal fun warmPillWidth(type: RollType, label: String): Float =
+    min(
+        max(PillWidth, PillText + PillPadding + type.width(type.layout(type.pill, label))),
+        type.stage.width - 32,
+    )
+
 private fun clock(time: Float): String {
     val seconds = max(0, time.roundToInt())
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
+
+private fun RollLabels.timeOf(time: Float, total: Float): String =
+    timeOf.replace("%1\$s", clock(time)).replace("%2\$s", clock(total))
+
+// Lazy, so that the measuring can be spread over frames.
+internal fun RollType.playerTexts(
+    labels: RollLabels,
+    voices: List<String>,
+    total: Float,
+): Sequence<TextLayoutResult> = sequence {
+    yield(layout(rewind, labels.rewindSeconds))
+    yield(layout(header, labels.done))
+    for (voice in voices) yield(layout(time, voice))
+    // A flick reaches a new second every frame, and no frame may measure text.
+    for (second in 0..total.roundToInt() + PastEndSeconds) {
+        val at = second.toFloat()
+        yield(layout(pillTime, clock(at)))
+        yield(layout(time, labels.timeOf(at, total)))
+    }
+}
+
+internal suspend fun RollType.measureAhead(texts: Sequence<TextLayoutResult>, may: () -> Boolean) {
+    var from = cached
+    suspend fun nextFrame() {
+        do withFrameNanos {} while (!may())
+        from = cached
+    }
+    nextFrame()
+    val left = texts.iterator()
+    while (left.hasNext()) {
+        left.next()
+        if (cached - from >= LayoutsAFrame) nextFrame()
+    }
 }
 
 internal class PianoRollPainter(
@@ -570,6 +626,7 @@ internal class PianoRollPainter(
 ) {
     private val lamp = Pattern2D(sprites.lamp)
 
+    // The batches are sized for the first article: a longer one swapped in is drawn in several.
     private val holes = FloatArray(type.letterCount * HoleValues)
     private var holeCount = 0
 
@@ -577,17 +634,9 @@ internal class PianoRollPainter(
     private val looseLetters = arrayOfNulls<TextLayoutResult>(type.letterCount)
     private var looseCount = 0
 
-    // A flick reaches a new second every frame, and no frame may measure text.
-    fun prepare(total: Float) {
-        for (second in 0..total.roundToInt() + PastEndSeconds) {
-            val at = second.toFloat()
-            type.layout(type.pillTime, clock(at))
-            type.layout(type.time, timeOf(at, total))
-        }
-    }
-
-    private fun timeOf(time: Float, total: Float): String =
-        labels.timeOf.replace("%1\$s", clock(time)).replace("%2\$s", clock(total))
+    private val whole = arrayOfNulls<TextLayoutResult>(type.wordCount)
+    private val wholeAt = FloatArray(type.wordCount * 2)
+    private var wholeCount = 0
 
     fun draw(c: Canvas2D, layout: RollLayout, frame: RollFrame) {
         val stage = layout.stage
@@ -689,25 +738,28 @@ internal class PianoRollPainter(
         val marked = frame.resumed && frame.pos > 0
         holeCount = 0
         looseCount = 0
-        c.fillStyle = colors.ink
+        wholeCount = 0
         for (word in layout.score.words) {
             val pose = layout.pose(word.index, frame.m, frame.pos, frame.scroll)
             val half = slotHalf(word)
             if (pose.y + half < top - 20 || pose.y - half > bottom + 20) continue
             val width = layout.places[word.index].width
             if (marked && word.index == current && m < 1) {
+                wholeWords(c)
                 c.globalAlpha = (1 - smooth(0f, .5f, pose.u)) * colors.mark
                 c.fillStyle = Case.mark
                 c.box(pose.x - width / 2 - 4, pose.y - 13, width + 8, 24f, 6f)
                 c.fill()
                 c.globalAlpha = 1f
-                c.fillStyle = colors.ink
             }
             val glyphs = type.word(word.text)
             val first = punched(pose.rollY - half + half / word.letters - stage.bar)
             if (first * pose.u <= 0) {
-                c.textAlign = "center"
-                c.fillText(glyphs.layout, pose.x, pose.y + middle(glyphs.layout, type.word.size))
+                if (wholeCount == whole.size) wholeWords(c)
+                whole[wholeCount] = glyphs.layout
+                wholeAt[wholeCount * 2] = pose.x
+                wholeAt[wholeCount * 2 + 1] = pose.y + middle(glyphs.layout, type.word.size)
+                wholeCount++
                 continue
             }
             val step = 2 * half / word.letters
@@ -717,6 +769,7 @@ internal class PianoRollPainter(
                 val gone = punched(pose.rollY + offset - stage.bar) * pose.u
                 val target = pose.y + offset * pose.u
                 if (j == hole && gone > .45f) {
+                    if (holeCount * HoleValues == holes.size) slots(c)
                     addHole(
                         pose.holeX,
                         target,
@@ -727,6 +780,7 @@ internal class PianoRollPainter(
                     )
                 }
                 if (gone < 1) {
+                    if (looseCount == looseLetters.size) letters(c)
                     addLetter(
                         glyphs.letters[j],
                         pose.x - width / 2 + glyphs.centres[j],
@@ -738,6 +792,27 @@ internal class PianoRollPainter(
                 }
             }
         }
+        wholeWords(c)
+    }
+
+    // Together, as each fillText of its own puts another matrix on the canvas.
+    private fun wholeWords(c: Canvas2D) {
+        if (wholeCount == 0) return
+        val scale = 1 / type.density
+        c.drawUnder { canvas ->
+            for (n in 0 until wholeCount) {
+                val layout = whole[n] ?: continue
+                canvas.save()
+                canvas.translate(
+                    wholeAt[n * 2] - type.width(layout) / 2,
+                    wholeAt[n * 2 + 1] - layout.firstBaseline / type.density,
+                )
+                canvas.scale(scale, scale)
+                layout.multiParagraph.paint(canvas, colors.ink)
+                canvas.restore()
+            }
+        }
+        wholeCount = 0
     }
 
     private fun addHole(
@@ -794,6 +869,7 @@ internal class PianoRollPainter(
         c.fillStyle = lamp
         c.fill()
         c.restore()
+        holeCount = 0
     }
 
     private fun slotPath(c: Canvas2D, dx: Float, dy: Float, grow: Float) {
@@ -845,6 +921,7 @@ internal class PianoRollPainter(
                 canvas.restore()
             }
         }
+        looseCount = 0
     }
 
     private fun machine(c: Canvas2D, layout: RollLayout, frame: RollFrame, m: Float) {
@@ -926,7 +1003,7 @@ internal class PianoRollPainter(
             c.box(stage.cardLeft, y, stage.width - stage.cardLeft, stage.height, 22f)
             c.fill()
             c.fillStyle = colors.muted
-            c.write(type, type.time, timeOf(frame.pos, total), stage.captionLeft, y + 19)
+            c.write(type, type.time, labels.timeOf(frame.pos, total), stage.captionLeft, y + 19)
             c.write(
                 type,
                 type.time,
@@ -1009,7 +1086,8 @@ internal class PianoRollPainter(
     }
 
     private fun pill(c: Canvas2D, stage: RollStage, frame: RollFrame, total: Float, m: Float) {
-        val width = lerp(148f, 54f, m)
+        val open = lerp(PillWidth, warmPillWidth(type, labels.warming), frame.warming)
+        val width = lerp(open, 54f, m)
         val height = lerp(48f, 54f, m)
         val x = lerp(stage.listenX, stage.playX, m)
         val y = stage.controlsY
@@ -1019,21 +1097,38 @@ internal class PianoRollPainter(
         c.save()
         c.clip()
         c.fillStyle = colors.accentInk
-        val icon = x - lerp(48f, 0f, m)
+        val icon = x - lerp(open / 2 - PillIcon, 0f, m)
         val t = frame.pauseIcon
         // The play triangle is cut into two four-point halves, so each can turn into a pause bar.
         morph(c, icon, y, t, PlayLeft, PauseLeft)
         morph(c, icon, y, t, PlayRight, PauseRight)
-        if (m < 1) {
-            val shown = 1 - smooth(0f, .75f, m)
-            c.globalAlpha = shown
-            c.write(type, type.pill, frame.pill, icon + 17, y + .5f)
-            val labelWidth = type.width(type.layout(type.pill, frame.pill))
-            c.globalAlpha = shown * .72f
-            val left = clock(total - max(0f, frame.pos))
-            c.write(type, type.pillTime, left, icon + 24 + labelWidth, y + 1)
-        }
+        if (m < 1)
+            pillLabels(c, frame, total, 1 - smooth(0f, .75f, m), icon + PillText - PillIcon, y)
         c.restore()
+    }
+
+    private fun pillLabels(
+        c: Canvas2D,
+        frame: RollFrame,
+        total: Float,
+        shown: Float,
+        x: Float,
+        y: Float,
+    ) {
+        val idle = shown * (1 - smooth(0f, .5f, frame.warming))
+        if (idle > 0) {
+            c.globalAlpha = idle
+            c.write(type, type.pill, frame.pill, x, y + .5f)
+            val labelWidth = type.width(type.layout(type.pill, frame.pill))
+            c.globalAlpha = idle * .72f
+            val left = clock(frame.listenLeft ?: (total - max(0f, frame.pos)))
+            c.write(type, type.pillTime, left, x + 7 + labelWidth, y + 1)
+        }
+        val waiting = shown * smooth(.5f, 1f, frame.warming)
+        if (waiting > 0) {
+            c.globalAlpha = waiting
+            c.write(type, type.pill, labels.warming, x, y + .5f)
+        }
     }
 
     private fun morph(

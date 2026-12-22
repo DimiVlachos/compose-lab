@@ -128,7 +128,7 @@ internal class PianoRollState(score: RollScore) {
     var voice: RollVoice = RollVoice.Silent
     var onEvent: ((PianoRollEvent) -> Unit)? = null
 
-    private class Spring(val to: Float, val rate: Float)
+    private class Spring(val to: Float, val rate: Float, val exact: Boolean)
 
     private class Drag(
         val onPaper: Boolean,
@@ -157,6 +157,18 @@ internal class PianoRollState(score: RollScore) {
     val seeking: Boolean
         get() = spring != null
 
+    val folding: Boolean
+        get() = m != if (mode == PianoRollMode.Roll) 1f else 0f
+
+    val atStart: Boolean
+        get() =
+            mode == PianoRollMode.Article &&
+                !warming &&
+                !resumed &&
+                m == 0f &&
+                pos == -RollLead &&
+                scroll == 0f
+
     val settled: Boolean
         get() =
             drag == null &&
@@ -167,7 +179,7 @@ internal class PianoRollState(score: RollScore) {
                 speed == 0f &&
                 scrollSpeed == 0f &&
                 morphSpeed == 0f &&
-                m == (if (mode == PianoRollMode.Roll) 1f else 0f) &&
+                !folding &&
                 pauseIcon == 0f &&
                 pos >= -RollLead &&
                 pos <= score.total
@@ -201,6 +213,13 @@ internal class PianoRollState(score: RollScore) {
 
     private val atEnd: Boolean
         get() = pos >= score.total - .7f
+
+    val listenLeft: Float
+        get() {
+            val next = voice.score ?: score
+            val from = if (next === score) pos else score.carry(pos, next)
+            return next.total - from.coerceAtLeast(0f)
+        }
 
     private fun open(layout: RollLayout) {
         if (m <= 0f) {
@@ -297,15 +316,31 @@ internal class PianoRollState(score: RollScore) {
     }
 
     fun stepWord(by: Int) {
-        if (mode != PianoRollMode.Roll) return
-        val next = (score.wordAt(spring?.to ?: pos) + by).coerceIn(0, score.words.lastIndex)
-        if (playing) toggle(false)
-        seek(score.words[next].start + .04f, KeyRate)
+        val at = spring?.to ?: pos
+        val from = if (at < score.words[0].start) -1 else score.wordAt(at)
+        seekWord(from + by)
     }
 
-    private fun seek(to: Float, rate: Float) {
+    fun seekWord(word: Int) {
+        if (mode != PianoRollMode.Roll) return
+        val next = word.coerceIn(0, score.words.lastIndex)
+        if (playing) toggle(false)
+        val aim = score.words[next]
+        seek(aim.start + min(.04f, (aim.end - aim.start) / 2), KeyRate, exact = true)
+    }
+
+    // A screen reader scrolls the article without a finger.
+    fun scrollPage(by: Float) {
+        val layout = layout ?: return
+        if (mode != PianoRollMode.Article) return
+        scrollSpeed = 0f
+        scroll = (scroll + by).coerceIn(0f, layout.articleHeight)
+        frame++
+    }
+
+    private fun seek(to: Float, rate: Float, exact: Boolean = false) {
         voice.hush()
-        spring = Spring(to.coerceIn(-RollLead, score.total), rate)
+        spring = Spring(to.coerceIn(-RollLead, score.total), rate, exact)
         frame++
     }
 
@@ -449,7 +484,16 @@ internal class PianoRollState(score: RollScore) {
         if (spring != null) {
             speed += (spring.rate * spring.rate * (spring.to - pos) - 2 * spring.rate * speed) * h
             pos += speed * h
-            if (abs(spring.to - pos) < .06f && abs(speed) < 1) this.spring = null
+            // A word can be shorter than the spring's last stretch and the glide after it.
+            val near = if (spring.exact) .002f else .06f
+            val slow = if (spring.exact) .05f else 1f
+            if (abs(spring.to - pos) < near && abs(speed) < slow) {
+                if (spring.exact) {
+                    pos = spring.to
+                    speed = 0f
+                }
+                this.spring = null
+            }
             return
         }
         val runs = playing && mode == PianoRollMode.Roll

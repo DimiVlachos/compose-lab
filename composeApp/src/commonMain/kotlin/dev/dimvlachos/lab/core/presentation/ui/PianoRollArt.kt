@@ -24,6 +24,7 @@ internal class PianoRollColors(
     val holeEdge: Color,
     val holeGlow: Float,
     val mark: Float,
+    val focusRing: Color,
 ) {
     internal companion object {
         val Light =
@@ -49,6 +50,7 @@ internal class PianoRollColors(
                 holeEdge = Color(0xFF4A2F14),
                 holeGlow = .13f,
                 mark = .22f,
+                focusRing = Color(0xFF7A6F61),
             )
         val Dark =
             PianoRollColors(
@@ -73,6 +75,7 @@ internal class PianoRollColors(
                 holeEdge = Color(0xFF0C0906),
                 holeGlow = .2f,
                 mark = .3f,
+                focusRing = Color(0xFFF2C27A),
             )
     }
 }

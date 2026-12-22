@@ -246,6 +246,44 @@ class PianoRollStateTest {
     }
 
     @Test
+    fun `stepping onto a very short word lands inside it`() {
+        for (length in listOf(.02f, .03f)) {
+            val short = 40
+            val words = score.words.toMutableList()
+            words[short] = words[short].copy(end = words[short].start + length)
+            words[short + 1] = words[short + 1].copy(start = words[short].end)
+            val tight = RollScore(words, score.sentences, score.total, score.source)
+            val state = PianoRollState(tight)
+            state.layout(testLayout(phone, tight))
+            state.listening(3f)
+            state.seekWord(short - 1)
+            state.run(3f)
+            for (by in listOf(1, 1, -1, -1)) {
+                val from = tight.wordAt(state.pos)
+                state.stepWord(by)
+                state.run(3f)
+                assertEquals(from + by, tight.spokenAt(state.pos), "$length by $by from $from")
+                assertEquals(from + by, state.word)
+            }
+        }
+    }
+
+    @Test
+    fun `a step forward before the first word goes to it`() {
+        for (by in listOf(1, -1)) {
+            val state = roll()
+            state.listening(.5f)
+            assertTrue(state.pos < score.words[0].start)
+            state.stepWord(by)
+            state.run(3f)
+            assertEquals(0, score.spokenAt(state.pos), "by $by")
+            state.stepWord(1)
+            state.run(3f)
+            assertEquals(1, score.spokenAt(state.pos))
+        }
+    }
+
+    @Test
     fun `the paper holds still through a back swipe and carries on when it is called off`() {
         for (reduced in listOf(false, true)) {
             val state = roll()

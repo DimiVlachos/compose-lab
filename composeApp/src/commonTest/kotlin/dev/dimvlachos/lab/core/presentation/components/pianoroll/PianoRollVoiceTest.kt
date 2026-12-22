@@ -1096,6 +1096,30 @@ class PianoRollVoiceTest {
     }
 
     @Test
+    fun `the button counts the time the voice will take once it is ready`() = runTest {
+        val rig = Rig(this)
+        rig.voice.sound(true)
+        runCurrent()
+        assertEquals(rig.state.score.total, rig.state.listenLeft)
+        rig.rendered()
+        val voiced = rig.voice.spoken!!.score.total
+        assertTrue(abs(voiced - rig.state.score.total) > 1f)
+        assertEquals(voiced, rig.state.listenLeft)
+    }
+
+    @Test
+    fun `Resume starts from the time its button showed`() = runTest {
+        val rig = Rig(this)
+        rig.resuming()
+        rig.rendered()
+        assertEquals(RollSource.Estimated, rig.state.score.source)
+        val shown = rig.state.listenLeft
+        rig.state.listen()
+        assertEquals(RollSource.Voice, rig.state.score.source)
+        assertEquals(rig.state.score.total - rig.state.pos, shown, .001f)
+    }
+
+    @Test
     fun `Resume waits four seconds and then plays notes`() = runTest {
         val rig = Rig(this)
         rig.resuming()

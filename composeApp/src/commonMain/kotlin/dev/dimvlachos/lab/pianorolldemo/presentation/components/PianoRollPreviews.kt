@@ -30,6 +30,7 @@ private enum class Pose {
     Playing,
     Rewound,
     Resumed,
+    Warming,
 }
 
 @Composable
@@ -53,7 +54,14 @@ private fun RollPreview(pose: Pose, colors: PianoRollColors) {
         val layout = remember(type) { type.layout(score) }
         val painter =
             remember(type, colors) {
-                val labels = RollLabels("Lamplight Reader", "Done", "10", "%1\$s of %2\$s")
+                val labels =
+                    RollLabels(
+                        "Lamplight Reader",
+                        "Done",
+                        "10",
+                        "%1\$s of %2\$s",
+                        "Warming up the voice",
+                    )
                 PianoRollPainter(type, labels, colors, bakeRollSprites(type, colors))
             }
         val reached = score.words.first { it.text == "another," }.let { (it.start + it.end) / 2 }
@@ -64,6 +72,8 @@ private fun RollPreview(pose: Pose, colors: PianoRollColors) {
                 Pose.Playing -> RollFrame(1f, reached, 0f, 1f, false, "Listen", "Notes")
                 Pose.Rewound -> RollFrame(1f, reached - 2, 0f, 0f, false, "Listen", "Notes")
                 Pose.Resumed -> RollFrame(0f, reached, 0f, 0f, true, "Resume", "Notes")
+                Pose.Warming ->
+                    RollFrame(0f, -RollLead, 0f, 0f, false, "Listen", "Notes", warming = 1f)
             }
         Canvas(Modifier.fillMaxSize()) {
             drawIntoCanvas {
@@ -108,6 +118,10 @@ private fun RollRewoundPreview() = RollPreview(Pose.Rewound, PianoRollColors.Lig
 @Preview(widthDp = 427, heightDp = 844)
 @Composable
 private fun ArticleResumedPreview() = RollPreview(Pose.Resumed, PianoRollColors.Light)
+
+@Preview(widthDp = 427, heightDp = 844)
+@Composable
+private fun ArticleWarmingPreview() = RollPreview(Pose.Warming, PianoRollColors.Light)
 
 @Preview(widthDp = 850, heightDp = 360)
 @Composable
