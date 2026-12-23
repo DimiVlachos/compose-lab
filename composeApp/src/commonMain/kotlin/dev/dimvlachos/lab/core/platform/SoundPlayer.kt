@@ -261,7 +261,11 @@ internal enum class Sound(val file: String) {
     PinholeStreetNoise("pinhole_street"),
     FootprintsCrunch("footprints_crunch"),
     FootprintsSwish("footprints_swish"),
-    FootprintsFall("footprints_fall");
+    FootprintsFall("footprints_fall"),
+    PianoRollNote1("pianoroll_note_1"),
+    PianoRollNote2("pianoroll_note_2"),
+    PianoRollNote3("pianoroll_note_3"),
+    PianoRollOpen("pianoroll_open");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

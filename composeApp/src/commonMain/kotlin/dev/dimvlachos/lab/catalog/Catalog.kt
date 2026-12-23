@@ -32,6 +32,7 @@ import dev.dimvlachos.lab.paperbagdemo.PaperBagDemos
 import dev.dimvlachos.lab.paperfandemo.PaperFanDemos
 import dev.dimvlachos.lab.pencilcupdemo.PencilCupDemos
 import dev.dimvlachos.lab.photocopierdemo.PhotocopierDemos
+import dev.dimvlachos.lab.pianorolldemo.PianoRollDemos
 import dev.dimvlachos.lab.pigeonholedemo.PigeonholeDemos
 import dev.dimvlachos.lab.pinholeroomdemo.PinholeRoomDemos
 import dev.dimvlachos.lab.planedemo.PlaneDemos
@@ -121,7 +122,8 @@ internal object Catalog {
                     CharcoalRubbingDemos.all +
                     PinholeRoomDemos.all +
                     SingingGlassesDemos.all +
-                    SnowFootprintsDemos.all)
+                    SnowFootprintsDemos.all +
+                    PianoRollDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }
