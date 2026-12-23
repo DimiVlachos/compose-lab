@@ -2582,6 +2582,24 @@ def pinhole_clips(rng, fast, soft):
     return out
 
 
+def footprints_clips(rng, rate):
+    """The snow map's clips, from the prototype's snd('crunch'|'swish'|'fall'): lantern_air has its envelope."""
+    def burst(centre, gain, q, attack, dur):
+        return lantern_air(rng, rate, "bandpass", centre, centre, gain, dur * attack, dur, q)
+
+    crunch = [0.0] * seconds(0.21, rate)
+    place(crunch, burst(900, 0.022, 0.9, 0.2, 0.13), 0)
+    place(crunch, burst(2300, 0.012, 1.4, 0.2, 0.11), seconds(0.045, rate))
+    clips = {
+        # The quietest, because it repeats with every step.
+        "footprints_crunch": (crunch, 0.12),
+        "footprints_swish": (burst(3450, 0.03, 0.6, 0.4, 0.24), 0.2),
+        "footprints_fall": (burst(420, 0.03, 0.5, 0.4, 3.2), 0.24),
+    }
+    return {name: soft_finish(soft_room(soft_tilt(clip, rate, 5200), rate, 0.08), rate, peak, 0.002, 0.02)
+            for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2772,6 +2790,9 @@ def main():
     # At 22050 Hz: the turn's hush and the street sit under 1 kHz, and are the long ones.
     for name, (rate, clip) in pinhole_clips(random.Random(1222), fast, soft).items():
         write(name, clip, rate)
+    # At 22050 Hz: the highest band, the swish's, sits under 4 kHz, and the fall's 3.2 s stay small.
+    for name, clip in footprints_clips(random.Random(1222), soft).items():
+        write(name, clip, soft)
 
 
 if __name__ == "__main__":

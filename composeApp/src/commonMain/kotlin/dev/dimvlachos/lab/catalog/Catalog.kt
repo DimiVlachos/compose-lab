@@ -48,6 +48,7 @@ import dev.dimvlachos.lab.shadowsculpturedemo.ShadowSculptureDemos
 import dev.dimvlachos.lab.shipinbottledemo.ShipBottleDemos
 import dev.dimvlachos.lab.singingglassesdemo.SingingGlassesDemos
 import dev.dimvlachos.lab.smokedemo.SmokeDemos
+import dev.dimvlachos.lab.snowfootprintsdemo.SnowFootprintsDemos
 import dev.dimvlachos.lab.snowglobedemo.SnowGlobeDemos
 import dev.dimvlachos.lab.spiderdemo.SpiderDemos
 import dev.dimvlachos.lab.stereocarddemo.StereoCardDemos
@@ -119,7 +120,8 @@ internal object Catalog {
                     SecretMirrorDemos.all +
                     CharcoalRubbingDemos.all +
                     PinholeRoomDemos.all +
-                    SingingGlassesDemos.all)
+                    SingingGlassesDemos.all +
+                    SnowFootprintsDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }
