@@ -1,14 +1,17 @@
 package dev.dimvlachos.lab.core.camera
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.util.Range
 import android.util.Size
+import androidx.activity.compose.LocalActivity
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -32,22 +35,30 @@ import dev.dimvlachos.lab.core.permission.PermissionStatus
 import dev.dimvlachos.lab.core.permission.rememberPermissionStatus
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CompletableDeferred
 
 @Composable
-internal actual fun rememberCameraAccess(enabled: Boolean): CameraAccess {
+internal actual fun rememberCameraAccess(enabled: Boolean, facing: CameraFacing): CameraAccess {
     if (!enabled) return CameraAccess.Unavailable
     val context = LocalContext.current
-    val hasFrontCamera = remember {
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT)
-    }
-    if (!hasFrontCamera) return CameraAccess.Unavailable
+    val hasCamera =
+        remember(facing) {
+            context.packageManager.hasSystemFeature(
+                when (facing) {
+                    CameraFacing.Front -> PackageManager.FEATURE_CAMERA_FRONT
+                    CameraFacing.Back -> PackageManager.FEATURE_CAMERA
+                },
+            )
+        }
+    if (!hasCamera) return CameraAccess.Unavailable
     val status = rememberPermissionStatus(Manifest.permission.CAMERA)
+    val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val grantedAccess =
-        remember(context, lifecycleOwner) {
-            CameraAccess.Granted(AndroidMirrorCamera(context, lifecycleOwner))
+        remember(context, lifecycleOwner, facing) {
+            CameraAccess.Granted(
+                AndroidMirrorCamera(context, activity, lifecycleOwner, facing),
+            )
         }
     // Remembered per status, so each refusal still hands the demo a new Askable.
     return remember(status, grantedAccess) {
@@ -65,29 +76,53 @@ private val AnalysisSize = Size(1280, 720)
 private val log = Logger.withTag("MirrorCamera")
 
 /**
- * The front camera through CameraX's image analysis rather than a preview surface: the fog draws
- * the mirror twice, sharp and blurred, so each frame has to be an image it can paint.
+ * The camera through CameraX's image analysis rather than a preview surface: the fog draws the
+ * mirror twice, sharp and blurred, and the pinhole room turns and blurs its picture, so each frame
+ * has to be an image they can paint.
  */
 private class AndroidMirrorCamera(
     private val context: Context,
+    private val activity: Activity?,
     private val lifecycleOwner: LifecycleOwner,
+    private val facing: CameraFacing,
 ) : MirrorCamera {
-    private val painter = MirrorFramePainter()
+    private val painter =
+        when (facing) {
+            CameraFacing.Front -> MirrorFramePainter()
+            CameraFacing.Back -> MirrorFramePainter(mirrored = false)
+        }
+    private val selector =
+        when (facing) {
+            CameraFacing.Front -> CameraSelector.DEFAULT_FRONT_CAMERA
+            CameraFacing.Back -> CameraSelector.DEFAULT_BACK_CAMERA
+        }
+    private val dropout = CameraDropout()
 
     // The dim-room brightening, kept across pauses: back from one, the picture carries on as
-    // bright as it was rather than starting dark again.
-    private val gain = CameraGain()
+    // bright as it was rather than starting dark again. The back camera has none: a viewfinder
+    // shows what the lens sees, and brightening a dark room would mostly show noise.
+    private val gain = if (facing == CameraFacing.Front) CameraGain() else null
 
     override val mirror: MirrorFramePainter = painter
 
     override val showing: Boolean
         get() = painter.hasFrame
 
+    override val droppedOut: Boolean
+        get() = dropout.isOut
+
+    override fun forget() = painter.show(null)
+
+    override fun keepOutOfRecents(keep: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        activity?.setRecentsScreenshotEnabled(!keep)
+    }
+
     // Only called once CAMERA is granted, on the main thread.
     @OptIn(ExperimentalCamera2Interop::class)
     override suspend fun run() {
         val provider = ProcessCameraProvider.awaitInstance(context)
-        check(provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)) { "no front camera" }
+        check(provider.hasCamera(selector)) { "no ${facing.name.lowercase()} camera" }
         val display = checkNotNull(context.display) { "no display to face" }
         val builder =
             ImageAnalysis.Builder()
@@ -105,28 +140,34 @@ private class AndroidMirrorCamera(
                 )
                 .setTargetRotation(display.rotation)
         // A front camera's small sensor sees little in a dim bathroom: let it expose each frame
-        // for longer, down to the slowest frame rate it offers, rather than stay dark.
-        slowestFrameRates(provider)?.let {
-            Camera2Interop.Extender(builder)
-                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it)
+        // for longer, down to the slowest frame rate it offers, rather than stay dark. A back
+        // camera is moved about, which so long an exposure would smear.
+        if (facing == CameraFacing.Front) {
+            slowestFrameRates(provider)?.let {
+                Camera2Interop.Extender(builder)
+                    .setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it)
+            }
         }
         val analysis = builder.build()
         val executor = Executors.newSingleThreadExecutor()
-        // You, found in each frame, so the room behind you can be the bathroom's.
-        val cutter = PersonCutter()
+        // You, found in each of the mirror's frames, so the room behind you can be the bathroom's.
+        val cutter = if (facing == CameraFacing.Front) PersonCutter() else null
         val ring = FrameRing(gain, cutter)
-        // Off once the mirror stops, so a frame still on its way cannot show after it.
-        val live = AtomicBoolean(true)
+        // Closed once the camera stops, so a frame still on its way cannot show after it.
+        val gate = FrameGate(painter)
         var first = true
         analysis.setAnalyzer(executor) { image ->
             image.use {
-                if (!live.get()) return@use
+                if (gate.closed) return@use
+                // Before the copy, so a frame from before a dropout cannot pass for the camera's
+                // return.
+                val mark = dropout.mark()
                 val frame = ring.next(it)
                 if (first) {
                     first = false
                     log.i { "first frame ${frame.width}x${frame.height}" }
                 }
-                painter.show(frame)
+                if (gate.offer(frame)) dropout.recovered(mark)
             }
         }
 
@@ -144,8 +185,9 @@ private class AndroidMirrorCamera(
             }
         displays.registerDisplayListener(rotation, null)
 
-        // A camera taken by another app for a moment only hides the mirror until it is back; one
-        // the system has disabled, or broken, ends it for this visit.
+        // A camera taken by another app for a moment only hides the mirror until it is back, or
+        // leaves the back camera's last frame to fade out; one the system has disabled, or broken,
+        // ends it for this visit.
         val failure = CompletableDeferred<Unit>()
         val cameraState =
             Observer<CameraState> { state ->
@@ -156,19 +198,18 @@ private class AndroidMirrorCamera(
                     )
                 } else {
                     log.w { "the camera dropped out (${error.code}), waiting for it" }
-                    painter.show(null)
+                    when (facing) {
+                        CameraFacing.Front -> painter.show(null)
+                        CameraFacing.Back -> dropout.lost()
+                    }
                 }
             }
         val camera =
             try {
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_FRONT_CAMERA,
-                    analysis,
-                )
+                provider.bindToLifecycle(lifecycleOwner, selector, analysis)
             } catch (e: Exception) {
                 displays.unregisterDisplayListener(rotation)
-                executor.execute { cutter.close() }
+                executor.execute { cutter?.close() }
                 executor.shutdown()
                 throw e
             }
@@ -176,14 +217,15 @@ private class AndroidMirrorCamera(
         try {
             failure.await()
         } finally {
-            live.set(false)
+            gate.close()
             camera.cameraInfo.cameraState.removeObserver(cameraState)
             provider.unbind(analysis)
             analysis.clearAnalyzer()
             displays.unregisterDisplayListener(rotation)
-            // The last frame stays: back from a pause, the face waits for the camera, not a still.
+            // The last frame stays, until it is forgotten: back from a pause, the face waits for
+            // the camera, not a still.
             // On the camera's thread, after any frame still being cut.
-            executor.execute { cutter.close() }
+            executor.execute { cutter?.close() }
             executor.shutdown()
         }
     }
@@ -205,9 +247,10 @@ private class CameraGain {
 /**
  * Three bitmaps the camera's frames are copied into in turn, so no frame allocates one: one on
  * screen, one being drawn, one being filled. Never recycled, as the last may still be on screen.
- * Each comes with the mask of the person in it.
+ * With a [gain] each is brightened, and with a [cutter] each comes with the mask of the person in
+ * it.
  */
-private class FrameRing(private val gain: CameraGain, private val cutter: PersonCutter) {
+private class FrameRing(private val gain: CameraGain?, private val cutter: PersonCutter?) {
     private val bitmaps = arrayOfNulls<Bitmap>(3)
     private var index = 0
     private var scratch: ByteBuffer? = null
@@ -223,8 +266,13 @@ private class FrameRing(private val gain: CameraGain, private val cutter: Person
                     bitmaps[index] = it
                 }
         val buffer = plane.buffer.apply { rewind() }
-        gain.value =
-            autoGain(gain.value, meanBrightness(buffer, plane.rowStride, image.width, image.height))
+        gain?.let {
+            it.value =
+                autoGain(
+                    it.value,
+                    meanBrightness(buffer, plane.rowStride, image.width, image.height),
+                )
+        }
         if (buffer.remaining() >= bitmap.byteCount) {
             bitmap.copyPixelsFromBuffer(buffer)
         } else {
@@ -238,13 +286,14 @@ private class FrameRing(private val gain: CameraGain, private val cutter: Person
             bitmap.copyPixelsFromBuffer(full)
         }
         val rotation = image.imageInfo.rotationDegrees
+        val brightened = gain?.value ?: 1f
         return CameraFrame(
             bitmap.asImageBitmap(),
             width = image.width,
             height = image.height,
             rotationDegrees = rotation,
-            gain = gain.value,
-            mask = cutter.cut(bitmap, image.width, image.height, rotation, gain.value),
+            gain = brightened,
+            mask = cutter?.cut(bitmap, image.width, image.height, rotation, brightened),
         )
     }
 

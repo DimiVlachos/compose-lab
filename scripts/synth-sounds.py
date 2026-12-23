@@ -2533,6 +2533,55 @@ def charcoal_clips(rng, rate):
     return out
 
 
+# ---------- Pinhole room camera ----------
+# A dark room with a brass cover over a hole, and an autumn street outside: the prototype's snd()
+# and ambience(), its noise bursts and tones at their own gains against each other.
+
+
+def pinhole_at(rate, delay, clip):
+    """[clip], started [delay] seconds in."""
+    return [0.0] * seconds(delay, rate) + clip
+
+
+def pinhole_street(rng, rate):
+    """The street heard through the hole, looped: noise low-passed at 520 Hz, its end crossfaded into
+    its start at equal power; the app sets its volume as the light comes in."""
+    n, x = seconds(3.0, rate), seconds(0.4, rate)
+    raw = soft_tilt(noise(n + x, rng), rate, 520)
+    loop = raw[:n]
+    for i in range(x):
+        a = i / x
+        loop[i] = loop[i] * math.sqrt(a) + raw[n + i] * math.sqrt(1 - a)
+    return normalise(loop, 0.09)
+
+
+def pinhole_clips(rng, fast, soft):
+    """The room's clips, from the prototype's snd('grab'|'shut'|'thumb'|'turn'|'found') and birds."""
+
+    def burst(rate, f, gain, dur, q):
+        return grave_shot(rng, rate, "bandpass", f, f, gain, dur * 0.3, dur, q)
+
+    def chirps(rate, pitch, count):
+        return band_mix(*[
+            (1.0, pinhole_at(rate, i * 0.13, sculpture_tone(rate, pitch, pitch * (0.8 if i % 2 else 1.22), 0.006, 0.09)))
+            for i in range(count)
+        ])
+
+    clips = {
+        "pinhole_grab": (fast, band_mix((1.0, burst(fast, 2600, 0.02, 0.06, 3)), (1.0, pinhole_at(fast, 0.05, burst(fast, 1500, 0.012, 0.35, 2)))), 0.12),
+        "pinhole_shut": (fast, band_mix((1.0, burst(fast, 1900, 0.035, 0.05, 4)), (1.0, sculpture_tone(fast, 420, 400, 0.012, 0.12, "triangle"))), 0.16),
+        "pinhole_thumb": (fast, burst(fast, 300, 0.03, 0.08, 1), 0.12),
+        "pinhole_turn": (soft, burst(soft, 420, 0.012, 2.0, 0.5), 0.08),
+        "pinhole_found": (fast, band_mix((1.0, sculpture_tone(fast, 659, 660, 0.014, 0.5, "triangle")), (1.0, pinhole_at(fast, 0.12, sculpture_tone(fast, 880, 881, 0.012, 0.7, "triangle")))), 0.26),
+        "pinhole_bird_1": (fast, chirps(fast, 2750, 3), 0.07),
+        "pinhole_bird_2": (fast, chirps(fast, 3250, 4), 0.07),
+    }
+    out = {name: (rate, soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02))
+           for name, (rate, clip, peak) in clips.items()}
+    out["pinhole_street"] = (soft, pinhole_street(rng, soft))
+    return out
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2720,6 +2769,9 @@ def main():
     # At 22050 Hz: the highest thing in them is the paper's 3.2 kHz.
     for name, clip in charcoal_clips(random.Random(1222), soft).items():
         write(name, clip, soft)
+    # At 22050 Hz: the turn's hush and the street sit under 1 kHz, and are the long ones.
+    for name, (rate, clip) in pinhole_clips(random.Random(1222), fast, soft).items():
+        write(name, clip, rate)
 
 
 if __name__ == "__main__":

@@ -248,7 +248,17 @@ internal enum class Sound(val file: String) {
     CharcoalRead4("charcoal_read_4"),
     CharcoalTick("charcoal_tick"),
     CharcoalDone("charcoal_done"),
-    CharcoalRub("charcoal_rub");
+    CharcoalRub("charcoal_rub"),
+
+    // Pinhole room camera.
+    PinholeGrab("pinhole_grab"),
+    PinholeShut("pinhole_shut"),
+    PinholeThumb("pinhole_thumb"),
+    PinholeTurn("pinhole_turn"),
+    PinholeFound("pinhole_found"),
+    PinholeBird1("pinhole_bird_1"),
+    PinholeBird2("pinhole_bird_2"),
+    PinholeStreetNoise("pinhole_street");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
