@@ -48,6 +48,7 @@ import dev.dimvlachos.lab.resources.demo_sandmandala
 import dev.dimvlachos.lab.resources.demo_secretmirror
 import dev.dimvlachos.lab.resources.demo_shadowsculpture
 import dev.dimvlachos.lab.resources.demo_shipinbottle
+import dev.dimvlachos.lab.resources.demo_singingglasses
 import dev.dimvlachos.lab.resources.demo_smoke
 import dev.dimvlachos.lab.resources.demo_snowglobe
 import dev.dimvlachos.lab.resources.demo_spider
@@ -127,6 +128,7 @@ class CatalogTest {
                 "secretmirror.reveal",
                 "charcoalrubbing.copy",
                 "pinholeroom.camera",
+                "singingglasses.equalizer",
             ),
             Catalog.demos.map { it.id },
         )
@@ -185,6 +187,7 @@ class CatalogTest {
                 Res.string.demo_secretmirror,
                 Res.string.demo_charcoalrubbing,
                 Res.string.demo_pinholeroom,
+                Res.string.demo_singingglasses,
             ),
             Catalog.demos.map { it.title },
         )
@@ -295,6 +298,7 @@ class CatalogTest {
                 "secretmirror.reveal",
                 "charcoalrubbing.copy",
                 "pinholeroom.camera",
+                "singingglasses.equalizer",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

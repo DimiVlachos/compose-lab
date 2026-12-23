@@ -1559,4 +1559,42 @@
     <string name="pinholeroom_spoken_covered">Camera covered. Lift to turn it back on</string>
     <string name="pinholeroom_spoken_off">Camera off</string>
     <string name="pinholeroom_spoken_refused">Camera is off. Slide the cover any time.</string>
+    <string name="demo_singingglasses">Singing glasses equalizer</string>
+    <string name="demo_singingglasses_description">Set five bands as water in five crystal glasses: drag it, run a finger round the rims to make them sing, or pick a preset and watch it pour from glass to glass</string>
+    <string name="singingglasses_title">Equalizer</string>
+    <string name="singingglasses_speaker">Kitchen speaker</string>
+    <string name="singingglasses_song">Slow River</string>
+    <string name="singingglasses_artist">Nora Vance</string>
+    <string name="singingglasses_play">Play</string>
+    <string name="singingglasses_pause">Pause</string>
+    <string name="singingglasses_playing">Playing</string>
+    <string name="singingglasses_paused">Paused</string>
+    <string name="singingglasses_label_1">60</string>
+    <string name="singingglasses_label_2">230</string>
+    <string name="singingglasses_label_3">910</string>
+    <string name="singingglasses_label_4">3.6k</string>
+    <string name="singingglasses_label_5">14k</string>
+    <string name="singingglasses_band_1">60 hertz</string>
+    <string name="singingglasses_band_2">230 hertz</string>
+    <string name="singingglasses_band_3">910 hertz</string>
+    <string name="singingglasses_band_4">3.6 kilohertz</string>
+    <string name="singingglasses_band_5">14 kilohertz</string>
+    <string name="singingglasses_flat">Flat</string>
+    <string name="singingglasses_warm">Warm</string>
+    <string name="singingglasses_vocal">Vocal</string>
+    <string name="singingglasses_bass">Bass</string>
+    <string name="singingglasses_custom">Custom</string>
+    <string name="singingglasses_ring">Ring</string>
+    <string name="singingglasses_flat_said">Flat, all bands at 0 decibels</string>
+    <string name="singingglasses_preset_said">%1$s preset</string>
+    <plurals name="singingglasses_plus">
+        <item quantity="one">plus %1$d decibel</item>
+        <item quantity="other">plus %1$d decibels</item>
+    </plurals>
+    <plurals name="singingglasses_minus">
+        <item quantity="one">minus %1$d decibel</item>
+        <item quantity="other">minus %1$d decibels</item>
+    </plurals>
+    <string name="singingglasses_zero">0 decibels</string>
+    <string name="singingglasses_band_said">%1$s, %2$s</string>
 </resources>
