@@ -105,7 +105,6 @@ import dev.dimvlachos.lab.resources.jackolantern_tab_you
 import dev.dimvlachos.lab.resources.jackolantern_title
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -566,13 +565,15 @@ private val FingerEase = Easing { p ->
 private class LanternFinger {
     private val alpha = Animatable(0f)
     private val down = Animatable(0f)
-    private val clock = TimeSource.Monotonic.markNow()
     var at by mutableStateOf(Offset.Zero)
         private set
 
     private var placed = false
 
-    fun ms() = clock.elapsedNow().inWholeMicroseconds / 1000.0
+    // The finger's own time, moved by its glides. The system clock doesn't follow a test's clock,
+    // so on a slow machine the flick looked too slow to blow the candle out.
+    var ms = 0.0
+        private set
 
     suspend fun appear(from: Offset) {
         if (!placed) {
@@ -584,9 +585,11 @@ private class LanternFinger {
 
     suspend fun glide(to: Offset, ms: Int, arc: Float = 0f, each: (Offset) -> Unit = {}) {
         val from = at
+        val start = this.ms
         val p = Animatable(0f)
         p.animateTo(1f, tween(ms, easing = LinearEasingPassThrough)) {
             val k = FingerEase.transform(value)
+            this@LanternFinger.ms = start + value * ms
             at =
                 Offset(
                     from.x + (to.x - from.x) * k,
@@ -636,9 +639,9 @@ private suspend fun tap(
     val at = Offset(l.px + 2f, l.py + 6f)
     finger.appear(Offset(l.px - 60f, l.py + 260f))
     finger.glide(at, approach)
-    finger.press { l.down(it.x, it.y, finger.ms()) }
+    finger.press { l.down(it.x, it.y, finger.ms) }
     delay(150)
-    finger.lift { l.up(it.x, it.y, finger.ms()) }
+    finger.lift { l.up(it.x, it.y, finger.ms) }
     delay(260)
     if (away) finger.glide(Offset(l.px - 60f, l.py + 190f), 820)
 }
@@ -657,10 +660,10 @@ private suspend fun flick(
     val to = Offset(l.px + 60f, l.py - 8f)
     finger.appear(Offset(l.px - 60f, l.py + 260f))
     finger.glide(from, approach)
-    finger.press { l.down(it.x, it.y, finger.ms()) }
+    finger.press { l.down(it.x, it.y, finger.ms) }
     delay(90)
-    finger.glide(to, 230, arc = 10f) { l.move(it.x, it.y, finger.ms()) }
-    finger.lift { l.up(it.x, it.y, finger.ms()) }
+    finger.glide(to, 230, arc = 10f) { l.move(it.x, it.y, finger.ms) }
+    finger.lift { l.up(it.x, it.y, finger.ms) }
     delay(240)
     if (away) finger.glide(Offset(l.px - 60f, l.py + 190f), 900)
 }
