@@ -185,7 +185,7 @@ class ReadingShelfUiTest {
             act("Next page")
             waitUntil(timeoutMillis = 10_000) { held.turns.page == 1 }
             act("Close the book")
-            waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
+            waitUntilBackOnTheShelf(held)
         }
 
     // Takes Bayou Lanterns out and waits until it lies open at [page].
@@ -209,6 +209,11 @@ class ReadingShelfUiTest {
         return held
     }
 
+    // Limited in animation time: on a slow CI machine the frames of a close can take longer to draw
+    // than waitUntil's limit, which counts real time.
+    private fun ComposeUiTest.waitUntilBackOnTheShelf(held: Held) =
+        mainClock.advanceTimeUntil(timeoutMillis = 5_000) { held.shelf.mode == ShelfMode.Shelf }
+
     // A swipe from and to points given as fractions of the screen.
     private fun ComposeUiTest.swipeAcrossTheBook(from: Offset, to: Offset) =
         onRoot().performTouchInput {
@@ -226,7 +231,7 @@ class ReadingShelfUiTest {
 
             swipeAcrossTheBook(Offset(0.55f, 0.4f), Offset(0.55f, 0.8f))
 
-            waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
+            waitUntilBackOnTheShelf(held)
         }
 
     @Test
@@ -236,7 +241,7 @@ class ReadingShelfUiTest {
 
             swipeAcrossTheBook(Offset(0.3f, 0.5f), Offset(0.95f, 0.5f))
 
-            waitUntil(timeoutMillis = 10_000) { held.shelf.mode == ShelfMode.Shelf }
+            waitUntilBackOnTheShelf(held)
         }
 
     @Test
