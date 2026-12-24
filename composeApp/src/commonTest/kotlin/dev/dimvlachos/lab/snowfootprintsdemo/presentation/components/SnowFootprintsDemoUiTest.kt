@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowFootprintsState
 import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowScene
 import dev.dimvlachos.lab.snowfootprintsdemo.SnowFootprintsDemos
@@ -124,30 +125,31 @@ class SnowFootprintsDemoUiTest {
     }
 
     @Test
-    fun theTourFillsTheHourBuriesTheTrailAndSharesItAgain() = runComposeUiTest {
-        val state = DemoState(replay = true)
-        show(state)
-        val run = scope.launch { SnowFootprintsDemos.all.single().script.play(state) }
-        fun advanceUntil(what: String, done: () -> Boolean) {
-            var waited = 0
-            while (!done()) {
-                check(waited < 40_000) { "$what never happened" }
-                mainClock.advanceTimeBy(100)
-                waited += 100
+    fun theTourFillsTheHourBuriesTheTrailAndSharesItAgain() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState(replay = true)
+            show(state)
+            val run = scope.launch { SnowFootprintsDemos.all.single().script.play(state) }
+            fun advanceUntil(what: String, done: () -> Boolean) {
+                var waited = 0
+                while (!done()) {
+                    check(waited < 40_000) { "$what never happened" }
+                    mainClock.advanceTimeBy(100)
+                    waited += 100
+                }
             }
+
+            advanceUntil("the full hour") { snow.minutesLeft > 57f }
+            assertTrue(snow.sharing)
+            advanceUntil("Stop") { !snow.sharing }
+            advanceUntil("the buried trail") { snow.cover == 1f }
+            advanceUntil("Share again") { snow.sharing }
+            advanceUntil("the end of the tour") { run.isCompleted }
+
+            assertEquals(0f, snow.cover)
+            assertTrue(snow.prints.isNotEmpty())
+            assertTrue(state.replay)
         }
-
-        advanceUntil("the full hour") { snow.minutesLeft > 57f }
-        assertTrue(snow.sharing)
-        advanceUntil("Stop") { !snow.sharing }
-        advanceUntil("the buried trail") { snow.cover == 1f }
-        advanceUntil("Share again") { snow.sharing }
-        advanceUntil("the end of the tour") { run.isCompleted }
-
-        assertEquals(0f, snow.cover)
-        assertTrue(snow.prints.isNotEmpty())
-        assertTrue(state.replay)
-    }
 
     @Test
     fun theScriptedFingerFindsStop() = runComposeUiTest {
@@ -165,23 +167,24 @@ class SnowFootprintsDemoUiTest {
     }
 
     @Test
-    fun onlyTheFirstRecordedRunPutsTheTrailBack() = runComposeUiTest {
-        val state = DemoState(recording = true)
-        show(state)
-        val script = SnowFootprintsDemos.all.single().script
+    fun onlyTheFirstRecordedRunPutsTheTrailBack() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState(recording = true)
+            show(state)
+            val script = SnowFootprintsDemos.all.single().script
 
-        val first = scope.launch { script.play(state) }
-        mainClock.advanceTimeBy(45_000)
-        assertTrue(first.isCompleted)
-        assertTrue(snow.minutesLeft < 34f, "${snow.minutesLeft}")
-        assertTrue(snow.prints.none { it.swept })
-        assertEquals(1f, scene.arrival.value)
+            val first = scope.launch { script.play(state) }
+            mainClock.advanceTimeBy(45_000)
+            assertTrue(first.isCompleted)
+            assertTrue(snow.minutesLeft < 34f, "${snow.minutesLeft}")
+            assertTrue(snow.prints.none { it.swept })
+            assertEquals(1f, scene.arrival.value)
 
-        val second = scope.launch { script.play(state) }
-        mainClock.advanceTimeBy(45_000)
-        assertTrue(second.isCompleted)
-        assertTrue(snow.minutesLeft > 45f, "${snow.minutesLeft}")
-    }
+            val second = scope.launch { script.play(state) }
+            mainClock.advanceTimeBy(45_000)
+            assertTrue(second.isCompleted)
+            assertTrue(snow.minutesLeft > 45f, "${snow.minutesLeft}")
+        }
 
     @Test
     fun watchAgainKeepsTheSceneAndClosingTheDemoDropsIt() = runComposeUiTest {

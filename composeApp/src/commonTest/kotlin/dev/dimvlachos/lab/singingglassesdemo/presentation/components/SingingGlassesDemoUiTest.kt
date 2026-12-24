@@ -28,6 +28,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import dev.dimvlachos.lab.core.presentation.components.singingglasses.GlassPreset
 import dev.dimvlachos.lab.core.presentation.components.singingglasses.GlassesState
@@ -77,52 +78,54 @@ class SingingGlassesDemoUiTest {
     }
 
     @Test
-    fun theTourBringsCustomBackCatchesAGlassAndEndsOnWarm() = runComposeUiTest {
-        val state = DemoState(replay = true)
-        val glasses = GlassesState(::songEnvelopes)
-        val scope = stage { SingingGlassesDemo(state, glasses, reducedMotion = false) }
-        awaitArt(glasses)
-        val tour = scope().launch { SingingGlassesDemos.all.single().script.play(state) }
-        assertFalse(glasses.playing)
-        mainClock.advanceTimeUntil(5_000) { glasses.playing }
-        fun levels() = glasses.glasses.map { it.level.roundToInt() }
+    fun theTourBringsCustomBackCatchesAGlassAndEndsOnWarm() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState(replay = true)
+            val glasses = GlassesState(::songEnvelopes)
+            val scope = stage { SingingGlassesDemo(state, glasses, reducedMotion = false) }
+            awaitArt(glasses)
+            val tour = scope().launch { SingingGlassesDemos.all.single().script.play(state) }
+            assertFalse(glasses.playing)
+            mainClock.advanceTimeUntil(5_000) { glasses.playing }
+            fun levels() = glasses.glasses.map { it.level.roundToInt() }
 
-        mainClock.advanceTimeUntil(30_000) { glasses.preset == GlassPreset.Vocal }
-        mainClock.advanceTimeUntil(10_000) { glasses.preset == GlassPreset.Custom }
-        mainClock.advanceTimeUntil(5_000) { glasses.still }
-        assertEquals(listOf(4, -6, -1, 7, -2), levels())
+            mainClock.advanceTimeUntil(30_000) { glasses.preset == GlassPreset.Vocal }
+            mainClock.advanceTimeUntil(10_000) { glasses.preset == GlassPreset.Custom }
+            mainClock.advanceTimeUntil(5_000) { glasses.still }
+            assertEquals(listOf(4, -6, -1, 7, -2), levels())
 
-        mainClock.advanceTimeUntil(10_000) { glasses.glasses[3].held }
-        assertTrue(glasses.pour != null, "caught after the pour")
-        mainClock.advanceTimeUntil(5_000) { !glasses.glasses[3].held && glasses.still }
-        val caught = checkNotNull(glasses.custom)[3]
-        assertTrue(caught in -4..6, "caught at $caught")
+            mainClock.advanceTimeUntil(10_000) { glasses.glasses[3].held }
+            assertTrue(glasses.pour != null, "caught after the pour")
+            mainClock.advanceTimeUntil(5_000) { !glasses.glasses[3].held && glasses.still }
+            val caught = checkNotNull(glasses.custom)[3]
+            assertTrue(caught in -4..6, "caught at $caught")
 
-        mainClock.advanceTimeUntil(15_000) { tour.isCompleted }
-        mainClock.advanceTimeUntil(5_000) { glasses.still }
-        assertEquals(GlassPreset.Warm, glasses.preset)
-        assertEquals(GlassPreset.Warm.db, levels())
-        assertTrue(glasses.glasses.none { it.held })
-    }
+            mainClock.advanceTimeUntil(15_000) { tour.isCompleted }
+            mainClock.advanceTimeUntil(5_000) { glasses.still }
+            assertEquals(GlassPreset.Warm, glasses.preset)
+            assertEquals(GlassPreset.Warm.db, levels())
+            assertTrue(glasses.glasses.none { it.held })
+        }
 
     @Test
-    fun aRecordingStartsBothRunsInSilence() = runComposeUiTest {
-        val state = DemoState(recording = true)
-        val glasses = GlassesState(::songEnvelopes)
-        val scope = stage { SingingGlassesDemo(state, glasses, reducedMotion = false) }
-        awaitArt(glasses)
-        val script = SingingGlassesDemos.all.single().script
-        val first = scope().launch { script.play(state) }
-        assertFalse(glasses.playing)
-        mainClock.advanceTimeUntil(5_000) { glasses.playing }
-        mainClock.advanceTimeUntil(60_000) { first.isCompleted }
-        assertFalse(glasses.playing)
+    fun aRecordingStartsBothRunsInSilence() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState(recording = true)
+            val glasses = GlassesState(::songEnvelopes)
+            val scope = stage { SingingGlassesDemo(state, glasses, reducedMotion = false) }
+            awaitArt(glasses)
+            val script = SingingGlassesDemos.all.single().script
+            val first = scope().launch { script.play(state) }
+            assertFalse(glasses.playing)
+            mainClock.advanceTimeUntil(5_000) { glasses.playing }
+            mainClock.advanceTimeUntil(60_000) { first.isCompleted }
+            assertFalse(glasses.playing)
 
-        val second = scope().launch { script.play(state) }
-        mainClock.advanceTimeUntil(5_000) { glasses.playing }
-        mainClock.advanceTimeUntil(60_000) { second.isCompleted }
-        assertTrue(glasses.playing)
-    }
+            val second = scope().launch { script.play(state) }
+            mainClock.advanceTimeUntil(5_000) { glasses.playing }
+            mainClock.advanceTimeUntil(60_000) { second.isCompleted }
+            assertTrue(glasses.playing)
+        }
 
     @Test
     fun aTouchEndsTheReplayWithNoGlassHeld() = runComposeUiTest {
