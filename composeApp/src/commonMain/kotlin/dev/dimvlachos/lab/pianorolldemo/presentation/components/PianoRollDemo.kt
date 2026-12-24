@@ -23,6 +23,7 @@ import dev.dimvlachos.lab.core.presentation.components.pianoroll.RollScore
 import dev.dimvlachos.lab.core.presentation.components.touch.drawTouch
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.pianorolldemo.PianoRollArticle
+import dev.dimvlachos.lab.pianorolldemo.PianoRollDemos
 import dev.dimvlachos.lab.pianorolldemo.PianoRollHand
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -48,6 +49,7 @@ internal fun PianoRollDemo(
     // The script's steps take turns: each waits for the one before it.
     val turn = remember { Mutex() }
     DisposableEffect(state, hand) {
+        var rehearsed = false
         state.setControlTapHandler { control ->
             turn.withLock {
                 // Taken over by a touch, a key or a screen reader: the rest of the tour stays off.
@@ -57,6 +59,12 @@ internal fun PianoRollDemo(
                 } catch (e: CancellationException) {
                     hand.stop()
                     throw e
+                }
+                // A recording plays the script twice and keeps the second, which must not open on
+                // the first one's end.
+                if (state.recording && !rehearsed && control == PianoRollDemos.Done) {
+                    rehearsed = true
+                    roll.reset()
                 }
             }
         }
@@ -90,7 +98,7 @@ internal fun PianoRollDemo(
                 if (state.replay) state.endReplay()
             },
             // Put to rest by the phone or by leaving: the roll is the user's now.
-            onEvent = { if (it is PianoRollEvent.Paused) state.endReplay() },
+            onEvent = { if (it is PianoRollEvent.Paused && !hand.pausing) state.endReplay() },
         )
         Canvas(Modifier.fillMaxSize()) {
             val a = hand.shown

@@ -1595,7 +1595,7 @@ An article with a Listen pill. Tap it and the page narrows into the paper of a p
 - **Screen readers and keys.** The article is read as text, the paper is a slider that says the current sentence, the buttons are labelled and each change is announced. The arrow keys step word by word, Space plays and pauses, and Escape is Done.
 - **Reduced motion.** The page and the roll swap at once.
 
-The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. Its script taps Listen, waits for a few words to be punched, pulls the roll back so their letters return, lets it punch them again and taps Done.
+The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. Its script taps Listen, waits for a few words to be punched, pulls the roll back so their letters return, lets it punch them again, taps the paper to pause and to go on, and taps Done.
 
 ```kotlin
 val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }

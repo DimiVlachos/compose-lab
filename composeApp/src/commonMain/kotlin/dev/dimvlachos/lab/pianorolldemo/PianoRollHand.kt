@@ -27,6 +27,10 @@ internal class PianoRollHand(private val roll: PianoRollState, private val tour:
     var down by mutableStateOf(false)
         private set
 
+    // Its own tap put the roll to rest, which is part of the tour.
+    var pausing = false
+        private set
+
     private var pressing = false
     private var frameMillis = 0L
 
@@ -42,6 +46,7 @@ internal class PianoRollHand(private val roll: PianoRollState, private val tour:
         when (control) {
             PianoRollDemos.Listen -> listen(stage)
             PianoRollDemos.Rewind -> rewind(stage)
+            PianoRollDemos.Pause -> pause(stage)
             PianoRollDemos.Done -> done(stage)
         }
     }
@@ -81,6 +86,35 @@ internal class PianoRollHand(private val roll: PianoRollState, private val tour:
         move(Offset(stage.width * .84f, stage.height - 130), PianoRollDemos.AsideMs)
         hide()
         delay(PianoRollDemos.SeePunchMs)
+    }
+
+    private suspend fun pause(stage: RollStage) {
+        if (over || roll.mode != PianoRollMode.Roll || !roll.playing) return
+        val x = (if (stage.wide) stage.cardLeft else stage.width) * .66f
+        at = Offset(stage.width * .84f, stage.height - 130)
+        show()
+        move(Offset(x, (stage.bar + stage.paperBottom) / 2), PianoRollDemos.AsideMs)
+        tapPaper()
+        delay(PianoRollDemos.SeePausedMs)
+        tapPaper()
+        hide()
+        delay(PianoRollDemos.SeePlayingMs)
+    }
+
+    private suspend fun tapPaper() {
+        if (over) return
+        val pressed = withFrameNanos { it } / 1_000_000
+        if (over) return
+        down = true
+        pressing = true
+        roll.pointerDown(at.x, at.y, pressed)
+        delay(PianoRollDemos.PressMs)
+        if (over) return
+        down = false
+        pressing = false
+        pausing = true
+        roll.pointerUp(pressed + PianoRollDemos.PressMs)
+        pausing = false
     }
 
     private suspend fun awaitWords(): Boolean {

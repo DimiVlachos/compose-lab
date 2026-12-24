@@ -67,7 +67,7 @@ class PianoRollDemoUiTest {
     }
 
     @Test
-    fun theTourRewindsByDraggingAndEndsInTheArticle() =
+    fun theTourRewindsPausesPlaysOnAndEndsInTheArticle() =
         runComposeUiTest(testTimeout = SlowUiTest) {
             val state = DemoState(replay = true)
             val roll = newRoll()
@@ -77,6 +77,10 @@ class PianoRollDemoUiTest {
             advanceUntil("the hand taking the paper") { roll.held }
             val from = roll.pos
             advanceUntil("the pull back") { roll.pos < from - 1.5f }
+            advanceUntil("the pause") { !roll.playing }
+            assertTrue(state.replay)
+            advanceUntil("playing on") { roll.playing }
+            assertEquals(PianoRollMode.Roll, roll.mode)
             advanceUntil("the end of the tour") { tour.isCompleted }
             assertEquals(PianoRollMode.Article, roll.mode)
             assertTrue(roll.resumed)
@@ -119,6 +123,21 @@ class PianoRollDemoUiTest {
             onNodeWithContentDescription("Listen to this article").assertExists()
             advanceUntil("the end of the second run") { second.isCompleted }
             assertEquals(PianoRollMode.Article, roll.mode)
+            assertTrue(roll.resumed)
+        }
+
+    @Test
+    fun aRecordedRunOpensAtTheTopAndEndsInTheArticle() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState(recording = true)
+            val roll = newRoll()
+            val scope = demo(state, roll)
+            val first = scope.launch { script.play(state) }
+            advanceUntil("the end of the first run") { first.isCompleted }
+            assertTrue(roll.atStart)
+
+            val second = scope.launch { script.play(state) }
+            advanceUntil("the end of the second run") { second.isCompleted }
             assertTrue(roll.resumed)
         }
 

@@ -19,7 +19,7 @@ class PianoRollDemosTest {
     }
 
     @Test
-    fun theScriptResetsListensRewindsAndIsDone() = runTest {
+    fun theScriptResetsListensRewindsPausesAndIsDone() = runTest {
         val controller = FakeController { testScheduler.currentTime }
         demo.script.play(controller)
         assertEquals(
@@ -27,6 +27,7 @@ class PianoRollDemosTest {
                 "resetFeed()",
                 "tapControl(listen)",
                 "tapControl(rewind)",
+                "tapControl(pause)",
                 "tapControl(done)",
             ),
             controller.calls.map { it.second },
