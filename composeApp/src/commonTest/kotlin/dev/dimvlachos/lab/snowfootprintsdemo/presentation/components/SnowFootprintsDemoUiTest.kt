@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowFootprintsState
 import dev.dimvlachos.lab.core.presentation.components.snowfootprints.SnowScene
 import dev.dimvlachos.lab.snowfootprintsdemo.SnowFootprintsDemos
@@ -123,18 +125,66 @@ class SnowFootprintsDemoUiTest {
     }
 
     @Test
-    fun aRecordedRunEndsWithTheMapSnowedInAsItBegan() = runComposeUiTest {
-        val state = DemoState(recording = true)
-        show(state)
+    fun theTourFillsTheHourBuriesTheTrailAndSharesItAgain() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState(replay = true)
+            show(state)
+            val run = scope.launch { SnowFootprintsDemos.all.single().script.play(state) }
+            fun advanceUntil(what: String, done: () -> Boolean) {
+                var waited = 0
+                while (!done()) {
+                    check(waited < 40_000) { "$what never happened" }
+                    mainClock.advanceTimeBy(100)
+                    waited += 100
+                }
+            }
 
-        val run = scope.launch { SnowFootprintsDemos.all.single().script.play(state) }
-        mainClock.advanceTimeBy(20_000)
+            advanceUntil("the full hour") { snow.minutesLeft > 57f }
+            assertTrue(snow.sharing)
+            advanceUntil("Stop") { !snow.sharing }
+            advanceUntil("the buried trail") { snow.cover == 1f }
+            advanceUntil("Share again") { snow.sharing }
+            advanceUntil("the end of the tour") { run.isCompleted }
 
-        assertTrue(run.isCompleted)
-        assertTrue(snow.minutesLeft < 34f, "${snow.minutesLeft}")
-        assertTrue(snow.prints.none { it.swept })
-        assertEquals(1f, scene.arrival.value)
+            assertEquals(0f, snow.cover)
+            assertTrue(snow.prints.isNotEmpty())
+            assertTrue(state.replay)
+        }
+
+    @Test
+    fun theScriptedFingerFindsStop() = runComposeUiTest {
+        show(DemoState())
+
+        // The test's window is shorter than the stage, which then starts above its top.
+        val stage =
+            onNodeWithContentDescription("Map under snow.", substring = true)
+                .getUnclippedBoundsInRoot()
+        val stop = onNodeWithText("Stop").getUnclippedBoundsInRoot()
+        val at = checkNotNull(scene.toggleAt)
+
+        assertTrue(stage.left + at.x.dp in stop.left..stop.right, "$at in $stop from $stage")
+        assertTrue(stage.top + at.y.dp in stop.top..stop.bottom, "$at in $stop from $stage")
     }
+
+    @Test
+    fun onlyTheFirstRecordedRunPutsTheTrailBack() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val state = DemoState(recording = true)
+            show(state)
+            val script = SnowFootprintsDemos.all.single().script
+
+            val first = scope.launch { script.play(state) }
+            mainClock.advanceTimeBy(45_000)
+            assertTrue(first.isCompleted)
+            assertTrue(snow.minutesLeft < 34f, "${snow.minutesLeft}")
+            assertTrue(snow.prints.none { it.swept })
+            assertEquals(1f, scene.arrival.value)
+
+            val second = scope.launch { script.play(state) }
+            mainClock.advanceTimeBy(45_000)
+            assertTrue(second.isCompleted)
+            assertTrue(snow.minutesLeft > 45f, "${snow.minutesLeft}")
+        }
 
     @Test
     fun watchAgainKeepsTheSceneAndClosingTheDemoDropsIt() = runComposeUiTest {

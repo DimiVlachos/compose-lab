@@ -1554,7 +1554,7 @@ A music app's equalizer as five crystal glasses standing in front of the song's 
 - **Reduced motion.** Levels are set at once, with no pouring or trembling.
 - **Wide stages.** The song card and the presets sit beside the glasses.
 
-The demo, `singingglasses.equalizer`, plays "Slow River" by Nora Vance, an invented song. Its script lifts the 3.6 kHz water to +7, slides along the rims, then picks Flat, Bass and Warm.
+The demo, `singingglasses.equalizer`, plays "Slow River" by Nora Vance, an invented song. Its script taps Play, lifts the 3.6 kHz water to +7, taps the 230 Hz glass to -6 and slides along the rims. Then it picks Flat, Vocal and Custom, which brings those levels back, catches a glass while Bass pours, and ends on Warm.
 
 ```kotlin
 val glasses = remember { GlassesState(::songEnvelopes) }
@@ -1575,7 +1575,7 @@ A live location, shared for an hour on a town map that lies under snow. Ben's bo
 - **Screen readers and keys.** The map says who is where and how far away, the brush is a button that adds the time by itself, Stop and Share again are buttons, and each change is announced.
 - **Reduced motion.** No flakes or powder, Stop covers the trail at once and the brush button fills the hour at once.
 
-The demo, `snowfootprints.share`, is Ben Whitaker walking to you across a made-up town. Its script watches him for a moment, then sweeps the newer part of his trail and back.
+The demo, `snowfootprints.share`, is Ben Whitaker walking to you across a made-up town. Its script watches him for a moment, sweeps the newer part of his trail and back, taps the brush so it clears the rest by itself, then stops sharing until the snow has filled every print and shares again.
 
 ```kotlin
 val scene = remember { SnowScene(SnowFootprintsState(names)) }
@@ -1595,7 +1595,7 @@ An article with a Listen pill. Tap it and the page narrows into the paper of a p
 - **Screen readers and keys.** The article is read as text, the paper is a slider that says the current sentence, the buttons are labelled and each change is announced. The arrow keys step word by word, Space plays and pauses, and Escape is Done.
 - **Reduced motion.** The page and the roll swap at once.
 
-The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. Its script taps Listen, waits for a few words to be punched, pulls the roll back so their letters return, lets it punch them again and taps Done.
+The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. Its script taps Listen, waits for a few words to be punched, pulls the roll back so their letters return, lets it punch them again, taps the paper to pause and to go on, and taps Done.
 
 ```kotlin
 val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }

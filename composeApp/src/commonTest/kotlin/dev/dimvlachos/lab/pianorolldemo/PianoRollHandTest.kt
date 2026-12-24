@@ -24,8 +24,11 @@ class PianoRollHandTest {
             repeat(120) { step(.1f) }
         }
 
-    @Test
-    fun aTourStoppedOnAnyFrameLeavesNoPressDown() = runTest {
+    @Test fun aRewindStoppedOnAnyFrameLeavesNoPressDown() = stopsClean(PianoRollDemos.Rewind)
+
+    @Test fun aPauseStoppedOnAnyFrameLeavesNoPressDown() = stopsClean(PianoRollDemos.Pause)
+
+    private fun stopsClean(control: String) = runTest {
         var pressed = false
         // Past the frame the hand lands on the paper.
         for (stopAt in 1..120) {
@@ -38,7 +41,7 @@ class PianoRollHandTest {
                 advanceTimeBy(16)
                 runCurrent()
             }
-            val tour = launch(clock) { hand.play(PianoRollDemos.Rewind) }
+            val tour = launch(clock) { hand.play(control) }
             runCurrent()
             repeat(stopAt) { next() }
             pressed = pressed || roll.held

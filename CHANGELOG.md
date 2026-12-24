@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.
+- **Singing glasses** (`singingglasses`): its demo also starts the song with Play, taps a level, picks Vocal, brings your own levels back with Custom and catches a glass while it pours.
+- **Piano roll** (`pianoroll`): its demo also taps the paper to pause and to go on, and a recorded clip opens on the untouched article.
+
 ## [0.6.0] - 2026-12-23
 
 Eight components where an app's own content becomes the material: a striped video still, a stereo card, a mirror's ink, a charcoal rubbing, a room with a pinhole, singing glasses, footprints in snow and a piano roll.

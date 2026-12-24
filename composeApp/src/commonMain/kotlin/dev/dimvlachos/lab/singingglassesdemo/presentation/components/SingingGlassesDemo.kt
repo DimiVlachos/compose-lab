@@ -34,6 +34,7 @@ import dev.dimvlachos.lab.core.presentation.components.singingglasses.songEnvelo
 import dev.dimvlachos.lab.core.presentation.components.touch.drawTouch
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.core.presentation.ui.SingingGlassesColors
+import dev.dimvlachos.lab.singingglassesdemo.SingingGlassesDemos
 import dev.dimvlachos.lab.singingglassesdemo.SingingGlassesHand
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.min
@@ -55,6 +56,12 @@ internal fun SingingGlassesDemo(
     // The script's steps take turns: each waits for the water before it.
     val turn = remember { Mutex() }
     DisposableEffect(state, hand) {
+        // The tour taps Play itself, so it starts in silence, as a clip must.
+        fun rest() {
+            if (glasses.playing) glasses.togglePlay()
+        }
+        if (state.replay || state.recording) rest()
+        var rehearsed = false
         state.setControlTapHandler { control ->
             turn.withLock {
                 // Taken over by a touch, a key or a screen reader: the rest of the tour stays off.
@@ -64,6 +71,11 @@ internal fun SingingGlassesDemo(
                 } catch (e: CancellationException) {
                     hand.stop()
                     throw e
+                }
+                // A recording plays the script twice and keeps the second.
+                if (state.recording && !rehearsed && control == SingingGlassesDemos.Warm) {
+                    rehearsed = true
+                    rest()
                 }
             }
         }

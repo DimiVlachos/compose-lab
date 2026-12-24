@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.milliseconds
 internal object PianoRollDemos {
     const val Listen = "listen"
     const val Rewind = "rewind"
+    const val Pause = "pause"
     const val Done = "done"
 
     // The prototype's finger, 1.3 times slower.
@@ -25,6 +26,8 @@ internal object PianoRollDemos {
     const val TurnMs = 585L
     const val PushMs = 1300L
     const val SeePunchMs = 3380L
+    const val SeePausedMs = 1690L
+    const val SeePlayingMs = 1690L
 
     // Longer than the longest way to the pull: the wait for the voice and the first words.
     const val RewindWaitMs = 20_000L
@@ -35,7 +38,8 @@ internal object PianoRollDemos {
             at(0.milliseconds, lasts = 100.milliseconds) { resetFeed() }
             at(100.milliseconds, lasts = 2900.milliseconds) { tapControl(Listen) }
             at(3100.milliseconds, lasts = 19000.milliseconds) { tapControl(Rewind) }
-            at(22200.milliseconds, lasts = 2800.milliseconds) { tapControl(Done) }
+            at(22200.milliseconds, lasts = 5200.milliseconds) { tapControl(Pause) }
+            at(27400.milliseconds, lasts = 2800.milliseconds) { tapControl(Done) }
         }
 
     val all =
