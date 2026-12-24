@@ -24,11 +24,13 @@ class SingingGlassesDemosTest {
     }
 
     @Test
-    fun theScriptLiftsRubsThenPicksFlatBassAndEndsOnWarm() = runTest {
+    fun theScriptPlaysTheGlassesThenEveryPresetAndEndsOnWarm() = runTest {
         val controller = FakeController { testScheduler.currentTime }
         demo.script.play(controller)
         assertEquals(
-            listOf("lift", "rims", "flat", "bass", "warm").map { "tapControl($it)" },
+            listOf("play", "lift", "tap", "rims", "flat", "vocal", "custom", "catch", "warm").map {
+                "tapControl($it)"
+            },
             controller.calls.map { it.second },
         )
     }
@@ -46,10 +48,14 @@ class SingingGlassesDemosTest {
         val d = SingingGlassesDemos
         val moves =
             listOf(
+                d.ShowMs + d.ToPlayMs + d.PressMs + d.AfterPlayMs,
                 d.ShowMs + d.ToGlassMs + d.GrabMs + d.LiftMs + d.RestMs + d.AfterLiftMs,
+                d.ToTapMs + d.TapMs + d.SeeTappedMs,
                 d.ToRimMs + d.SlideMs + d.AfterSlideMs,
-                d.ToPresetMs + d.PressMs + d.AsideMs + d.SeeFlatMs,
-                d.ToPresetMs + d.PressMs + d.SeeBassMs,
+                d.ToPresetMs + d.PressMs + d.AsideMs + d.SeePouredMs,
+                d.ToPresetMs + d.PressMs + d.AsideMs + d.SeePouredMs,
+                d.ToPresetMs + d.PressMs + d.AsideMs + d.SeePouredMs,
+                d.ToPresetMs + d.PressMs + d.ToCatchMs + d.CatchMs + d.SeeCaughtMs,
                 d.ToPresetMs + d.PressMs + d.LeaveMs + d.ShowMs,
             )
         for ((step, ms) in demo.script.steps.sortedBy { it.at }.zip(moves)) {

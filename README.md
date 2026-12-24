@@ -1554,7 +1554,7 @@ A music app's equalizer as five crystal glasses standing in front of the song's 
 - **Reduced motion.** Levels are set at once, with no pouring or trembling.
 - **Wide stages.** The song card and the presets sit beside the glasses.
 
-The demo, `singingglasses.equalizer`, plays "Slow River" by Nora Vance, an invented song. Its script lifts the 3.6 kHz water to +7, slides along the rims, then picks Flat, Bass and Warm.
+The demo, `singingglasses.equalizer`, plays "Slow River" by Nora Vance, an invented song. Its script taps Play, lifts the 3.6 kHz water to +7, taps the 230 Hz glass to -6 and slides along the rims. Then it picks Flat, Vocal and Custom, which brings those levels back, catches a glass while Bass pours, and ends on Warm.
 
 ```kotlin
 val glasses = remember { GlassesState(::songEnvelopes) }
