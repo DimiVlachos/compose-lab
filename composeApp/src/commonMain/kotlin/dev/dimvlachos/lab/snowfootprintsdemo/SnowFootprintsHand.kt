@@ -17,7 +17,10 @@ import kotlinx.coroutines.delay
 private const val MaxFrameMs = 150f
 
 @Stable
-internal class SnowFootprintsHand(private val snow: SnowFootprintsState) {
+internal class SnowFootprintsHand(
+    private val snow: SnowFootprintsState,
+    private val toggleAt: () -> Offset? = { null },
+) {
     var at by mutableStateOf(Offset.Zero)
         private set
 
@@ -31,6 +34,18 @@ internal class SnowFootprintsHand(private val snow: SnowFootprintsState) {
 
     // Set when a real finger takes over: the sweep still running does nothing more.
     private var stopped = false
+
+    suspend fun play(control: String) {
+        when (control) {
+            SnowFootprintsDemos.Sweep -> {
+                sweep()
+                delay(SnowFootprintsDemos.SeeSweptMs)
+            }
+            SnowFootprintsDemos.Brush -> tapBrush()
+            SnowFootprintsDemos.Stop -> stopSharing()
+            SnowFootprintsDemos.Share -> shareAgain()
+        }
+    }
 
     suspend fun sweep() {
         val town = snow.town ?: return
@@ -54,6 +69,49 @@ internal class SnowFootprintsHand(private val snow: SnowFootprintsState) {
         down = false
         snow.cancel(millis)
         animate(SnowFootprintsDemos.ShowMs) { shown = 1f - it }
+    }
+
+    private suspend fun tapBrush() {
+        val town = snow.town ?: return
+        if (!snow.sharing) return
+        stopped = false
+        at = Offset(town.areaWidth * .9f, town.height * .7f)
+        animate(SnowFootprintsDemos.ShowMs) { shown = it }
+        move(snow.brush + Offset(0f, 4f), SnowFootprintsDemos.ToBrushMs)
+        if (stopped) return
+        down = true
+        snow.down(at.x, at.y, millis)
+        delay(SnowFootprintsDemos.PressMs)
+        if (stopped) return
+        down = false
+        snow.up(at.x, at.y, millis)
+        move(at + Offset(-town.areaWidth * .3f, 30f), SnowFootprintsDemos.AsideMs)
+        delay(SnowFootprintsDemos.SeeBrushedMs)
+    }
+
+    private suspend fun stopSharing() {
+        if (stopped || !snow.sharing) return
+        tapToggle { snow.stop() }
+        delay(SnowFootprintsDemos.SeeBuriedMs)
+    }
+
+    private suspend fun shareAgain() {
+        if (stopped || snow.sharing) return
+        tapToggle { snow.shareAgain() }
+        animate(SnowFootprintsDemos.ShowMs) { shown = 1f - it }
+        delay(SnowFootprintsDemos.SeeSharedMs)
+    }
+
+    private suspend fun tapToggle(act: () -> Unit) {
+        val toggle = toggleAt() ?: return
+        move(toggle, SnowFootprintsDemos.ToBrushMs)
+        if (stopped) return
+        down = true
+        delay(SnowFootprintsDemos.PressMs)
+        if (stopped) return
+        down = false
+        act()
+        move(toggle + Offset(-60f, 50f), SnowFootprintsDemos.AsideMs)
     }
 
     fun stop() {

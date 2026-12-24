@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 
@@ -25,19 +24,23 @@ class SnowFootprintsDemosTest {
     }
 
     @Test
-    fun theScriptWatchesBenAndThenSweepsOnce() = runTest {
+    fun theScriptWatchesBenThenBrushesStopsAndSharesAgain() = runTest {
         val controller = FakeController { testScheduler.currentTime }
 
         demo.script.play(controller)
 
-        assertEquals(listOf(3400L to "tapControl(sweep)"), controller.calls)
+        assertEquals(1300L, controller.calls.first().first)
+        assertEquals(
+            listOf("walk", "sweep", "brush", "stop", "share").map { "tapControl($it)" },
+            controller.calls.map { it.second },
+        )
     }
 
     @Test
-    fun theSweepHasTheTimeItTakesAndARestAfterIt() {
-        val sweep = demo.script.steps.single()
-
-        assertEquals(6214.milliseconds, sweep.lasts)
-        assertEquals(1950.milliseconds, demo.script.holdEnd)
+    fun theStepsTakeTurns() {
+        val steps = demo.script.steps.sortedBy { it.at }
+        for ((a, b) in steps.zipWithNext()) {
+            assertTrue(a.at + a.lasts <= b.at, "${a.at} + ${a.lasts} runs into ${b.at}")
+        }
     }
 }

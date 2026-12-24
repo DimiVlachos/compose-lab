@@ -84,7 +84,10 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -206,6 +209,9 @@ internal class SnowScene(val state: SnowFootprintsState) {
     var covered by mutableStateOf<ImageBitmap?>(null)
     var tick by mutableIntStateOf(0)
     var arrival = Animatable(0f)
+
+    // The middle of Stop, in dp of the stage: a demo's scripted finger taps it.
+    var toggleAt: Offset? = null
 
     private val departure = Animatable(1f)
     private var leaving by mutableStateOf<SnowPicture?>(null)
@@ -468,6 +474,7 @@ internal fun SnowFootprintsMap(
     }
     val sprites = wear(colors)
 
+    var stage by remember { mutableStateOf<LayoutCoordinates?>(null) }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -480,7 +487,8 @@ internal fun SnowFootprintsMap(
                     touched()
                 }
             }
-            .windowInsetsPadding(insets),
+            .windowInsetsPadding(insets)
+            .onPlaced { stage = it },
     ) {
         val wide = isWideStage(maxWidth, maxHeight)
         val stageWidth = maxWidth.value
@@ -607,6 +615,10 @@ internal fun SnowFootprintsMap(
                     if (state.sharing) state.stop() else state.shareAgain()
                 },
                 onRoom = { if (abs(it - cardRoom) >= 1f) cardRoom = it },
+                onTogglePlaced = { toggle ->
+                    val middle = Offset(toggle.size.width / 2f, toggle.size.height / 2f)
+                    scene.toggleAt = stage?.localPositionOf(toggle, middle)?.div(density.density)
+                },
                 fitted = wide,
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
@@ -912,6 +924,7 @@ private fun SnowCard(
     measurer: TextMeasurer,
     onToggle: () -> Unit,
     onRoom: (Float) -> Unit,
+    onTogglePlaced: (LayoutCoordinates) -> Unit,
     // Whether the card, with its snow, must fit the height it is given.
     fitted: Boolean,
     modifier: Modifier = Modifier,
@@ -983,7 +996,15 @@ private fun SnowCard(
                     ahead = listOf(ended, hour),
                 )
             }
-            SnowToggle(state, stop, again, pills, colors, onToggle)
+            SnowToggle(
+                state,
+                stop,
+                again,
+                pills,
+                colors,
+                onToggle,
+                Modifier.onGloballyPositioned(onTogglePlaced),
+            )
             SnowText(
                 notes,
                 { if (state.sharing) hint else gone },
@@ -1083,6 +1104,7 @@ private fun SnowToggle(
     texts: SnowTexts,
     colors: SnowFootprintsColors,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     fun ended() = if (state.sharing) 0f else 1f
     val go = remember(state) { Animatable(Snapshot.withoutReadObservation { ended() }) }
@@ -1090,7 +1112,8 @@ private fun SnowToggle(
         snapshotFlow { ended() }.collectLatest { go.animateTo(it, tween(500)) }
     }
     Box(
-        Modifier.focusRing(colors.me, 22.dp)
+        modifier
+            .focusRing(colors.me, 22.dp)
             .height(44.dp)
             .widthIn(min = 88.dp)
             .clip(RoundedCornerShape(22.dp))

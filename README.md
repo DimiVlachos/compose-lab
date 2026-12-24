@@ -1575,7 +1575,7 @@ A live location, shared for an hour on a town map that lies under snow. Ben's bo
 - **Screen readers and keys.** The map says who is where and how far away, the brush is a button that adds the time by itself, Stop and Share again are buttons, and each change is announced.
 - **Reduced motion.** No flakes or powder, Stop covers the trail at once and the brush button fills the hour at once.
 
-The demo, `snowfootprints.share`, is Ben Whitaker walking to you across a made-up town. Its script watches him for a moment, then sweeps the newer part of his trail and back.
+The demo, `snowfootprints.share`, is Ben Whitaker walking to you across a made-up town. Its script watches him for a moment, sweeps the newer part of his trail and back, taps the brush so it clears the rest by itself, then stops sharing until the snow has filled every print and shares again.
 
 ```kotlin
 val scene = remember { SnowScene(SnowFootprintsState(names)) }
