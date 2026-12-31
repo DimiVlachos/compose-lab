@@ -2658,6 +2658,68 @@ def vanishingglass_clips(rng, rate):
     return out
 
 
+# ---------- Cold breath captions ----------
+
+def coldbreath_murmur(rate, pitch, formants):
+    """One syllable of the prototype's murmur(): a falling saw through two formants and a low-pass."""
+    dur = 0.23
+    n = seconds(dur + 0.02, rate)
+    saw, phase = [], 0.0
+    for i in range(n):
+        f = pitch * (1.03 + (0.94 - 1.03) * min(1.0, i / (dur * rate)))
+        phase = (phase + f / rate) % 1.0
+        saw.append(2.0 * phase - 1.0)
+    swell = []
+    for i in range(n):
+        t = i / rate
+        up = dur * 0.3
+        swell.append(t / up if t < up else max(0.0, (dur - t) / (dur - up)))
+    voice = mix(*[scale(bandpass(saw, centre, q, rate), gain) for centre, q, gain in formants])
+    return lowpass_q(mul(voice, scale(swell, 0.05)), 1400, 10 ** (1 / 20), rate)
+
+
+def lowpass_q(signal, cutoff, q, rate):
+    """RBJ biquad low-pass, as WebAudio's."""
+    w = 2 * math.pi * cutoff / rate
+    alpha = math.sin(w) / (2 * q)
+    b1 = 1 - math.cos(w)
+    a0, a1, a2 = 1 + alpha, -2 * math.cos(w), 1 - alpha
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for x in signal:
+        y = (b1 / 2 * x + b1 * x1 + b1 / 2 * x2 - a1 * y1 - a2 * y2) / a0
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
+    return out
+
+
+def coldbreath_hiss(rng, rate, f0, f1, dur, gain, q=0.8):
+    """The prototype's hiss(): noise through a gliding band-pass, up to gain at 40% and down again."""
+    n = seconds(dur, rate)
+    up, env = dur * 0.4, []
+    for i in range(n):
+        t = i / rate
+        if t < up:
+            env.append(0.0001 * (gain / 0.0001) ** (t / up))
+        else:
+            env.append(gain * (0.0001 / gain) ** ((t - up) / (dur - up)))
+    return mul(sweep_bandpass(noise(n, rng), f0, f1, q, dur, rate), env)
+
+
+def coldbreath_clips(rng, rate):
+    """The two voices, three vowels each, a breath, and the air turning cold and warm."""
+    clips = {}
+    for who, pitch, f1, spread, f2 in [("her", 196, 480, 220, 1250), ("him", 112, 380, 160, 950)]:
+        for i in range(3):
+            formants = [(f1 + spread * (i + 0.5) / 3, 5, 0.8), (f2, 7, 0.16)]
+            clips[f"coldbreath_{who}_{i + 1}"] = coldbreath_murmur(rate, pitch, formants)
+    clips["coldbreath_breath"] = coldbreath_hiss(rng, rate, 2100, 1300, 0.32, 0.006)
+    clips["coldbreath_cold"] = coldbreath_hiss(rng, rate, 420, 1500, 1.5, 0.014, 1.4)
+    clips["coldbreath_warm"] = coldbreath_hiss(rng, rate, 1100, 320, 1.3, 0.012, 1.2)
+    # One gain for all nine, so they stay as loud against each other as the prototype has them.
+    k = 0.3 / max(abs(x) for name, clip in clips.items() if "_h" in name for x in clip)
+    return {name: fade(scale(clip, k), rate) for name, clip in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2856,6 +2918,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest ping is at 2.6 kHz and the flow is under 500 Hz.
     for name, clip in vanishingglass_clips(random.Random(1222), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the breath's, starts at 2.1 kHz.
+    for name, clip in coldbreath_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

@@ -270,7 +270,16 @@ internal enum class Sound(val file: String) {
     VanishingGlassColor("vanishingglass_color"),
     VanishingGlassSet("vanishingglass_set"),
     VanishingGlassGone("vanishingglass_gone"),
-    VanishingGlassFlow("vanishingglass_flow");
+    VanishingGlassFlow("vanishingglass_flow"),
+    ColdBreathHer1("coldbreath_her_1"),
+    ColdBreathHer2("coldbreath_her_2"),
+    ColdBreathHer3("coldbreath_her_3"),
+    ColdBreathHim1("coldbreath_him_1"),
+    ColdBreathHim2("coldbreath_him_2"),
+    ColdBreathHim3("coldbreath_him_3"),
+    ColdBreathBreath("coldbreath_breath"),
+    ColdBreathCold("coldbreath_cold"),
+    ColdBreathWarm("coldbreath_warm");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
