@@ -1628,6 +1628,8 @@
     <string name="demo_snowfootprints_description">Share where you are for an hour on a snowed-in town map: your friend’s boot prints fill as they age, and brushing the trail clear buys more time</string>
     <string name="demo_pianoroll">Piano roll listen</string>
     <string name="demo_pianoroll_description">Listen to an article as a player-piano roll: the words run up the paper and punch into lit holes as they are read; drag back and the letters return</string>
+    <string name="demo_leafveins">Leaf outline</string>
+    <string name="demo_leafveins_description">Pinch an article into a leaf and pick a section from its veins</string>
     <string name="pianoroll_header">Lamplight Reader</string>
     <string name="pianoroll_listen">Listen</string>
     <string name="pianoroll_resume">Resume</string>
@@ -1699,4 +1701,16 @@
     <string name="coldbreath_hint">Pull down for captions</string>
     <string name="demo_coldbreath">Cold breath captions</string>
     <string name="demo_coldbreath_description">Pull a video down into the cold: the two on the porch breathe their words out as vapour that settles into captions, and pushing back up warms the evening again</string>
+    <string name="leafveins_publication">Fernhill Almanac</string>
+    <string name="leafveins_outline">Outline</string>
+    <string name="leafveins_article">Article</string>
+    <string name="leafveins_back_to_article">Back to the article</string>
+    <string name="leafveins_read">%1$d% read</string>
+    <string name="leafveins_minutes_left">%1$d min left</string>
+    <string name="leafveins_finished">Finished</string>
+    <string name="leafveins_hint">Slide down the leaf, or tap a vein</string>
+    <string name="leafveins_vein">%1$s, section %2$d of %3$d, %4$d% read</string>
+    <string name="leafveins_said_outline">Outline. Six sections</string>
+    <string name="leafveins_said_article">Article</string>
+    <string name="leafveins_said_article_at">Article, at %1$s</string>
 </resources>

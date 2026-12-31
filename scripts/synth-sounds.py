@@ -2718,6 +2718,56 @@ def coldbreath_clips(rng, rate):
     # One gain for all nine, so they stay as loud against each other as the prototype has them.
     k = 0.3 / max(abs(x) for name, clip in clips.items() if "_h" in name for x in clip)
     return {name: fade(scale(clip, k), rate) for name, clip in clips.items()}
+# ---------- Leaf veins outline ----------
+# The prototype's tone() and its rustle: a sine at each vein, two for opening and a low one for
+# landing, and crackle through a band-pass, high for the green leaf and low for the dry one.
+
+
+def leafveins_tone(rate, f, dur, gain, delay=0.0):
+    """Rising to gain in 15 ms and dying away exponentially by dur."""
+    out = []
+    for i in range(seconds(delay + dur + 0.02, rate)):
+        t = i / rate - delay
+        if t < 0 or t >= dur:
+            env = 0.0
+        elif t < 0.015:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.015)
+        else:
+            env = gain * (0.0001 / gain) ** ((t - 0.015) / (dur - 0.015))
+        out.append(math.sin(2 * math.pi * f * t) * env)
+    return out
+
+
+def leafveins_rustle(rng, rate, freq):
+    """The prototype's noise, swelling on rare crackles, band-passed at freq; its two ends cross-faded
+    so it loops cleanly."""
+    n = seconds(2.0, rate)
+    x = seconds(0.25, rate)
+    level, raw = 0.0, []
+    for _ in range(n + x):
+        level = level * 0.97 + (rng.random() * 2 if rng.random() < 0.004 else 0.12)
+        raw.append(rng.uniform(-1.0, 1.0) * min(1.0, level * 0.3))
+    raw = bandpass(raw, freq, 0.6, rate)
+    loop = raw[:n]
+    for i in range(x):
+        w = i / x
+        loop[i] = raw[n + i] * (1 - w) + loop[i] * w
+    return normalise(loop, 0.4)
+
+
+def leafveins_clips(rng, rate):
+    """The tones are at 440 Hz, and the app reaches each vein's pitch by rate. They keep the
+    prototype's levels against each other, the landing the loudest at 0.5."""
+    tones = {
+        "leafveins_vein": mix(leafveins_tone(rate, 440, 0.5, 0.018), leafveins_tone(rate, 440 * 2.01, 0.22, 0.006)),
+        "leafveins_open": mix(leafveins_tone(rate, 440, 0.9, 0.022), leafveins_tone(rate, 660, 0.8, 0.012, 0.09)),
+        "leafveins_land": leafveins_tone(rate, 165, 0.3, 0.03),
+    }
+    k = 0.5 / max(abs(v) for v in tones["leafveins_land"])
+    clips = {name: scale(clip, k) for name, clip in tones.items()}
+    clips["leafveins_rustle_bright"] = leafveins_rustle(rng, rate, 3000)
+    clips["leafveins_rustle_dull"] = leafveins_rustle(rng, rate, 900)
+    return clips
 
 
 def main():
@@ -2921,6 +2971,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest band, the breath's, starts at 2.1 kHz.
     for name, clip in coldbreath_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the bright rustle's, sits around 3 kHz.
+    for name, clip in leafveins_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

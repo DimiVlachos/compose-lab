@@ -21,6 +21,7 @@ import dev.dimvlachos.lab.gallerydemo.GalleryDemos
 import dev.dimvlachos.lab.graveundodemo.GraveUndoDemos
 import dev.dimvlachos.lab.jackolanterndemo.JackOLanternDemos
 import dev.dimvlachos.lab.keyhookdemo.KeyHookDemos
+import dev.dimvlachos.lab.leafveinsdemo.LeafVeinsDemos
 import dev.dimvlachos.lab.locketdemo.LocketDemos
 import dev.dimvlachos.lab.magnetdemo.MagnetDemos
 import dev.dimvlachos.lab.mailboxdemo.MailboxDemos
@@ -127,7 +128,8 @@ internal object Catalog {
                     SnowFootprintsDemos.all +
                     PianoRollDemos.all +
                     VanishingGlassDemos.all +
-                    ColdBreathDemos.all)
+                    ColdBreathDemos.all +
+                    LeafVeinsDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

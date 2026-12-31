@@ -279,7 +279,14 @@ internal enum class Sound(val file: String) {
     ColdBreathHim3("coldbreath_him_3"),
     ColdBreathBreath("coldbreath_breath"),
     ColdBreathCold("coldbreath_cold"),
-    ColdBreathWarm("coldbreath_warm");
+    ColdBreathWarm("coldbreath_warm"),
+
+    // Leaf veins outline.
+    LeafVeinsVein("leafveins_vein"),
+    LeafVeinsOpen("leafveins_open"),
+    LeafVeinsLand("leafveins_land"),
+    LeafVeinsRustleBright("leafveins_rustle_bright"),
+    LeafVeinsRustleDull("leafveins_rustle_dull");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
