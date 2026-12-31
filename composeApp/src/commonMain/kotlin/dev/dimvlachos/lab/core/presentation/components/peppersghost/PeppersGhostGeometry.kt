@@ -48,7 +48,6 @@ internal data class ChairPlace(val x: Float, val z: Float) {
     }
 }
 
-/** Where a ray from the eye meets a hinged plane: across it, down it, and how far along the ray. */
 internal data class HingeHit(val x: Float, val down: Float, val reach: Float)
 
 internal data class GhostLayout(
@@ -88,7 +87,7 @@ internal data class GhostLayout(
         return HingeHit(px, py * c + pz * s, k)
     }
 
-    /** A plane hinged at [angle], (across, down) to the screen: a 3 × 3 projection, row by row. */
+    // (across, down) on a plane hinged at the angle, to the screen: row by row.
     fun hingeHomography(angle: Float): FloatArray {
         val s = sin(angle) / depth
         return floatArrayOf(
@@ -164,7 +163,6 @@ private fun layoutOf(
     wide: Boolean,
 ): GhostLayout = GhostLayout(width, height, focal, height - foot - EyeHeight * focal / HomeZ, wide)
 
-/** The hero over its sheet, the stage's whole width. */
 internal fun tallGhostLayout(width: Float, height: Float): GhostLayout {
     val focal = tallFocal(width, height)
     if (focal >= ShortFocal) return layoutOf(width, height, focal, FootTall, wide = false)
@@ -172,7 +170,7 @@ internal fun tallGhostLayout(width: Float, height: Float): GhostLayout {
     return layoutOf(width, height, small, .139f * small, wide = false)
 }
 
-/** The hero left of its sheet, no wider than the room picture covers. */
+// Never wider than the room picture covers.
 internal fun wideGhostLayout(stageWidth: Float, height: Float): GhostLayout {
     val long = 2.9f * (height - FootTall - 52) / .894f
     val byHeight = if (.139f * long < FootTall) shortFocal(height) else long
@@ -181,7 +179,7 @@ internal fun wideGhostLayout(stageWidth: Float, height: Float): GhostLayout {
     return layoutOf(width, height, focal, min(FootTall, .139f * focal), wide = true)
 }
 
-/** The least hero the room picture still covers. */
+// Any lower and the room picture no longer covers the hero.
 internal fun minHeroHeight(width: Float): Float = .5f * width + 56
 
 internal fun boundChair(x: Float, z: Float): ChairPlace {
@@ -190,7 +188,7 @@ internal fun boundChair(x: Float, z: Float): ChairPlace {
     return ChairPlace(x.coerceIn(-mix(.29f, .40f, k), mix(.29f, .56f, k)), depth)
 }
 
-/** A 3 × 3 projection, row by row, as a 4 × 4 that draws in the plane z = 0. */
+// A 4 × 4 that draws in the plane z = 0.
 internal fun Matrix.setProjection(h: FloatArray) {
     reset()
     this[0, 0] = h[0]
@@ -213,17 +211,14 @@ internal fun smoothStep(from: Float, to: Float, x: Float): Float {
     return t * t * (3 - 2 * t)
 }
 
-/** The photo's angle: it swings up to 90° over the first part of the stroke. */
 internal fun phiOf(p: Float): Float {
     val t = (p / TiltShare).coerceIn(0f, 1f)
     return (t * .34f + smoothStep(0f, 1f, t) * .66f) * (PI / 2).toFloat()
 }
 
-/** How far the lamp is up. */
 internal fun lampOf(p: Float): Float = ((p - TiltShare) / (1 - TiltShare)).coerceIn(0f, 1f)
 
-/** Everything one frame of the hero is drawn from. */
-internal class GhostScene(
+internal data class GhostScene(
     val phi: Float,
     val theta: Float,
     val psi: Float,
