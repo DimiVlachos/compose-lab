@@ -1,6 +1,5 @@
 package dev.dimvlachos.lab.core.presentation.components.sunprint
 
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -143,7 +142,18 @@ private const val Button = 48f
 private const val Side = 14f
 private const val LabelSide = 10f
 private const val ColumnSide = 10f
-private val RollEasing = Easing { ease(it) }
+
+// Where the demo's hand finds the button that takes the picked messages to the paper.
+internal fun SunPrintStage.shareAsImageButton(): Offset {
+    val middle =
+        if (wide) paperWidth + column / 2f
+        else {
+            val left = Side + Button + 10f
+            left + (width - Side - left) / 2f
+        }
+    val top = if (wide) height - Button - Side else height - bar + 5f
+    return Offset(middle, top + Button / 2f)
+}
 
 // Takes no insets: the caller keeps it clear of the screen's edges.
 @Composable
@@ -435,7 +445,11 @@ private fun SceneBaker(
     val occluders =
         remember(laid, complete, width, height) {
             if (laid == 0 || !complete) null
-            else state.items.mapNotNull { item -> occluder(item, arts.getValue(item.index)) }
+            // Empty when a state kept across Watch comes back with nothing laid.
+            else
+                state.items
+                    .mapNotNull { item -> occluder(item, arts.getValue(item.index)) }
+                    .takeIf { it.isNotEmpty() }
         }
     val latest =
         baked(worker, occluders, noise, shaded) {

@@ -2619,6 +2619,52 @@ def pianoroll_clips(rate):
             for name, (clip, peak) in clips.items()}
 
 
+def sunprint_hiss(rng, rate, duration, f0, f1, gain):
+    """The prototype's hiss: noise through a band-pass gliding from f0 to f1, swelling to gain at 0.4 of the way."""
+    n = seconds(duration, rate)
+    top, low = int(n * 0.4), 0.0001
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for i, x in enumerate(noise(n, rng)):
+        w = 2 * math.pi * f0 * (f1 / f0) ** (i / n) / rate
+        alpha = math.sin(w) / (2 * 0.8)
+        y = (alpha * x - alpha * x2 + 2 * math.cos(w) * y1 - (1 - alpha) * y2) / (1 + alpha)
+        x2, x1, y2, y1 = x1, x, y1, y
+        level = low * (gain / low) ** (i / top) if i < top else gain * (low / gain) ** ((i - top) / (n - top))
+        out.append(y * level)
+    return out
+
+
+def sunprint_water(rng, rate, duration=3.0, seam=0.25):
+    n, over = seconds(duration, rate), seconds(seam, rate)
+    water = lowpass(bandpass(noise(n + over, rng), 1150, 0.5, rate), 2600, rate)
+    loop = water[:n]
+    for i in range(over):
+        t = i / over
+        loop[i] = water[i] * math.sin(t * math.pi / 2) + water[n + i] * math.cos(t * math.pi / 2)
+    return normalise(loop)
+
+
+def sunprint_hum(rate, duration=10.0):
+    """Ten seconds holds a whole number of cycles of all three, so the loop has no seam."""
+    parts = [(196.0, 0.5), (293.7, 0.32), (392.6, 0.2)]
+    return [sum(g * math.sin(2 * math.pi * f * i / rate) for f, g in parts) for i in range(seconds(duration, rate))]
+
+
+def sunprint_clips(rng, rate):
+    """The sun print's sounds at the prototype's own levels; the water and the hum are at full level, for the app to turn down."""
+    brush = sunprint_hiss(rng, rate, 0.55, 900, 1700, 0.035)
+    second = sunprint_hiss(rng, rate, 0.6, 1000, 1500, 0.028)
+    return {
+        "sunprint_brush": (rate, mix(brush, [0.0] * seconds(0.5, rate) + second)),
+        "sunprint_lift": (rate, sunprint_hiss(rng, rate, 0.6, 500, 1100, 0.02)),
+        "sunprint_pick": (rate, sunprint_hiss(rng, rate, 0.07, 1900, 1400, 0.025)),
+        "sunprint_drop": (rate, sunprint_hiss(rng, rate, 0.10, 1200, 700, 0.02)),
+        "sunprint_water": (rate, sunprint_water(rng, rate)),
+        # At 8000 Hz: nothing in the hum is over 400 Hz, and its ten seconds stay small.
+        "sunprint_hum": (8000, sunprint_hum(8000)),
+    }
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2815,6 +2861,9 @@ def main():
     # At 22050 Hz: the highest partial, the top note's third, sits at 2.4 kHz.
     for name, clip in pianoroll_clips(soft).items():
         write(name, clip, soft)
+    # At 22050 Hz: the highest band, the pick's, sits under 2 kHz.
+    for name, (rate, clip) in sunprint_clips(random.Random(1231), soft).items():
+        write(name, clip, rate)
 
 
 if __name__ == "__main__":

@@ -265,7 +265,13 @@ internal enum class Sound(val file: String) {
     PianoRollNote1("pianoroll_note_1"),
     PianoRollNote2("pianoroll_note_2"),
     PianoRollNote3("pianoroll_note_3"),
-    PianoRollOpen("pianoroll_open");
+    PianoRollOpen("pianoroll_open"),
+    SunPrintBrush("sunprint_brush"),
+    SunPrintLift("sunprint_lift"),
+    SunPrintPick("sunprint_pick"),
+    SunPrintDrop("sunprint_drop"),
+    SunPrintWater("sunprint_water"),
+    SunPrintHum("sunprint_hum");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
