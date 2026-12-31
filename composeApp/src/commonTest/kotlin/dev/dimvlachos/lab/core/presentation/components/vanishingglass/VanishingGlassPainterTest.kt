@@ -17,6 +17,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
+private val VanishingGlassImages.boxes: List<Rect>
+    get() = shapes.map { it.box }
+
 class VanishingGlassPainterTest {
     @BeforeTest fun registerGraphics() = registerComposeGraphics()
 
@@ -31,7 +34,10 @@ class VanishingGlassPainterTest {
     @Test
     fun fullOfOilItIsTheCleanPhoto() = drawn {
         val full = render(Posed(images.boxes, level = 1f, colour = all(1f)))
-        val gone = render(Posed(images.boxes, level = 1f, colour = all(1f), gone = all(1f)))
+        val gone =
+            render(
+                Posed(images.boxes, level = 1f, colour = all(1f), gone = all(1f)),
+            )
 
         assertWithin(2, images.clean.pixels(), full)
         assertWithin(2, images.clean.pixels(), gone)
@@ -50,7 +56,12 @@ class VanishingGlassPainterTest {
 
     @Test
     fun underTheLineNoGlassIsLeft() = drawn {
-        val scene = Posed(images.boxes, level = waist(GlassObject.PasserBy), colour = all(1f))
+        val scene =
+            Posed(
+                images.boxes,
+                level = waist(GlassObject.PasserBy),
+                colour = all(1f),
+            )
         val painter = VanishingGlassPainter(images)
         val out = render(scene, painter)
         val bare = render(scene, VanishingGlassPainter(withoutCovers()))
@@ -149,7 +160,11 @@ class VanishingGlassPainterTest {
             val low = VanishingGlassPainter(images)
             val high = VanishingGlassPainter(images)
             val a = render(Posed(images.boxes, level = level, colour = all(1f)), low)
-            val b = render(Posed(images.boxes, level = level + .002f, colour = all(1f)), high)
+            val b =
+                render(
+                    Posed(images.boxes, level = level + .002f, colour = all(1f)),
+                    high,
+                )
 
             for (at in a.indices) {
                 val x = at % PhotoWidth
@@ -172,7 +187,12 @@ class VanishingGlassPainterTest {
             val out = render(scene, painter)
             val bare =
                 render(
-                    Posed(images.boxes, level = scene.level, colour = all(1f), tint = 0f),
+                    Posed(
+                        images.boxes,
+                        level = scene.level,
+                        colour = all(1f),
+                        tint = 0f,
+                    ),
                     VanishingGlassPainter(withoutCovers()),
                 )
 
@@ -447,7 +467,7 @@ class VanishingGlassPainterTest {
                 pigments,
                 light,
                 meniscus,
-                boxes,
+                shapes,
             )
     }
 }

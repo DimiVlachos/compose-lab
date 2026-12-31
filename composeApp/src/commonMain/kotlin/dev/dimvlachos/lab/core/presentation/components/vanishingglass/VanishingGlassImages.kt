@@ -1,6 +1,5 @@
 package dev.dimvlachos.lab.core.presentation.components.vanishingglass
 
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.resources.Res
@@ -73,7 +72,7 @@ internal class VanishingGlassImages(
     val pigments: List<ImageBitmap>,
     val light: ImageBitmap,
     val meniscus: FloatArray,
-    val boxes: List<Rect>,
+    val shapes: List<ObjectShape>,
 )
 
 internal suspend fun loadVanishingGlassImages(): VanishingGlassImages =
@@ -110,7 +109,7 @@ private fun vanishingGlassImages(
         pigments = GlassCells.map { pigmentOf(it) },
         light = lightTile(),
         meniscus = meniscusOf(pixels),
-        boxes = GlassCells.map { boxOf(maskOf(pixels, it)) },
+        shapes = GlassCells.map { shapeOf(maskOf(pixels, it)) },
     )
 }
 
@@ -128,24 +127,6 @@ private fun maskOf(ground: IntArray, cell: GlassCell): BooleanArray =
             y in cell.top until cell.top + cell.height &&
             (ground[y * PhotoWidth + x] shr 8 and 0xff) > 110
     }
-
-// From the centre of the first covered cell to the centre of the last, 0 to 1.
-private fun boxOf(mask: BooleanArray): Rect {
-    var left = 1f
-    var top = 1f
-    var right = 0f
-    var bottom = 0f
-    for (i in mask.indices) {
-        if (!mask[i]) continue
-        val u = (i % MaskWidth + .5f) / MaskWidth
-        val v = (i / MaskWidth + .5f) / MaskHeight
-        left = minOf(left, u)
-        top = minOf(top, v)
-        right = maxOf(right, u)
-        bottom = maxOf(bottom, v)
-    }
-    return Rect(left, top, right, bottom)
-}
 
 private fun shadeAt(ground: IntArray, x: Int, y: Int, owner: GlassObject): Float =
     if (ownerOf((x + .5f) / PhotoWidth, (y + .5f) / PhotoHeight) != owner) 0f

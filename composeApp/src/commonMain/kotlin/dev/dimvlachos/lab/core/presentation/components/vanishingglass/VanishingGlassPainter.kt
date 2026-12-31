@@ -208,7 +208,7 @@ internal class VanishingGlassPainter(private val images: VanishingGlassImages) {
     // cutting each picture by itself would leave a halo the moment the colour starts to run.
     private fun Canvas.drawFigure(scene: GlassScene, i: Int, colour: Float) {
         val cell = GlassCells[i]
-        val box = images.boxes[i]
+        val box = images.shapes[i].box
         val x = cell.left.toFloat()
         val y = cell.top.toFloat()
         val right = x + cell.width
