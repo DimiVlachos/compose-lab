@@ -78,6 +78,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins) | `leafveins` | `leafveins.outline` | An article that pinches into a leaf: its lines find rows on the blade, the green drains to a lace skeleton with the sections as its six veins, and the one you choose runs green again and opens |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -141,6 +142,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1602,6 +1604,27 @@ val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
 ```
 
+## Leaf veins outline (`core/presentation/components/leafveins/`)
+
+![](docs/media/leafveins.outline.gif)
+
+A long article whose outline is the page itself, turned into a leaf. Pinch it, or tap or drag up the Outline button: the page narrows into a blade, every line of text finds a row on it, the headings become the six side veins and the green drains out to a lace skeleton. What you have read stays gold. Slide a finger down the midrib and each vein lights as you pass it; let go, or tap one, and its section runs green again and the article opens there. Tap beside the leaf, or go back, to return to where you were.
+
+- **A drawn leaf.** The blade's outline, its cells and the fine veins between them are grown from a fixed seed, so it is the same leaf each time. They are baked once per size and font scale, off the main thread, and the article reads and scrolls while that runs.
+- **One mesh.** The sheet and the blade are drawn with `drawVertices`, so the text bends with the leaf. On Android 13 and later and on iOS a small shared pixel shader drains the leaf smoothly, with wet edges as it goes; on Android 12 the same cells are drawn one flat colour each, with the same gestures, text and timing.
+- **Gestures.** One finger scrolls the article natively. A second finger stops the scroll and takes over, and the leaf follows the distance between the two, opening or closing from wherever it is when you let go.
+- **Sound.** A tone for each vein, two notes as a section opens, a low note as it lands and a dry rustle that follows the movement.
+- **Screen readers and keys.** The article is headings and paragraphs, the open leaf is six buttons that say how much of each section is read, the Outline button says whether it is open, and each change is announced. Escape closes the leaf.
+- **Layout.** In landscape the leaf sits beside a column with the title, the percentage and the button.
+- **Reduced motion.** The page and the leaf swap at once.
+
+The demo, `leafveins.outline`, is an article on saving seeds from an invented American almanac. Its script pinches the page into the leaf with two fingers, slides down to the fourth vein and lets go, drags the button up and back, and scrolls to the top.
+
+```kotlin
+val state = remember { LeafVeinsState() }
+LeafVeinsArticle(article, state)
+```
+
 ## Moodboard: native on both platforms (`moodboard/`)
 
 ![](docs/media/moodboard.showcase.gif)
@@ -1823,7 +1846,7 @@ The star stickers' sheet is printed in [JetBrains Mono](https://github.com/JetBr
 The locket's engraving is in [Great Vibes](https://github.com/googlefonts/great-vibes), Copyright 2015 The Great Vibes Pro Project Authors, and [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant), Copyright 2015 the Cormorant Project Authors (SIL Open Font License 1.1, licences bundled at `composeApp/src/commonMain/composeResources/files/licenses/`; Cormorant Garamond Italic is a static instance, at weight 500, of the variable font).
 The zipper's tag letter is set in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; a static instance, at weight 700, of the variable font).
 The paper fans' answers are printed in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; static instances, at weights 400 and 700, of the variable font).
-The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans.
+The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans. The leaf's article uses them too, with a static instance at weight 500 for its title.
 
 The charcoal rubbing's plaque is cast in [Cinzel](https://github.com/NDISCOVER/Cinzel), Copyright 2020 The Cinzel Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Cinzel-OFL.txt`).
 

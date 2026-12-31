@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Leaf veins outline** (`leafveins`): an article's outline as the page itself turned into a leaf. Pinch it, or tap or drag the Outline button, and the lines of text find rows on a blade whose green drains to a lace skeleton, the headings becoming its six side veins and what you have read staying gold. Slide down the midrib or tap a vein, and that section runs green again and the article opens there. A shared pixel shader on Android 13 and later and on iOS, flat-coloured cells on Android 12; synthesized tones and a dry rustle, predictive back, six vein buttons and announcements for screen readers, a landscape layout, and a swap with no motion under reduced motion. Its demo is a piece on saving seeds from an invented almanac.
+
 ### Changed
 
 - **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.
