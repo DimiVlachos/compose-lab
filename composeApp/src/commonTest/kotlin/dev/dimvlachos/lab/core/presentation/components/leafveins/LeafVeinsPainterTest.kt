@@ -345,10 +345,10 @@ class LeafVeinsPainterTest {
                 val there = assertNotNull(page.middle(pixels), "no ink in \"${line.text}\"")
                 val drawn = assertNotNull(moved.middle(pixels), "\"${line.text}\" is not drawn")
                 looked++
-                // Linux puts the page's glyphs on whole pixels sideways, and the moved ones
-                // between.
+                // Linux rounds each glyph sideways to a whole pixel, on the page and in the baked
+                // strip alike: half a pixel each.
                 assertTrue(
-                    abs(there.x - drawn.x) <= .75f && abs(there.y - drawn.y) <= .5f,
+                    abs(there.x - drawn.x) <= 1f && abs(there.y - drawn.y) <= .5f,
                     "\"${line.text}\" moved by ${drawn.x - there.x}, ${drawn.y - there.y}",
                 )
             }
