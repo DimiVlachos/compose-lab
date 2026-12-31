@@ -27,6 +27,10 @@ internal const val PhotoCellHeight = 480
 internal const val PhotoColumns = 5
 private const val PhotoRows = 2
 
+// The simple version's skin is half the file's size: it has no smaller copies to stop the grain
+// shimmering as a small pebble.
+private const val SimpleSkinSide = 512
+
 private val Log = Logger.withTag("Geode")
 
 // Sent to the GPU as it is made, not on the frame that first draws it. The work between one
@@ -81,6 +85,48 @@ internal suspend fun loadGeodeMaps(
             null
         }
     }
+
+// What the version without shaders draws from: the faces lit beforehand in GeodeFaceLights' order,
+// the skin in plain colour, a plain tile of sand and what it works out for itself.
+internal class GeodeSimpleMaps(
+    val faces: List<ImageBitmap>,
+    val skin: GeodeSkin,
+    val sand: ImageBitmap,
+    val art: GeodeSimpleArt = GeodeSimpleArt(),
+)
+
+internal suspend fun loadGeodeSimpleMaps(
+    read: suspend (String) -> ByteArray = { Res.readBytes(it) },
+): GeodeSimpleMaps? =
+    withContext(Dispatchers.Default) {
+        try {
+            suspend fun map(name: String): ImageBitmap = decode(read("$Folder/$name.webp"))
+            val skin = map("skin")
+            GeodeSimpleMaps(
+                faces = List(GeodeFaceLights.size) { map("face_$it").sent() },
+                skin =
+                    litSkin(
+                        shrink(skin.pixels(), skin.width, skin.height, skin.width / SimpleSkinSide),
+                        SimpleSkinSide,
+                    ),
+                sand = plainSand(map("sand")).sent(),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(e) { "The stone's pictures couldn't be read" }
+            null
+        }
+    }
+
+private fun plainSand(tile: ImageBitmap): ImageBitmap {
+    val full = tile.pixels()
+    val inner =
+        IntArray(SandSide * SandSide) {
+            full[(it / SandSide + SandBorder) * tile.width + it % SandSide + SandBorder]
+        }
+    return imageBitmapOf(shrink(inner, SandSide, SandSide, 2), SandSide / 2, SandSide / 2)
+}
 
 // One at a time, so only one full photo is decoded at once.
 internal suspend fun loadGeodePhotos(

@@ -12,13 +12,14 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.VertexMode
 
-internal actual class SpritePen actual constructor(sprite: ImageBitmap) {
+internal actual class SpritePen actual constructor(sprite: ImageBitmap, adds: Boolean) {
     private val paint =
         Paint().apply {
             shader =
                 sprite
                     .asSkiaBitmap()
                     .makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR)
+            if (adds) blendMode = BlendMode.PLUS
         }
 
     // Skia takes no count, and draws the empty triangles past the last quad as nothing.

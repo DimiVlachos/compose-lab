@@ -3,13 +3,7 @@ package dev.dimvlachos.lab.core.presentation.components.geode
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asSkiaBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import dev.dimvlachos.lab.core.presentation.shader.PixelShader
@@ -22,14 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.ImageInfo
 
 // The prototype's means were taken at 1.5 px for one of its units.
-private const val Dpr = 1.5f
-private const val Wide = 641
-private const val Tall = 1266
 private const val LightDim = .46f
 
 private class Reference(
@@ -134,44 +122,6 @@ private val Open =
         spill = 0f,
     )
 
-private fun Int.alpha(): Int = this ushr 24
-
-private fun Int.red(): Int = this shr 16 and 255
-
-private fun Int.green(): Int = this shr 8 and 255
-
-private fun Int.blue(): Int = this and 255
-
-private fun Int.light(): Int = (red() * 299 + green() * 587 + blue() * 114) / 1000
-
-private fun solid(red: Int, green: Int, blue: Int, width: Int = 1, height: Int = 1): ImageBitmap =
-    imageBitmapOf(
-        IntArray(width * height) { (255 shl 24) or (red shl 16) or (green shl 8) or blue },
-        width,
-        height,
-    )
-
-private fun flatMaps(sand: ImageBitmap): GeodeMaps {
-    val normal = solid(128, 128, 255)
-    val height = solid(255, 255, 0)
-    val agate = solid(230, 230, 230)
-    val skin = solid(128, 128, 128)
-    return GeodeMaps(
-        normal,
-        normal,
-        height,
-        height,
-        solid(0, 0, 0),
-        agate,
-        agate,
-        skin,
-        skin,
-        sand,
-    )
-}
-
-private fun photosOf(image: ImageBitmap) = GeodePhotos(image, image)
-
 // Records what was set, by name and by number of floats.
 private class Recording(private val real: PixelShader) : PixelShader {
     val floats = HashMap<String, Int>()
@@ -210,38 +160,18 @@ private class Recording(private val real: PixelShader) : PixelShader {
     override fun shader() = real.shader()
 }
 
-private val Maps by lazy { runBlocking { assertNotNull(loadGeodeMaps()) } }
+internal val Maps by lazy { runBlocking { assertNotNull(loadGeodeMaps()) } }
 
-private val Photos by lazy {
+internal val Photos by lazy {
     runBlocking { loadGeodePhotos(List(10) { "files/geode/photo_$it.webp" }) }
 }
 
-private val Stone by lazy {
+internal val Stone by lazy {
     registerComposeGraphics()
     GeodeStoneShader(assertNotNull(compilePixelShader(GeodeStoneSource)))
 }
 
-// Premultiplied ARGB, as the surface holds it, on a surface that starts clear.
-private fun rendered(draw: DrawScope.() -> Unit): IntArray {
-    val image = ImageBitmap(Wide, Tall)
-    CanvasDrawScope()
-        .draw(
-            Density(Dpr),
-            LayoutDirection.Ltr,
-            Canvas(image),
-            Size(Wide.toFloat(), Tall.toFloat()),
-            draw,
-        )
-    val info = ImageInfo(Wide, Tall, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
-    val bytes = assertNotNull(image.asSkiaBitmap().readPixels(info, Wide * 4, 0, 0))
-    return IntArray(Wide * Tall) {
-        var pixel = 0
-        for (b in 3 downTo 0) pixel = pixel shl 8 or (bytes[4 * it + b].toInt() and 255)
-        pixel
-    }
-}
-
-private fun stone(
+internal fun stone(
     frame: GeodeStoneFrame,
     maps: GeodeMaps = Maps,
     photos: GeodePhotos? = Photos,

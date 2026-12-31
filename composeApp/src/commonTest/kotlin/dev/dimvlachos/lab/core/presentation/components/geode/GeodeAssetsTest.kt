@@ -36,12 +36,6 @@ private suspend fun decoded(name: String): ImageBitmap =
 
 private fun ImageBitmap.pixels(): IntArray = IntArray(width * height).also { readPixels(it) }
 
-private fun Int.red(): Int = this shr 16 and 255
-
-private fun Int.green(): Int = this shr 8 and 255
-
-private fun Int.blue(): Int = this and 255
-
 private fun apart(a: Int, b: Int): Int =
     maxOf(abs(a.red() - b.red()), abs(a.green() - b.green()), abs(a.blue() - b.blue()))
 
