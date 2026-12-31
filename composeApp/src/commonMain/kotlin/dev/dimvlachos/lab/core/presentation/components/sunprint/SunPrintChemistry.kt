@@ -332,7 +332,7 @@ internal fun paperAt(
         c += Glint[i] * glint
         c *= 1f + look.sunOn * Sunlight[i] * (pool * .13f - .10f)
         c *= if (look.dark) .86f else 1f
-        out[i] = (c * cp).coerceIn(0f, 1f)
+        out[i] = c.coerceIn(0f, 1f) * cp
     }
     out[3] = alpha.coerceIn(0f, 1f)
 }

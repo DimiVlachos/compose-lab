@@ -281,7 +281,9 @@ internal fun placeChat(
     return ChatPlaces(rows, fern, max(0f, stage.head + 10f - y - 6f))
 }
 
-/** What every pose depends on. */
+// Above the sheet at 0, well past its foot at 1.
+internal fun frontAt(rinse: Float, paperHeight: Float): Float = -62f + rinse * (paperHeight + 262f)
+
 internal class Story(
     val stage: SunPrintStage,
     val laid: Float,
@@ -295,8 +297,7 @@ internal class Story(
 ) {
     val sheet: Sheet = sheetAt(stage, card, pulled)
 
-    /** The water's front, down the paper. */
-    val front: Float = -62f + rinse * (stage.paperHeight + 262f)
+    val front: Float = frontAt(rinse, stage.paperHeight)
 }
 
 internal class Look(

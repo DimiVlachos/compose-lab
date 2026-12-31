@@ -155,8 +155,64 @@ internal const val PaperShaderSource =
         c *= 1.0 + sunOn * float3(1.0, 0.93, 0.70) * (pool * 0.13 - 0.10);
         c *= mix(1.0, 0.86, dark);
         float cp = on * ins;
-        c = clamp(c * cp, 0.0, 1.0);
+        // Clamped before the coverage, not after: Android caps a colour at its alpha.
+        c = clamp(c, 0.0, 1.0) * cp;
         float alpha = max(cp, (1.0 - cp) * max(shade * (1.0 - ins), thrown * ins));
         return half4(half3(c), alpha);
+    }
+    """
+
+internal const val SkyShaderSource =
+    """
+    uniform float3 sunAt;
+    uniform float2 view;
+    uniform float head;
+    uniform float open;
+    uniform float sun;
+    uniform float card;
+    uniform float4 track;
+    uniform float3 background;
+    uniform float3 line;
+    uniform float3 dots;
+    uniform float3 lowDawn;
+    uniform float3 lowDay;
+    uniform float3 lowDusk;
+    uniform float3 highDawn;
+    uniform float3 highDay;
+    uniform float3 glow;
+    uniform float glowStrength;
+    uniform float3 disc;
+    uniform float3 bright;
+
+    half4 main(float2 p) {
+        float d = length(p - sunAt.xy);
+        float3 low = mix(lowDawn, mix(lowDay, lowDusk, smoothstep(0.55, 1.0, sun)),
+            smoothstep(0.0, 0.45, sun));
+        float3 high = mix(highDawn, highDay, smoothstep(0.0, 0.5, sun));
+        float beside = (p.x - sunAt.x) / (view.x * 0.62);
+        float3 sky = mix(high, low,
+            smoothstep(0.25, 1.0, p.y / head) * exp(-beside * beside) * 0.8);
+        float past = max(d - sunAt.z, 0.0);
+        sky = mix(sky, glow,
+            (0.62 * exp(-past / 26.0) + 0.28 * exp(-past / 80.0)) * glowStrength);
+        // track: the path's left end, right end, height at its ends and rise at its middle.
+        float u = (p.x - track.x) / (track.y - track.x);
+        if (u > -0.01 && u < 1.01) {
+            float n = floor(u * 26.0 + 0.5) / 26.0;
+            float2 dot_ = float2(mix(track.x, track.y, n), track.z - track.w * sin(n * 3.14159));
+            float k = 1.0 - smoothstep(0.9, 1.7, length(p - dot_));
+            sky = mix(sky, dots, k * (n < sun ? 0.62 : 0.34) * (1.0 - card));
+        }
+        float reach = open * view.x * 1.45;
+        float3 c = mix(background, sky,
+            (1.0 - smoothstep(reach - 70.0, reach + 1.0, d)) * smoothstep(0.0, 0.05, open));
+        float3 body = mix(disc, bright, open);
+        body += 0.10 * open * (1.0 - smoothstep(0.0, 1.0, d / sunAt.z));
+        c = mix(c, body, 1.0 - smoothstep(-0.75, 0.6, d - sunAt.z));
+        float inside = 1.0 - smoothstep(-0.3, 0.3, p.y - head);
+        c = mix(c, line, smoothstep(-1.4, -0.6, p.y - head) * (1.0 - open));
+        float shade = 0.17 * open * (1.0 - card) * exp(-max(0.0, p.y - head) / 6.0);
+        c = clamp(c, 0.0, 1.0);
+        return half4(half3(c * inside), max(inside, shade));
     }
     """
