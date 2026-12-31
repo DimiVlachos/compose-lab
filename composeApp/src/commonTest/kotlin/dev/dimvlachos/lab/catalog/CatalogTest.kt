@@ -60,6 +60,7 @@ import dev.dimvlachos.lab.resources.demo_stickynote
 import dev.dimvlachos.lab.resources.demo_treering
 import dev.dimvlachos.lab.resources.demo_typewriter
 import dev.dimvlachos.lab.resources.demo_underdrawing
+import dev.dimvlachos.lab.resources.demo_vanishingglass
 import dev.dimvlachos.lab.resources.demo_watermark
 import dev.dimvlachos.lab.resources.demo_zipper
 import kotlin.test.Test
@@ -133,6 +134,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "vanishingglass.erase",
             ),
             Catalog.demos.map { it.id },
         )
@@ -194,6 +196,7 @@ class CatalogTest {
                 Res.string.demo_singingglasses,
                 Res.string.demo_snowfootprints,
                 Res.string.demo_pianoroll,
+                Res.string.demo_vanishingglass,
             ),
             Catalog.demos.map { it.title },
         )
@@ -307,6 +310,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "vanishingglass.erase",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

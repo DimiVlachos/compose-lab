@@ -265,7 +265,12 @@ internal enum class Sound(val file: String) {
     PianoRollNote1("pianoroll_note_1"),
     PianoRollNote2("pianoroll_note_2"),
     PianoRollNote3("pianoroll_note_3"),
-    PianoRollOpen("pianoroll_open");
+    PianoRollOpen("pianoroll_open"),
+    VanishingGlassDrain("vanishingglass_drain"),
+    VanishingGlassColor("vanishingglass_color"),
+    VanishingGlassSet("vanishingglass_set"),
+    VanishingGlassGone("vanishingglass_gone"),
+    VanishingGlassFlow("vanishingglass_flow");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

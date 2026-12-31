@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Vanishing glass remove object** (`vanishingglass`): a photo eraser. Circle a stranger, an umbrella or a trash can and its color drains out into a figure of clear glass; drag up and oil fills the picture, and what it covers is gone, glass and oil bending light alike. Pull the oil down and the glass is back, tap it and the color returns. Chips and a slider for screen readers and keys, Undo, a back gesture that drives the oil, synthesized sounds and reduced motion. The photo, its masks and the clean plate ship with the demo; Save is a stand-in.
+
 ### Changed
 
 - **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.
