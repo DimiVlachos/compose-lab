@@ -1652,4 +1652,16 @@
     <string name="pianoroll_ended">End of the article</string>
     <string name="pianoroll_closed_at">Back in the article, at: %1$s</string>
     <string name="pianoroll_closed">Back in the article</string>
+    <string name="leafveins_publication">Fernhill Almanac</string>
+    <string name="leafveins_outline">Outline</string>
+    <string name="leafveins_article">Article</string>
+    <string name="leafveins_back_to_article">Back to the article</string>
+    <string name="leafveins_read">%1$d% read</string>
+    <string name="leafveins_minutes_left">%1$d min left</string>
+    <string name="leafveins_finished">Finished</string>
+    <string name="leafveins_hint">Slide down the leaf, or tap a vein</string>
+    <string name="leafveins_vein">%1$s, section %2$d of %3$d, %4$d% read</string>
+    <string name="leafveins_said_outline">Outline. Six sections</string>
+    <string name="leafveins_said_article">Article</string>
+    <string name="leafveins_said_article_at">Article, at %1$s</string>
 </resources>

@@ -84,7 +84,7 @@ internal class LeafVeinsShape(
     val stage: LeafStage,
     val page: LeafPageText,
     fontScale: Float,
-) : LeafHits {
+) {
     val cx = stage.width / 2f
     val top = if (stage.wide) 24f else 100f
     val bottom = stage.height - stage.inset - if (stage.wide) 10f else 104f
@@ -377,7 +377,7 @@ internal class LeafVeinsShape(
         return LeafSpot(section, t, d, if (q == 1) 1 else -1, u)
     }
 
-    override fun vein(x: Float, y: Float): Int {
+    fun vein(x: Float, y: Float): Int {
         val v = y - top
         val dx = x - mx(v)
         val d = abs(dx)
@@ -385,15 +385,6 @@ internal class LeafVeinsShape(
         if (d < 26f) return veins.indices.minBy { abs(v - veins[it].stop) }
         val spot = spot(x, y)
         return if (spot.section >= 0) spot.section else if (spot.side < 0) 0 else 1
-    }
-
-    override fun onButton(x: Float, y: Float): Boolean {
-        val foot = stage.height - stage.inset
-        return if (stage.wide) {
-            x > stage.width + 24f && x < stage.width + 148f && y > foot - 76f && y < foot - 32f
-        } else {
-            abs(x - cx) < 70f && y > foot - 82f && y < foot - 24f
-        }
     }
 
     private fun flat(

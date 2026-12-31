@@ -3,7 +3,7 @@ package dev.dimvlachos.lab.leafveinsdemo
 import dev.dimvlachos.lab.core.presentation.components.leafveins.LeafArticle
 import dev.dimvlachos.lab.core.presentation.components.leafveins.LeafSection
 
-internal val LeafVeinsArticle =
+internal val SeedSavingArticle =
     LeafArticle(
         kicker = "In the garden",
         title = listOf("Saving Seeds", "for Next Spring"),

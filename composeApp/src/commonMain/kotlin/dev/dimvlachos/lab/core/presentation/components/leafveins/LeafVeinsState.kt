@@ -49,6 +49,9 @@ internal class LeafPage(
     val sectionLines: IntArray,
 )
 
+// As if come back to: two sections read and some of the third.
+internal fun leafReadAtFirst(): FloatArray = floatArrayOf(1f, 1f, .3f, 0f, 0f, 0f)
+
 private const val Slop = 8f
 private const val DragSlop = 7f
 private const val PinchRatio = 2.7f
@@ -63,13 +66,14 @@ private const val SectionTop = 64f
 private const val UnderHeader = 76f
 
 @Stable
-internal class LeafVeinsState(private val reducedMotion: Boolean = false) {
+internal class LeafVeinsState(
+    private val reducedMotion: Boolean = false,
+    val read: FloatArray = leafReadAtFirst(),
+) {
     var p = 0f
         private set
 
     val sap = FloatArray(LeafSections)
-    val read = floatArrayOf(1f, 1f, .3f, 0f, 0f, 0f)
-
     var chosen = -1
         private set
 
@@ -349,6 +353,12 @@ internal class LeafVeinsState(private val reducedMotion: Boolean = false) {
         if (section == pointed) return
         pointed = section
         if (section >= 0) onEvent?.invoke(LeafVeinsEvent.Vein(section))
+    }
+
+    fun focus(section: Int) {
+        if (!veinsTappable || grip != LeafGrip.None) return
+        point(section)
+        changed()
     }
 
     fun open(section: Int) {
