@@ -1690,4 +1690,6 @@
     <string name="sunprint_said_left_out">Left out: %1$s</string>
     <string name="sunprint_said_put_back">Back on the paper: %1$s</string>
     <string name="sunprint_said_nothing_left">Nothing left on the paper</string>
+    <string name="sunprint_share_failed">Couldn’t share the picture. Try again</string>
+    <string name="sunprint_preparing">Getting the picture ready</string>
 </resources>

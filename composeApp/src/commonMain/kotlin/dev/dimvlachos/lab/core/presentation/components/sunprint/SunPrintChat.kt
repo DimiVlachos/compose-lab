@@ -1,13 +1,8 @@
 package dev.dimvlachos.lab.core.presentation.components.sunprint
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,11 +16,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -34,6 +30,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -47,6 +44,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -55,6 +53,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,6 +86,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.state.ToggleableState
@@ -98,10 +98,10 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -120,50 +120,13 @@ import dev.dimvlachos.lab.core.presentation.ui.SunPrintColors
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.instrument_sans_bold
 import dev.dimvlachos.lab.resources.instrument_sans_medium
-import dev.dimvlachos.lab.resources.sunprint_back_to_chat
-import dev.dimvlachos.lab.resources.sunprint_cancel
-import dev.dimvlachos.lab.resources.sunprint_drag_the_sun
-import dev.dimvlachos.lab.resources.sunprint_leave_out
-import dev.dimvlachos.lab.resources.sunprint_message
-import dev.dimvlachos.lab.resources.sunprint_message_button
-import dev.dimvlachos.lab.resources.sunprint_move_sun_across
-import dev.dimvlachos.lab.resources.sunprint_move_the_sun
-import dev.dimvlachos.lab.resources.sunprint_no_room
-import dev.dimvlachos.lab.resources.sunprint_on_paper
-import dev.dimvlachos.lab.resources.sunprint_pull_down
-import dev.dimvlachos.lab.resources.sunprint_put_back
-import dev.dimvlachos.lab.resources.sunprint_rinse
-import dev.dimvlachos.lab.resources.sunprint_rinse_the_paper
-import dev.dimvlachos.lab.resources.sunprint_rinsing
-import dev.dimvlachos.lab.resources.sunprint_said_cleared
-import dev.dimvlachos.lab.resources.sunprint_said_in_chat
-import dev.dimvlachos.lab.resources.sunprint_said_laid
-import dev.dimvlachos.lab.resources.sunprint_said_left_out
-import dev.dimvlachos.lab.resources.sunprint_said_nothing_left
-import dev.dimvlachos.lab.resources.sunprint_said_printed
-import dev.dimvlachos.lab.resources.sunprint_said_put_back
-import dev.dimvlachos.lab.resources.sunprint_said_select_first
-import dev.dimvlachos.lab.resources.sunprint_said_sun_first
-import dev.dimvlachos.lab.resources.sunprint_said_sun_moving
-import dev.dimvlachos.lab.resources.sunprint_select_messages
-import dev.dimvlachos.lab.resources.sunprint_selected
-import dev.dimvlachos.lab.resources.sunprint_share
-import dev.dimvlachos.lab.resources.sunprint_share_as_image
-import dev.dimvlachos.lab.resources.sunprint_share_messages
-import dev.dimvlachos.lab.resources.sunprint_share_n
-import dev.dimvlachos.lab.resources.sunprint_share_the_print
-import dev.dimvlachos.lab.resources.sunprint_slide_aside
-import dev.dimvlachos.lab.resources.sunprint_sun_slider
-import dev.dimvlachos.lab.resources.sunprint_swipe_to_rinse
-import dev.dimvlachos.lab.resources.sunprint_tap_to_add
-import dev.dimvlachos.lab.resources.sunprint_washes_white
-import dev.dimvlachos.lab.resources.sunprint_your_print
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -171,11 +134,14 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
-import org.jetbrains.compose.resources.stringResource
 
+private const val HeadFoot = 10f
+private val TitleLine = 24.sp
+private val StatusLine = 18.sp
 private const val LongestFrame = .15f
 private const val Button = 48f
 private const val Side = 14f
+private const val LabelSide = 10f
 private const val ColumnSide = 10f
 private val RollEasing = Easing { ease(it) }
 
@@ -188,12 +154,17 @@ internal fun SunPrintChat(
     initials: String,
     date: String,
     modifier: Modifier = Modifier,
+    sharing: PictureSharing = rememberPictureSharing(),
+    worker: CoroutineDispatcher = Dispatchers.Default,
 ) {
     val dark = LabTheme.colors.isDark
     val colors = if (dark) SunPrintColors.Dark else SunPrintColors.Light
-    BoxWithConstraints(modifier.fillMaxSize().background(colors.background).clipToBounds()) {
-        val stage = SunPrintStage(maxWidth.value, maxHeight.value)
-        Story(state, stage, colors, dark, contact, status, initials, date)
+    BoxWithConstraints(modifier.fillMaxSize().background(colors.background)) {
+        val text = with(LocalDensity.current) { (TitleLine.toDp() + StatusLine.toDp()).value }
+        val head = HeadTop + text + HeadFoot
+        val usual = SunPrintStage(maxWidth.value, maxHeight.value)
+        val stage = if (head > usual.head) usual.copy(head = head) else usual
+        Story(state, stage, colors, dark, contact, status, initials, date, sharing, worker)
     }
 }
 
@@ -207,6 +178,8 @@ private fun Story(
     status: String,
     initials: String,
     date: String,
+    sharing: PictureSharing,
+    worker: CoroutineDispatcher,
 ) {
     val reduced = rememberReducedMotion()
     val inspection = LocalInspectionMode.current
@@ -266,12 +239,25 @@ private fun Story(
     if (inspection) lay() else SideEffect { lay() }
     SideEffect { state.reducedMotion = reduced }
 
-    val arts = rememberArts(state, letters, label, colors, dark)
-    val scene = rememberScene(state, arts, colors, dark)
+    val words = rememberSunPrintWords(state.items)
+    val (arts, complete) = rememberArts(state, letters, label, colors, dark, worker)
+    val baking = remember { mutableStateOf<Scene?>(null) }
+    SceneBaker(state, arts, complete, colors, dark, worker, baking)
     val morph = remember(state) { BarMorph() }
     if (inspection) morph.snap(state)
     if (!inspection) FrameLoop(state, morph)
     BackSteps(state)
+    val share = rememberPrintShare(state, sharing)
+    PrintLanding(state, share, sharing, baking)
+    // Nothing here follows the phase or the revision: a change of either would compose everything
+    // at once, in one frame.
+    val laidOut by
+        remember(state) {
+            derivedStateOf {
+                state.revision
+                state.stage != null
+            }
+        }
 
     var focused by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().stageGestures(state)) {
@@ -279,32 +265,42 @@ private fun Story(
             state.frame
             state.revision
             if (state.stage == null) return@Canvas
+            val scene = baking.value ?: return@Canvas
             val story = state.story()
             val dp = density
             withTransform({ scale(dp, dp, Offset.Zero) }) {
-                drawStory(state, story, scene, arts, colors, dark)
-                drawInitials(state, story, face, colors)
-                if (focused > 0) drawFocus(state, story, state.items[focused - 1], colors)
+                drawLaidPaper(state, story, scene, dark)
+                clipRect(0f, 0f, stage.width, stage.height) {
+                    drawStory(state, story, scene, arts, colors, dark)
+                    drawInitials(state, story, face, colors)
+                    if (focused > 0) drawFocus(state, story, state.items[focused - 1], colors)
+                }
             }
         }
-        state.revision
-        if (state.stage != null) {
-            Messages(state, onFocus = { focused = it })
-            Header(state, stage, colors, family, reduced, contact, status)
-            Bar(state, stage, morph, colors, family, reduced)
-            SunSlider(state, stage)
-            Said(state)
+        if (laidOut) {
+            Box(Modifier.fillMaxSize().clipToBounds()) {
+                Messages(state, words, onFocus = { focused = it })
+                Printed(state, words)
+                Header(state, stage, colors, family, reduced, words, contact, status)
+                Bar(state, stage, morph, colors, family, reduced, words, share)
+                SunSlider(state, stage, words.sunSlider)
+                Said(state, words)
+            }
         }
     }
 }
 
 // A preview renders one frame only, so under inspection everything is baked at once.
 @Composable
-private fun <T : Any> baked(vararg keys: Any?, bake: () -> T?): T? {
+private fun <T : Any> baked(
+    worker: CoroutineDispatcher,
+    vararg keys: Any?,
+    bake: () -> T?,
+): T? {
     if (LocalInspectionMode.current) return remember(*keys) { bake() }
     val made by
         produceState<T?>(null, *keys) {
-            withContext(Dispatchers.Default) { bake() }?.let { value = it }
+            withContext(worker) { bake() }?.let { value = it }
         }
     return made
 }
@@ -316,32 +312,37 @@ private fun rememberArts(
     label: Letters,
     colors: SunPrintColors,
     dark: Boolean,
-): Map<Int, MessageArt> {
-    val arts = remember(state, letters) { mutableStateMapOf<Int, MessageArt>() }
-    fun bubble(item: SunPrintItem) =
-        letters[item.index - 1]?.let { bubbleArt(it, item.mine, colors) }
+    worker: CoroutineDispatcher,
+): Pair<Map<Int, MessageArt>, Boolean> {
+    // Kept through a new size, so that the messages stay on the paper while they are painted again.
+    val arts = remember(state) { mutableStateMapOf<Int, MessageArt>() }
+    var paintedFor by remember(state) { mutableStateOf<List<Letters?>?>(null) }
     val fern = state.items.firstOrNull { it.fern }
     if (LocalInspectionMode.current) {
-        remember(arts, label, colors) {
+        remember(arts, letters, label, colors) {
             arts[0] = dateArt(label, colors)
-            state.items.forEach { item -> bubble(item)?.let { arts[item.index] = it } }
+            state.items.forEach { item ->
+                letters[item.index - 1]?.let {
+                    arts[item.index] = bubbleArt(it, item.mine, colors)
+                }
+            }
             fern?.let { arts[it.index] = fernArt(colors, dark) }
         }
-    } else {
-        LaunchedEffect(arts, label, colors) {
-            arts[0] = dateArt(label, colors)
-            // Glyphs are drawn on the main thread, so one message a frame.
-            for (item in state.items) {
-                if (item.fern) continue
-                withFrameNanos {}
-                bubble(item)?.let { arts[item.index] = it }
-            }
-            fern?.let {
-                arts[it.index] = withContext(Dispatchers.Default) { fernArt(colors, dark) }
-            }
-        }
+        return arts to true
     }
-    return arts
+    LaunchedEffect(arts, letters, label, colors) {
+        arts[0] = dateArt(label, colors)
+        // Glyphs are drawn on the main thread, so one message a frame.
+        for (item in state.items) {
+            val words = letters[item.index - 1] ?: continue
+            withFrameNanos {}
+            val bubble = paintBubble(words, item.mine, colors)
+            arts[item.index] = withContext(worker) { bubble.finish() }
+        }
+        fern?.let { arts[it.index] = withContext(worker) { fernArt(colors, dark) } }
+        paintedFor = letters
+    }
+    return arts to (paintedFor === letters)
 }
 
 private fun occluder(item: SunPrintItem, art: MessageArt): Occluder? {
@@ -355,14 +356,14 @@ private fun occluder(item: SunPrintItem, art: MessageArt): Occluder? {
     }
 }
 
-private data class PrintKey(val sun: Float, val covers: List<Float>)
+internal data class PrintKey(val maps: LightMaps, val sun: Float, val covers: List<Float>)
 
-private fun SunPrintState.printKey(): PrintKey? {
+internal fun SunPrintState.printKey(maps: LightMaps): PrintKey? {
     frame
     if (laying.x < 1f || sun.x < SunReady || sun.moving || touched && rinse.x == 0f) return null
     val picked = items.filter { it.selected }
     if (picked.any { it.cover > 0f && it.cover < 1f }) return null
-    return PrintKey(sun.x, items.map { if (it.selected) it.cover else 1f })
+    return PrintKey(maps, sun.x, items.map { if (it.selected) it.cover else 1f })
 }
 
 private class Scene(
@@ -370,19 +371,25 @@ private class Scene(
     val sky: SunPrintSkyPainter?,
     val simple: SunPrintSimplePainter?,
     val maps: LightMaps?,
+    val bare: LightMaps?,
     val sheet: SimpleSheet?,
     val patches: SimplePatches?,
     val print: Pair<PrintKey, ImageBitmap>?,
     val look: PaperLook?,
+    val noise: NoiseTile?,
 )
 
+// Returns nothing, so that what it reads composes it alone and not its caller.
 @Composable
-private fun rememberScene(
+private fun SceneBaker(
     state: SunPrintState,
     arts: Map<Int, MessageArt>,
+    complete: Boolean,
     colors: SunPrintColors,
     dark: Boolean,
-): Scene {
+    worker: CoroutineDispatcher,
+    into: MutableState<Scene?>,
+) {
     val paperShader = rememberPixelShader(PaperShaderSource)
     val skyShader = rememberPixelShader(SkyShaderSource)
     val shaded = paperShader != null && skyShader != null
@@ -390,9 +397,15 @@ private fun rememberScene(
         remember(skyShader, colors, shaded) {
             if (shaded) SunPrintSkyPainter(skyShader!!, colors) else null
         }
-    state.revision
-    val stage = state.stage
-    val noise = baked(Unit) { bakeNoise() }
+    val stage by
+        remember(state) {
+            derivedStateOf {
+                state.revision
+                state.stage
+            }
+        }
+    val printing by remember(state) { derivedStateOf { state.phase == SunPrintPhase.Print } }
+    val noise = baked(worker, Unit) { bakeNoise() }
     val paper =
         remember(paperShader, noise, shaded) {
             if (shaded && noise != null) SunPrintPaperPainter(paperShader!!, noise) else null
@@ -401,11 +414,23 @@ private fun rememberScene(
         remember(noise, shaded) {
             if (!shaded && noise != null) SunPrintSimplePainter(noise) else null
         }
-    if (stage == null) return Scene(paper, sky, simple, null, null, null, null, null)
+    val size = stage
+    if (size == null) {
+        SideEffect {
+            into.value = Scene(paper, sky, simple, null, null, null, null, null, null, noise)
+        }
+        return
+    }
 
-    val width = stage.paperWidth
-    val height = stage.paperHeight
-    val complete by remember(arts, state) { derivedStateOf { arts.size > state.items.size } }
+    val width = size.paperWidth
+    val height = size.paperHeight
+    // Baked with the chat, so that the paper has something to draw from its first frame.
+    val empty =
+        baked(worker, noise, width, height, shaded) {
+            if (!shaded || noise == null) null
+            else bareMaps(width, height, noise.copy(), images = true)
+        }
+    val bare = empty?.takeIf { it.width == width && it.height == height }
     val laid = state.laidRevision
     val occluders =
         remember(laid, complete, width, height) {
@@ -413,60 +438,114 @@ private fun rememberScene(
             else state.items.mapNotNull { item -> occluder(item, arts.getValue(item.index)) }
         }
     val latest =
-        baked(occluders, noise) {
+        baked(worker, occluders, noise, shaded) {
             if (occluders == null || noise == null) null
-            else bakeMaps(width, height, occluders, noise.copy())
+            else bakeMaps(width, height, occluders, noise.copy(), images = shaded)
         }
-    val maps = latest?.takeIf { it.width == width && it.height == height }
-    val inspection = LocalInspectionMode.current
-    if (inspection) {
-        remember(maps) {
-            if (maps != null) {
-                state.mapsBaked()
-                state.step(1f)
-            }
-        }
-    } else {
-        LaunchedEffect(maps) { if (maps != null) state.mapsBaked() }
+    val maps = latest?.takeIf {
+        it.occluders === occluders && it.width == width && it.height == height
     }
+    val inspection = LocalInspectionMode.current
 
     val sheet =
-        baked(noise, width, height, shaded) {
+        baked(worker, noise, width, height, shaded) {
             if (shaded || noise == null) null else bakeSimpleSheet(width, height, noise)
         }
     val patches =
-        baked(maps, shaded) {
+        baked(worker, maps, shaded) {
             if (shaded || maps == null) null else bakeSimplePatches(maps)
         }
     val look = remember(width, height) { PaperLook(width, height) }
 
-    fun printOf(key: PrintKey, maps: LightMaps, noise: NoiseTile): Pair<PrintKey, ImageBitmap> {
+    fun printOf(key: PrintKey, noise: NoiseTile): Pair<PrintKey, ImageBitmap> {
         val washed = PaperLook(width, height)
         washed.sun = key.sun
         key.covers.forEachIndexed { i, cover -> washed.covers[i] = cover }
-        return key to bakeSimplePrint(washed, maps, noise)
+        return key to bakeSimplePrint(washed, key.maps, noise)
     }
     val print =
         if (inspection) {
             remember(maps, shaded) {
-                val key = state.printKey()
-                if (shaded || maps == null || noise == null || key == null) null
-                else printOf(key, maps, noise)
+                val key = maps?.let { state.printKey(it) }
+                if (shaded || noise == null || key == null) null else printOf(key, noise)
             }
         } else {
             val made by
                 produceState<Pair<PrintKey, ImageBitmap>?>(null, maps, shaded) {
                     if (shaded || maps == null || noise == null) return@produceState
-                    snapshotFlow { state.printKey() }
+                    snapshotFlow { state.printKey(maps) }
                         .filterNotNull()
                         .distinctUntilChanged()
                         .collectLatest { key ->
-                            value = withContext(Dispatchers.Default) { printOf(key, maps, noise) }
+                            value = withContext(worker) { printOf(key, noise) }
                         }
                 }
             made
         }
-    return Scene(paper, sky, simple, maps, sheet, patches?.takeIf { it.maps === maps }, print, look)
+    val shown = patches?.takeIf { it.maps === maps }
+    // The exposure eases in only once everything that shows it is there.
+    val ready =
+        maps != null && (shaded || shown != null && (!printing || print?.first?.maps === maps))
+    if (inspection) {
+        remember(maps, ready) {
+            if (ready) {
+                state.mapsBaked()
+                state.step(1f)
+            }
+        }
+    } else {
+        LaunchedEffect(maps, ready) { if (ready) state.mapsBaked() }
+    }
+    SideEffect {
+        into.value = Scene(paper, sky, simple, maps, bare, sheet, shown, print, look, noise)
+    }
+}
+
+@Composable
+private fun rememberPrintShare(state: SunPrintState, sharing: PictureSharing): PrintShare {
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val share =
+        remember(state, sharing, lifecycle) {
+            PrintShare(
+                sharing,
+                scope,
+                state::shareFailed,
+                awaitShown = {
+                    lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+                },
+            )
+        }
+    LaunchedEffect(share) { share.clearOld() }
+    return share
+}
+
+@Composable
+private fun PrintLanding(
+    state: SunPrintState,
+    share: PrintShare,
+    sharing: PictureSharing,
+    scene: State<Scene?>,
+) {
+    val printed by remember(state) { derivedStateOf { state.phase == SunPrintPhase.Print } }
+    val maps by remember(scene) { derivedStateOf { scene.value?.maps } }
+    val noise by remember(scene) { derivedStateOf { scene.value?.noise } }
+    val own = maps
+    val grain = noise
+    LaunchedEffect(share, printed, own) {
+        if (!printed) {
+            share.drop()
+        } else if (own != null && grain != null) {
+            val sun = state.sun.x
+            val covers = FloatArray(PaperLook.Zones) { 1f }
+            for (item in state.items) covers[item.index - 1] = if (item.selected) item.cover else 1f
+            share.landed {
+                timedBake("shared picture") {
+                    sharing.encode(bakePicture(own, sun, covers, grain))
+                }
+            }
+        }
+    }
 }
 
 private fun PaperLook.take(state: SunPrintState, story: Story, dark: Boolean) {
@@ -490,6 +569,24 @@ private fun PaperLook.take(state: SunPrintState, story: Story, dark: Boolean) {
     }
 }
 
+// Lying flat, the paper's margin must not show beside its column. Lifted, its shadow must, and in
+// the wide layout it also runs on past the stage, where a phone keeps room for its home bar.
+private fun DrawScope.drawLaidPaper(
+    state: SunPrintState,
+    story: Story,
+    scene: Scene,
+    dark: Boolean,
+) {
+    if (state.laying.x <= 0f) return
+    val stage = story.stage
+    val lifted = if (stage.wide) ease(state.card.x) else 0f
+    val past = onPixel(PaperMargin * lifted)
+    val edge = if (stage.wide) stage.paperWidth + stage.column * lifted else stage.width
+    clipRect(-past, 0f, onPixel(edge) + past, stage.height + past) {
+        drawPaper(state, story, scene, dark)
+    }
+}
+
 private fun DrawScope.drawStory(
     state: SunPrintState,
     story: Story,
@@ -498,33 +595,65 @@ private fun DrawScope.drawStory(
     colors: SunPrintColors,
     dark: Boolean,
 ) {
-    if (state.laying.x > 0f) drawPaper(state, story, scene, dark)
-    drawMessages(state, story, arts, dark)
-    drawChecks(state, story, colors)
-    drawSky(state, story, scene, colors)
+    val stage = story.stage
+    besideColumn(stage) {
+        drawMessages(state, story, arts, dark)
+        drawChecks(state, story, colors)
+        drawSky(state, story, scene, colors)
+    }
 }
 
+// Below the sky the wide layout's button column shows none of these. It is clipped out rather
+// than painted over, which would cut the paper's shadow off.
+private fun DrawScope.besideColumn(stage: SunPrintStage, draw: DrawScope.() -> Unit) {
+    if (!stage.wide) return draw()
+    clipRect(
+        onPixel(stage.paperWidth),
+        onPixel(stage.sky),
+        stage.width + 1f,
+        stage.height + 1f,
+        ClipOp.Difference,
+    ) {
+        draw()
+    }
+}
+
+// The story is drawn in dp, and a clip edge between two pixels leaves a seam.
+private fun DrawScope.onPixel(dp: Float): Float = (dp * density).roundToInt() / density
+
 private fun DrawScope.drawPaper(state: SunPrintState, story: Story, scene: Scene, dark: Boolean) {
-    val look = scene.look ?: return
     val sheet = story.sheet
     val stage = story.stage
+    val width = stage.paperWidth
+    val height = stage.paperHeight
+    // A new size is laid out a frame before anything is baked for it.
+    val look =
+        scene.look?.takeIf { it.width == width && it.height == height } ?: PaperLook(width, height)
     look.take(state, story, dark)
+    fun LightMaps.fits() = this.width == look.width && this.height == look.height
+    val maps = scene.maps?.takeIf { it.fits() }
+    // Until the messages' own maps are baked there is nothing to cast a shadow, so no light yet.
+    if (maps == null) look.lit = 0f
     withTransform(
         {
             translate(sheet.x, sheet.y + sheet.off)
             scale(sheet.scale, sheet.scale, Offset.Zero)
-            translate(-stage.paperWidth / 2f, -stage.paperHeight / 2f)
+            translate(-width / 2f, -height / 2f)
         },
     ) {
-        val maps = scene.maps
+        val under = maps ?: scene.bare?.takeIf { it.fits() }
         val paper = scene.paper
         val simple = scene.simple
-        val mask = scene.sheet
-        if (paper != null && maps != null) {
-            with(paper) { paper(look, maps) }
-        } else if (simple != null && mask != null && mask.width == look.width) {
-            val print = scene.print?.takeIf { it.first == state.printKey() }?.second
-            with(simple) { paper(look, mask, scene.patches, print) }
+        val baked = scene.sheet?.takeIf { it.width == width && it.height == height }
+        if (paper != null && under != null) {
+            with(paper) { paper(look, under) }
+        } else if (simple != null && baked != null) {
+            val print = maps?.let { own ->
+                scene.print?.takeIf { it.first == state.printKey(own) }?.second
+            }
+            with(simple) { paper(look, baked, scene.patches, print) }
+        } else {
+            flatPaper(look)
         }
     }
 }
@@ -767,91 +896,216 @@ private fun Modifier.keys(action: () -> Unit): Modifier = onKeyEvent {
     pressed
 }
 
+private data class Target(val selected: Boolean, val picking: Boolean)
+
+// Every message can be pressed in the chat, and after it what still lies on the sheet.
+private fun SunPrintState.target(item: SunPrintItem): Target? {
+    revision
+    return when (phase) {
+        SunPrintPhase.Chat,
+        SunPrintPhase.Select -> Target(item.selected, picking = true)
+        SunPrintPhase.Paper ->
+            if (item.selected && !item.out) Target(selected = true, picking = false) else null
+        else -> null
+    }
+}
+
+// The boxes stay in the tree through every phase, bare when there is nothing to press: a new one
+// for each message would all be made in the one frame that brings them back.
 @Composable
-private fun Messages(state: SunPrintState, onFocus: (Int) -> Unit) {
-    val stage = state.stage ?: return
-    state.revision
-    val phase = state.phase
-    val picking = phase == SunPrintPhase.Chat || phase == SunPrintPhase.Select
-    if (!picking && phase != SunPrintPhase.Paper) return
-    val leaveOut = stringResource(Res.string.sunprint_leave_out)
-    val top = stage.head
+private fun Messages(state: SunPrintState, words: SunPrintWords, onFocus: (Int) -> Unit) {
+    val shown by
+        remember(state) {
+            derivedStateOf {
+                state.phase == SunPrintPhase.Chat ||
+                    state.phase == SunPrintPhase.Select ||
+                    state.phase == SunPrintPhase.Paper
+            }
+        }
+    val picking by
+        remember(state) {
+            derivedStateOf {
+                state.phase == SunPrintPhase.Chat || state.phase == SunPrintPhase.Select
+            }
+        }
+    val stage by
+        remember(state) {
+            derivedStateOf {
+                state.revision
+                state.stage
+            }
+        }
+    val size = stage ?: return
+    val top = size.head
     val density = LocalDensity.current.density
-    val bottom = stage.height - stage.bar
+    val bottom = size.height - size.bar
+    val scrolls = picking
     Box(
-        Modifier.spot(
-                left = { 0f },
-                top = { top },
-                size = { Size(stage.paperWidth, max(0f, bottom - top)) },
-            )
-            .semantics {
-                if (picking) {
-                    verticalScrollAxisRange =
-                        ScrollAxisRange({ state.overflow - state.scroll }, { state.overflow })
-                    scrollBy { _, y ->
-                        state.scrollBy(y / density)
-                        true
-                    }
-                }
-            },
-    ) {
-        for (item in state.items) {
-            if (!picking && (!item.selected || item.out)) continue
-            val text = item.message.text.orEmpty()
-            val label =
-                if (picking) {
-                    stringResource(Res.string.sunprint_message, item.message.author, text)
-                } else {
-                    stringResource(Res.string.sunprint_on_paper, text)
-                }
-            val way = if (item.mine) 1 else -1
-            val press = { if (picking) state.toggle(item) else state.leaveOut(item, way) }
-            val selected = item.selected
-            Box(
-                Modifier.at(
-                        centre = {
-                            state.frame
-                            val q = state.pose(item)
-                            Offset(q.x, q.y - top)
-                        },
-                        size = {
-                            state.frame
-                            val q = state.pose(item)
-                            Size(
-                                max(Button, item.size.width * q.scale),
-                                max(Button, item.size.height * q.scale),
-                            )
-                        },
-                    )
-                    .onFocusChanged {
-                        if (it.isFocused) state.reveal(item)
-                        onFocus(if (it.isFocused) item.index else 0)
-                    }
-                    .keys(press)
-                    .focusable()
-                    .semantics {
-                        contentDescription = label
-                        role = Role.Checkbox
-                        toggleableState = ToggleableState(selected)
-                        onClick {
-                            press()
+        if (!shown) {
+            Modifier
+        } else {
+            Modifier.spot(
+                    left = { 0f },
+                    top = { top },
+                    size = { Size(size.paperWidth, max(0f, bottom - top)) },
+                )
+                .semantics {
+                    if (scrolls) {
+                        verticalScrollAxisRange =
+                            ScrollAxisRange({ state.overflow - state.scroll }, { state.overflow })
+                        scrollBy { _, y ->
+                            state.scrollBy(y / density)
                             true
                         }
-                        if (!picking) {
-                            customActions =
-                                listOf(
-                                    CustomAccessibilityAction(leaveOut) {
-                                        press()
-                                        true
-                                    },
-                                )
-                        }
-                    },
-            )
+                    }
+                }
+        },
+    ) {
+        for (item in state.items) {
+            MessageTarget(state, item, top, words, onFocus)
         }
     }
 }
 
+@Composable
+private fun MessageTarget(
+    state: SunPrintState,
+    item: SunPrintItem,
+    top: Float,
+    words: SunPrintWords,
+    onFocus: (Int) -> Unit,
+) {
+    val target by remember(state, item) { derivedStateOf { state.target(item) } }
+    Box(target?.let { Modifier.message(state, item, it, top, words, onFocus) } ?: Modifier)
+}
+
+private fun Modifier.message(
+    state: SunPrintState,
+    item: SunPrintItem,
+    target: Target,
+    top: Float,
+    words: SunPrintWords,
+    onFocus: (Int) -> Unit,
+): Modifier {
+    val picking = target.picking
+    val label = (if (picking) words.messages else words.onPaper)[item.index - 1]
+    val way = if (item.mine) 1 else -1
+    val press = { if (picking) state.toggle(item) else state.leaveOut(item, way) }
+    return at(
+            centre = {
+                state.frame
+                val q = state.pose(item)
+                Offset(q.x, q.y - top)
+            },
+            size = {
+                state.frame
+                val q = state.pose(item)
+                Size(
+                    max(Button, item.size.width * q.scale),
+                    max(Button, item.size.height * q.scale),
+                )
+            },
+        )
+        .onFocusChanged {
+            if (it.isFocused) state.reveal(item)
+            onFocus(if (it.isFocused) item.index else 0)
+        }
+        .keys(press)
+        .focusable()
+        .semantics {
+            contentDescription = label
+            role = Role.Checkbox
+            toggleableState = ToggleableState(target.selected)
+            onClick {
+                press()
+                true
+            }
+            if (!picking) {
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(words.leaveOut) {
+                            press()
+                            true
+                        },
+                    )
+            }
+        }
+}
+
+private fun SunPrintState.printedLines(words: SunPrintWords): String? {
+    revision
+    if (phase != SunPrintPhase.Print) return null
+    return chosen.sortedBy { it.placed?.y }.joinToString("\n") { words.messages[it.index - 1] }
+}
+
+// The picture on screen says what is on it; the one that is shared goes without any text.
+@Composable
+private fun Printed(state: SunPrintState, words: SunPrintWords) {
+    val lines by remember(state, words) { derivedStateOf { state.printedLines(words) } }
+    val stage by
+        remember(state) {
+            derivedStateOf {
+                state.revision
+                state.stage
+            }
+        }
+    val size = stage ?: return
+    val description = lines
+    Box(
+        if (description == null) {
+            Modifier
+        } else {
+            Modifier.spot(
+                    left = {
+                        state.frame
+                        state.story().sheet.screenX(0f, size)
+                    },
+                    top = {
+                        state.frame
+                        state.story().sheet.screenY(0f, size)
+                    },
+                    size = {
+                        state.frame
+                        val scale = state.story().sheet.scale
+                        Size(size.paperWidth * scale, size.paperHeight * scale)
+                    },
+                )
+                .semantics {
+                    contentDescription = description
+                    role = Role.Image
+                }
+        },
+    )
+}
+
+private fun SunPrintState.title(words: SunPrintWords, contact: String): String {
+    revision
+    return when (phase) {
+        SunPrintPhase.Select -> {
+            val count = items.count { it.selected }
+            if (count > 0) words.selected[count - 1] else words.selectMessages
+        }
+        SunPrintPhase.Paper -> if (ready) words.swipeToRinse else words.dragTheSun
+        SunPrintPhase.Rinse -> words.rinsing
+        SunPrintPhase.Print -> words.yourPrint
+        SunPrintPhase.Chat,
+        SunPrintPhase.Leave -> contact
+    }
+}
+
+private fun SunPrintState.subtitle(words: SunPrintWords, status: String): String =
+    when (phase) {
+        SunPrintPhase.Select ->
+            if (notice == SunPrintNotice.SheetFull) words.noRoom else words.tapToAdd
+        SunPrintPhase.Paper -> words.slideAside
+        SunPrintPhase.Rinse -> words.washesWhite
+        SunPrintPhase.Print ->
+            if (notice == SunPrintNotice.ShareFailed) words.shareFailed else words.pullDown
+        SunPrintPhase.Chat,
+        SunPrintPhase.Leave -> status
+    }
+
+// Each part composes by itself, when what it shows changes.
 @Composable
 private fun Header(
     state: SunPrintState,
@@ -859,51 +1113,30 @@ private fun Header(
     colors: SunPrintColors,
     family: FontFamily,
     reduced: Boolean,
+    words: SunPrintWords,
     contact: String,
     status: String,
 ) {
-    state.revision
-    val phase = state.phase
-    val count = state.items.count { it.selected }
-    val notice = state.notice
-    val title =
-        when (phase) {
-            SunPrintPhase.Select ->
-                if (count > 0) stringResource(Res.string.sunprint_selected, count)
-                else stringResource(Res.string.sunprint_select_messages)
-            SunPrintPhase.Paper ->
-                if (state.ready) stringResource(Res.string.sunprint_swipe_to_rinse)
-                else stringResource(Res.string.sunprint_drag_the_sun)
-            SunPrintPhase.Rinse -> stringResource(Res.string.sunprint_rinsing)
-            SunPrintPhase.Print -> stringResource(Res.string.sunprint_your_print)
-            SunPrintPhase.Chat,
-            SunPrintPhase.Leave -> contact
-        }
-    val subtitle =
-        when (phase) {
-            SunPrintPhase.Select ->
-                if (notice == SunPrintNotice.SheetFull) {
-                    stringResource(Res.string.sunprint_no_room)
-                } else {
-                    stringResource(Res.string.sunprint_tap_to_add)
-                }
-            SunPrintPhase.Paper -> stringResource(Res.string.sunprint_slide_aside)
-            SunPrintPhase.Rinse -> stringResource(Res.string.sunprint_washes_white)
-            SunPrintPhase.Print -> stringResource(Res.string.sunprint_pull_down)
-            SunPrintPhase.Chat,
-            SunPrintPhase.Leave -> status
-        }
-    val underSky by
+    BackButton(state, stage, colors, words.backToChat)
+    Titles(state, stage, colors, family, reduced, words, contact, status)
+    PictureButton(state, stage, colors, words.shareMessages)
+}
+
+@Composable
+private fun BackButton(
+    state: SunPrintState,
+    stage: SunPrintStage,
+    colors: SunPrintColors,
+    back: String,
+) {
+    val goesBack by
         remember(state) {
             derivedStateOf {
-                state.frame
-                ease(state.laying.x * (1f - state.pulled.x)) > .3f
+                state.phase != SunPrintPhase.Chat && state.phase != SunPrintPhase.Leave
             }
         }
-    val back = stringResource(Res.string.sunprint_back_to_chat)
-    val goesBack = phase != SunPrintPhase.Chat && phase != SunPrintPhase.Leave
     Box(
-        Modifier.offset(2.dp, 0.dp)
+        Modifier.offset(2.dp, (stage.headMiddle - 20f).dp)
             .size(Button.dp)
             .then(
                 if (goesBack) {
@@ -916,6 +1149,29 @@ private fun Header(
             )
             .drawBehind { icon(Icon.Back, colors.text, Offset(size.width / 2f, 20.dp.toPx())) },
     )
+}
+
+@Composable
+private fun Titles(
+    state: SunPrintState,
+    stage: SunPrintStage,
+    colors: SunPrintColors,
+    family: FontFamily,
+    reduced: Boolean,
+    words: SunPrintWords,
+    contact: String,
+    status: String,
+) {
+    val title by remember(state, words, contact) { derivedStateOf { state.title(words, contact) } }
+    val subtitle by
+        remember(state, words, status) { derivedStateOf { state.subtitle(words, status) } }
+    val underSky by
+        remember(state) {
+            derivedStateOf {
+                state.frame
+                ease(state.laying.x * (1f - state.pulled.x)) > .3f
+            }
+        }
 
     fun laid() = state.laying.x * (1f - state.pulled.x)
     Box(
@@ -924,10 +1180,11 @@ private fun Header(
                 state.frame
                 lerp(93f, 50f, ease(((laid() - .3f) / .5f).coerceIn(0f, 1f)))
             },
-            top = { 0f },
+            top = { HeadTop },
             size = {
                 state.frame
-                Size(max(0f, stage.width - lerp(93f + 54f, 62f, ease(laid()))), stage.head)
+                val wide = stage.width - lerp(93f + 54f, 62f, ease(laid()))
+                Size(max(0f, wide), stage.head - HeadTop)
             },
         ),
     ) {
@@ -938,7 +1195,7 @@ private fun Header(
                 fontFamily = family,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.5.sp,
-                lineHeight = 24.sp,
+                lineHeight = TitleLine,
                 letterSpacing = (-.175).sp,
             ),
             reduced,
@@ -950,14 +1207,21 @@ private fun Header(
                 fontFamily = family,
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.5.sp,
-                lineHeight = 18.sp,
+                lineHeight = StatusLine,
             ),
             reduced,
-            Modifier.padding(top = 24.dp),
+            Modifier.padding(top = with(LocalDensity.current) { TitleLine.toDp() }),
         )
     }
+}
 
-    val picture = stringResource(Res.string.sunprint_share_messages)
+@Composable
+private fun PictureButton(
+    state: SunPrintState,
+    stage: SunPrintStage,
+    colors: SunPrintColors,
+    picture: String,
+) {
     fun scale() = 1f - max(ease(state.picking.x), ease(state.laying.x * (1f - state.pulled.x)))
     val shown by
         remember(state) {
@@ -966,95 +1230,74 @@ private fun Header(
                 scale() >= .02f
             }
         }
-    if (shown) {
-        Box(
-            Modifier.offset((stage.width - 10f - Button).dp, 0.dp)
-                .size(Button.dp)
-                .graphicsLayer {
-                    state.frame
-                    val k = scale()
-                    scaleX = k
-                    scaleY = k
-                    transformOrigin = TransformOrigin(.5f, 20.dp.toPx() / size.height)
-                }
-                .then(
-                    if (phase == SunPrintPhase.Chat) {
-                        Modifier.clip(CircleShape)
-                            .clickable(role = Role.Button) { state.openPicker() }
-                            .semantics { contentDescription = picture }
-                    } else {
-                        Modifier
-                    },
-                )
-                .drawBehind {
-                    icon(Icon.Picture, colors.text, Offset(size.width / 2f, 20.dp.toPx()))
-                },
-        )
-    }
-}
-
-@Composable
-private fun Rolling(
-    text: String,
-    style: TextStyle,
-    reduced: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedContent(
-        text,
-        modifier.clipToBounds(),
-        transitionSpec = {
-            if (reduced) {
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                slideInVertically(tween(RollMs, easing = RollEasing)) { it } togetherWith
-                    slideOutVertically(tween(RollMs, easing = RollEasing)) { -it }
+    val chatting by remember(state) { derivedStateOf { state.phase == SunPrintPhase.Chat } }
+    if (!shown) return
+    Box(
+        Modifier.offset((stage.width - 10f - Button).dp, (stage.headMiddle - 20f).dp)
+            .size(Button.dp)
+            .graphicsLayer {
+                state.frame
+                val k = scale()
+                scaleX = k
+                scaleY = k
+                transformOrigin = TransformOrigin(.5f, 20.dp.toPx() / size.height)
             }
-        },
-    ) {
-        BasicText(it, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+            .then(
+                if (chatting) {
+                    Modifier.clip(CircleShape)
+                        .clickable(role = Role.Button) { state.openPicker() }
+                        .semantics { contentDescription = picture }
+                } else {
+                    Modifier
+                },
+            )
+            .drawBehind {
+                icon(Icon.Picture, colors.text, Offset(size.width / 2f, 20.dp.toPx()))
+            },
+    )
 }
 
-private const val RollMs = 420
-
 @Composable
-private fun Said(state: SunPrintState) {
-    fun text(index: Int) = state.items[index - 1].message.text.orEmpty()
+private fun Said(state: SunPrintState, words: SunPrintWords) {
     val said =
         when (val it = state.said) {
             null -> ""
-            is SunPrintSaid.Selected -> stringResource(Res.string.sunprint_selected, it.count)
-            SunPrintSaid.Cleared -> stringResource(Res.string.sunprint_said_cleared)
-            SunPrintSaid.SheetFull -> stringResource(Res.string.sunprint_no_room)
-            SunPrintSaid.SelectMessages -> stringResource(Res.string.sunprint_said_select_first)
-            SunPrintSaid.Laid -> stringResource(Res.string.sunprint_said_laid)
-            SunPrintSaid.SunFirst -> stringResource(Res.string.sunprint_said_sun_first)
-            SunPrintSaid.SunMoving -> stringResource(Res.string.sunprint_said_sun_moving)
-            SunPrintSaid.ReadyToRinse -> stringResource(Res.string.sunprint_swipe_to_rinse)
-            SunPrintSaid.Rinsing -> stringResource(Res.string.sunprint_rinsing)
-            SunPrintSaid.Printed -> stringResource(Res.string.sunprint_said_printed)
-            SunPrintSaid.Back -> stringResource(Res.string.sunprint_back_to_chat)
-            SunPrintSaid.InChat -> stringResource(Res.string.sunprint_said_in_chat)
-            is SunPrintSaid.LeftOut ->
-                stringResource(Res.string.sunprint_said_left_out, text(it.index))
-            is SunPrintSaid.PutBack ->
-                stringResource(Res.string.sunprint_said_put_back, text(it.index))
-            SunPrintSaid.NothingLeft -> stringResource(Res.string.sunprint_said_nothing_left)
-            SunPrintSaid.ShareFailed -> ""
+            is SunPrintSaid.Selected -> words.selected[it.count - 1]
+            SunPrintSaid.Cleared -> words.saidCleared
+            SunPrintSaid.SheetFull -> words.noRoom
+            SunPrintSaid.SelectMessages -> words.saidSelectFirst
+            SunPrintSaid.Laid -> words.saidLaid
+            SunPrintSaid.SunFirst -> words.saidSunFirst
+            SunPrintSaid.SunMoving -> words.saidSunMoving
+            SunPrintSaid.ReadyToRinse -> words.swipeToRinse
+            SunPrintSaid.Rinsing -> words.rinsing
+            SunPrintSaid.Printed -> words.saidPrinted
+            SunPrintSaid.Back -> words.backToChat
+            SunPrintSaid.InChat -> words.saidInChat
+            is SunPrintSaid.LeftOut -> words.leftOut[it.index - 1]
+            is SunPrintSaid.PutBack -> words.putBackOnPaper[it.index - 1]
+            SunPrintSaid.NothingLeft -> words.saidNothingLeft
+            SunPrintSaid.ShareFailed -> words.shareFailed
         }
+    var told by remember { mutableStateOf("") }
+    // A live region speaks when its text changes, so each status empties it first.
+    LaunchedEffect(state.sayings, said) {
+        told = ""
+        withFrameNanos {}
+        told = said
+    }
     Box(
         Modifier.size(1.dp).semantics {
             liveRegion = LiveRegionMode.Polite
-            contentDescription = said
+            contentDescription = told
         },
     )
 }
 
 @Composable
-private fun SunSlider(state: SunPrintState, stage: SunPrintStage) {
-    if (state.phase != SunPrintPhase.Paper) return
-    val label = stringResource(Res.string.sunprint_sun_slider)
+private fun SunSlider(state: SunPrintState, stage: SunPrintStage, label: String) {
+    val paper by remember(state) { derivedStateOf { state.phase == SunPrintPhase.Paper } }
+    if (!paper) return
     val told by
         remember(state) {
             derivedStateOf {
@@ -1157,6 +1400,35 @@ private class BarMorph {
     }
 }
 
+private data class MainButton(val words: String, val label: String?, val enabled: Boolean)
+
+private fun SunPrintState.mainButton(words: SunPrintWords): MainButton {
+    revision
+    return when (phase) {
+        SunPrintPhase.Select -> {
+            val count = items.count { it.selected }
+            MainButton(
+                words.shareAsImage,
+                if (count > 0) words.shareCount[count - 1] else words.shareAsImage,
+                count > 0,
+            )
+        }
+        SunPrintPhase.Paper ->
+            if (ready) MainButton(words.rinse, words.rinseThePaper, true)
+            else MainButton(words.moveTheSun, words.moveSunAcross, true)
+        SunPrintPhase.Rinse -> MainButton(words.rinse, words.rinsing, false)
+        SunPrintPhase.Print -> MainButton(words.share, words.shareThePrint, true)
+        SunPrintPhase.Chat,
+        SunPrintPhase.Leave -> MainButton(words.message, null, true)
+    }
+}
+
+private fun mainTop(stage: SunPrintStage) =
+    if (stage.wide) stage.height - Button - Side else stage.height - stage.bar + 5f
+
+private fun gap(morph: BarMorph) = min(10f, morph.left / 3f)
+
+// Each part composes by itself, when what it shows changes.
 @Composable
 private fun Bar(
     state: SunPrintState,
@@ -1165,100 +1437,126 @@ private fun Bar(
     colors: SunPrintColors,
     family: FontFamily,
     reduced: Boolean,
+    words: SunPrintWords,
+    share: PrintShare,
 ) {
-    state.revision
-    val phase = state.phase
-    val count = state.items.count { it.selected }
-    val wide = stage.wide
-    Box(
-        Modifier.spot(
-                left = { if (wide) stage.paperWidth else 0f },
-                top = { if (wide) stage.sky else stage.height - stage.bar },
-                size = {
-                    if (wide) Size(stage.column, stage.height - stage.sky)
-                    else Size(stage.width, stage.bar)
-                },
-            )
-            .background(colors.background),
-    )
-    val buttons = stage.column - 2f * ColumnSide
-    val mainTop = if (wide) stage.height - Button - Side else stage.height - stage.bar + 5f
-    fun gap() = min(10f, morph.left / 3f)
-
-    val leftLabel =
-        when (phase) {
-            SunPrintPhase.Select -> stringResource(Res.string.sunprint_cancel)
-            SunPrintPhase.Paper -> stringResource(Res.string.sunprint_put_back)
-            else -> null
-        }
-    val leftShown by remember(morph) { derivedStateOf { morph.left >= 2f } }
-    if (leftShown) {
-        val enabled = phase == SunPrintPhase.Select || state.anyOut
+    if (!stage.wide) {
         Box(
             Modifier.spot(
-                    left = { if (wide) stage.paperWidth + ColumnSide else Side },
-                    top = { if (wide) mainTop - gap() - morph.left else mainTop },
-                    size = {
-                        if (wide) Size(buttons, morph.left) else Size(morph.left, Button)
-                    },
+                    left = { 0f },
+                    top = { stage.height - stage.bar },
+                    size = { Size(stage.width, stage.bar) },
                 )
-                .clip(CircleShape)
-                .background(colors.field)
-                .then(
-                    if (leftLabel != null) {
-                        Modifier.clickable(enabled = enabled, role = Role.Button) { state.left() }
-                            .semantics { contentDescription = leftLabel }
-                    } else {
-                        Modifier
-                    },
-                )
-                .drawBehind {
-                    state.frame
-                    val at = Offset(size.width / 2f, size.height / 2f)
-                    if (morph.face == Face.Undo) {
-                        icon(Icon.Undo, colors.text, at)
-                    } else {
-                        rotate(ease(state.picking.x) * 45f, at) { icon(Icon.Plus, colors.text, at) }
-                    }
-                },
+                .background(colors.background),
         )
     }
+    LeftButton(state, stage, morph, colors, words)
+    MainButton(state, stage, morph, colors, family, reduced, words, share)
+}
 
-    val words =
-        when (phase) {
-            SunPrintPhase.Select -> stringResource(Res.string.sunprint_share_as_image)
-            SunPrintPhase.Paper ->
-                if (state.ready) stringResource(Res.string.sunprint_rinse)
-                else stringResource(Res.string.sunprint_move_the_sun)
-            SunPrintPhase.Rinse -> stringResource(Res.string.sunprint_rinse)
-            SunPrintPhase.Print -> stringResource(Res.string.sunprint_share)
-            SunPrintPhase.Chat,
-            SunPrintPhase.Leave -> stringResource(Res.string.sunprint_message_button)
+@Composable
+private fun LeftButton(
+    state: SunPrintState,
+    stage: SunPrintStage,
+    morph: BarMorph,
+    colors: SunPrintColors,
+    words: SunPrintWords,
+) {
+    val shown by remember(morph) { derivedStateOf { morph.left >= 2f } }
+    val label by
+        remember(state, words) {
+            derivedStateOf {
+                when (state.phase) {
+                    SunPrintPhase.Select -> words.cancel
+                    SunPrintPhase.Paper -> words.putBack
+                    else -> null
+                }
+            }
         }
-    val mainLabel =
-        when (phase) {
-            SunPrintPhase.Select ->
-                if (count > 0) stringResource(Res.string.sunprint_share_n, count)
-                else stringResource(Res.string.sunprint_share_as_image)
-            SunPrintPhase.Paper ->
-                if (state.ready) stringResource(Res.string.sunprint_rinse_the_paper)
-                else stringResource(Res.string.sunprint_move_sun_across)
-            SunPrintPhase.Rinse -> stringResource(Res.string.sunprint_rinsing)
-            SunPrintPhase.Print -> stringResource(Res.string.sunprint_share_the_print)
-            SunPrintPhase.Chat,
-            SunPrintPhase.Leave -> null
+    val enabled by
+        remember(state) {
+            derivedStateOf {
+                state.revision
+                state.phase == SunPrintPhase.Select || state.anyOut
+            }
         }
+    if (!shown) return
+    val wide = stage.wide
+    val top = mainTop(stage)
+    val leftLabel = label
+    Box(
+        Modifier.spot(
+                left = { if (wide) stage.paperWidth + ColumnSide else Side },
+                top = { if (wide) top - gap(morph) - morph.left else top },
+                size = {
+                    if (wide) Size(stage.column - 2f * ColumnSide, morph.left)
+                    else Size(morph.left, Button)
+                },
+            )
+            .clip(CircleShape)
+            .background(colors.field)
+            .then(
+                if (leftLabel != null) {
+                    Modifier.clickable(enabled = enabled, role = Role.Button) { state.left() }
+                        .semantics { contentDescription = leftLabel }
+                } else {
+                    Modifier
+                },
+            )
+            .drawBehind {
+                state.frame
+                val at = Offset(size.width / 2f, size.height / 2f)
+                if (morph.face == Face.Undo) {
+                    icon(Icon.Undo, colors.text, at)
+                } else {
+                    rotate(ease(state.picking.x) * 45f, at) { icon(Icon.Plus, colors.text, at) }
+                }
+            },
+    )
+}
+
+@Composable
+private fun MainButton(
+    state: SunPrintState,
+    stage: SunPrintStage,
+    morph: BarMorph,
+    colors: SunPrintColors,
+    family: FontFamily,
+    reduced: Boolean,
+    words: SunPrintWords,
+    share: PrintShare,
+) {
+    val button by remember(state, words) { derivedStateOf { state.mainButton(words) } }
     val filled by remember(morph) { derivedStateOf { morph.fill > .5f } }
-    val enabled = phase != SunPrintPhase.Rinse && (phase != SunPrintPhase.Select || count > 0)
+    val busy by
+        remember(state, share) {
+            derivedStateOf { state.phase == SunPrintPhase.Print && share.waiting }
+        }
+    val soft by animateFloatAsState(if (busy) .55f else 1f, tween(250))
+    val wide = stage.wide
+    val top = mainTop(stage)
+    val style =
+        TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.5.sp,
+            textAlign = TextAlign.Center,
+        )
+    val narrowest =
+        if (wide) stage.column - 2f * ColumnSide else stage.width - 2f * Side - Button - 10f
+    val sizes = fittedSizes(words, style, narrowest - 2f * LabelSide)
+    val mainLabel = button.label
+    val enabled = button.enabled
+    val waiting = busy
     Box(
         Modifier.spot(
                 left = {
-                    if (wide) stage.paperWidth + ColumnSide else Side + morph.left + gap()
+                    if (wide) stage.paperWidth + ColumnSide else Side + morph.left + gap(morph)
                 },
-                top = { mainTop },
+                top = { top },
                 size = {
-                    if (wide) Size(buttons, Button)
-                    else Size(max(0f, stage.width - 2f * Side - morph.left - gap()), Button)
+                    if (wide) Size(stage.column - 2f * ColumnSide, Button)
+                    else Size(max(0f, stage.width - 2f * Side - morph.left - gap(morph)), Button)
                 },
             )
             .clip(CircleShape)
@@ -1269,13 +1567,17 @@ private fun Bar(
                     Offset(-(1f - morph.fill) * 1.01f * size.width, 0f),
                     size,
                     CornerRadius(size.height / 2f),
+                    alpha = soft,
                 )
             }
             .then(
                 if (mainLabel != null) {
-                    Modifier.clickable(enabled = enabled, role = Role.Button) { state.main() }
+                    Modifier.clickable(enabled = enabled, role = Role.Button) {
+                            if (state.phase == SunPrintPhase.Print) share.tap() else state.main()
+                        }
                         .semantics {
                             contentDescription = mainLabel
+                            if (waiting) stateDescription = words.preparing
                             if (!enabled) disabled()
                         }
                 } else {
@@ -1285,17 +1587,32 @@ private fun Bar(
         contentAlignment = Alignment.Center,
     ) {
         Rolling(
-            words,
-            TextStyle(
-                color = if (filled) colors.onAccent else colors.muted,
-                fontFamily = family,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.5.sp,
-                textAlign = TextAlign.Center,
-            ),
+            button.words,
+            style.copy(color = if (filled) colors.onAccent else colors.muted),
             reduced,
-            Modifier.clearAndSetSemantics {},
+            Modifier.padding(horizontal = LabelSide.dp).clearAndSetSemantics {},
+            sizes,
         )
+    }
+}
+
+// Smaller for a word too long for the button. Fitted at the default font scale, so that a larger
+// scale still makes it larger.
+@Composable
+private fun fittedSizes(
+    words: SunPrintWords,
+    style: TextStyle,
+    room: Float,
+): Map<String, TextUnit> {
+    val resolver = LocalFontFamilyResolver.current
+    val direction = LocalLayoutDirection.current
+    return remember(words, style, room, resolver, direction) {
+        val measurer = TextMeasurer(resolver, Density(1f, 1f), direction)
+        listOf(words.shareAsImage, words.rinse, words.moveTheSun, words.share, words.message)
+            .associateWith {
+                val long = measurer.measure(it, style, softWrap = false, maxLines = 1).size.width
+                style.fontSize * ((room - 2f) / long).coerceIn(.5f, 1f)
+            }
     }
 }
 

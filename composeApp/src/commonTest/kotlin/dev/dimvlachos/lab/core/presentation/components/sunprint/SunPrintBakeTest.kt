@@ -3,6 +3,7 @@ package dev.dimvlachos.lab.core.presentation.components.sunprint
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class SunPrintBakeTest {
@@ -59,5 +60,54 @@ class SunPrintBakeTest {
             }
         }
         assertEquals(0f, zones[0] + zones[1] + zones[2] + zones[3], "no message, no zone")
+    }
+
+    @Test
+    fun theFinishedPrintIsThePapersColourAtEveryPixel() {
+        val noise = bakeNoise()
+        val maps = bakeMaps(200f, 240f, testBlocks(), noise)
+        for (left in listOf(1f, .4f)) {
+            val covers = FloatArray(PaperLook.Zones) { 1f }.also { it[4] = left }
+            val look =
+                PaperLook(200f, 240f).also {
+                    it.sun = .8f
+                    it.front = frontAt(1f, 240f)
+                    it.dry = 1f
+                    it.moving = left < 1f
+                    covers.copyInto(it.covers)
+                }
+
+            val picture = bakeFinished(maps, look.sun, covers, noise)
+
+            val out = FloatArray(4)
+            var worst = 0
+            for (at in picture.pixels.indices) {
+                paperAt(
+                    (at % picture.width + .5f) / PrintPerUnit,
+                    (at / picture.width + .5f) / PrintPerUnit,
+                    look,
+                    maps,
+                    noise,
+                    out,
+                )
+                val expected = argb(out[0], out[1], out[2], 1f)
+                for (shift in listOf(0, 8, 16, 24)) {
+                    val off = (picture.pixels[at] shr shift and 255) - (expected shr shift and 255)
+                    worst = maxOf(worst, abs(off))
+                }
+            }
+            assertTrue(worst <= 1, "cover $left: $worst of 255 off")
+        }
+    }
+
+    @Test
+    fun aPrintIsKeptForItsOwnMapsOnly() {
+        val state = testState().apply { printed() }
+        val noise = bakeNoise()
+        val first = bakeMaps(200f, 240f, testBlocks(), noise)
+        val second = bakeMaps(200f, 240f, testBlocks(), noise)
+
+        assertEquals(state.printKey(first), state.printKey(first))
+        assertNotEquals(state.printKey(first), state.printKey(second))
     }
 }

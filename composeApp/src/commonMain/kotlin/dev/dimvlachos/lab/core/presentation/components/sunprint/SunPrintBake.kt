@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 
 internal const val LightPerUnit = 2f
 internal const val PrintPerUnit = 2.25f
+private const val PicturePerUnit = 3f
 
 private val log = Logger.withTag("SunPrint")
 private val logged = mutableSetOf<String>()
@@ -160,6 +161,7 @@ internal fun zonesOf(occluders: List<Occluder>, width: Float, height: Float): Fl
 internal class LightMaps(
     val width: Float,
     val height: Float,
+    val occluders: List<Occluder>,
     val lightA: Plane,
     val lightB: Plane,
     val print: Plane,
@@ -188,7 +190,23 @@ internal fun bakeMaps(
 ): LightMaps {
     val (a, b) = timedBake("light map") { bakeLight(width, height, occluders) }
     val print = timedBake("print map") { bakePrint(width, height, occluders, noise) }
-    return LightMaps(width, height, a, b, print, zonesOf(occluders, width, height))
+    return LightMaps(width, height, occluders, a, b, print, zonesOf(occluders, width, height))
+        .also { if (images) it.makeImages() }
+}
+
+// Drawn until the messages' own maps are baked, and the same as them before any light.
+internal fun bareMaps(
+    width: Float,
+    height: Float,
+    noise: NoiseTile,
+    images: Boolean = false,
+): LightMaps {
+    val open = Plane(intArrayOf(-1), 1, 1, LightPerUnit)
+    val coat = timedBake("bare sheet") { bakePrint(width, height, emptyList(), noise) }
+    val zones = zonesOf(emptyList(), width, height)
+    return LightMaps(width, height, emptyList(), open, open, coat, zones).also {
+        if (images) it.makeImages()
+    }
 }
 
 internal fun coverage(
@@ -388,44 +406,219 @@ internal fun bakePrint(
     height: Float,
     occluders: List<Occluder>,
     noise: NoiseTile,
+    perUnit: Float = PrintPerUnit,
 ): Plane {
-    val wide = ceil(width * PrintPerUnit).toInt()
-    val high = ceil(height * PrintPerUnit).toInt()
-    val words = ByteArray(wide * high)
-    coverage(words, wide, high, PrintPerUnit, occluders) { it.words }
-    val through = IntArray(256) { ((1f - it / 255f).pow(2.2f) * 255f + .5f).toInt() }
-    val tile = noise.copy()
-    val b2 = FloatArray(wide) { tile.at((it + .5f) / PrintPerUnit / 330f, .71f, 0) - .5f }
-    val pixels = IntArray(wide * high)
-    val slow = FloatArray(3)
-    val rough = FloatArray(3)
-    for (j in 0 until high) {
-        val y = (j + .5f) / PrintPerUnit
-        val lf = tile.at(.21f, y / 420f, 0) - .5f
-        val rt = tile.at(.63f, y / 420f, 1) - .5f
-        for (i in 0 until wide) {
-            val x = (i + .5f) / PrintPerUnit
-            tile.at(x / 70f, y / 1500f, slow)
-            tile.at(x / 26f, y / 420f, rough)
-            val br = slow[1] - .5f
-            val fine = rough[0] - .5f
-            val top = y - (17f + br * 15f + b2[i] * 11f)
-            val foot = height - 17f + br * 15f - b2[i] * 11f - y
-            val ed = min(top, foot)
-            val side = min(x - (14f + lf * 8f), width - 14f + rt * 8f - x) + fine * 2f
-            val near = min(ed, side)
-            var coat = smooth(0f, 2.4f, near)
-            coat *= lerp(1f, smooth(-.16f, .06f, fine + br * .5f), 1f - smooth(0f, 11f, ed))
-            val dens = 1f - .085f * smooth(-.1f, .42f, br + fine * .2f) - .07f * b2[i]
-            val pool = 1f - smooth(0f, 7f, near)
-            val at = j * wide + i
-            val word = through[words[at].toInt() and 255]
-            pixels[at] =
-                (255 shl 24) or
-                    (word shl 16) or
-                    ((coat * 255f + .5f).toInt() shl 8) or
-                    (dens * (1f + .05f * pool) / 1.1f * 255f + .5f).toInt().coerceIn(0, 255)
+    val print = PrintBake(width, height, occluders, noise, perUnit)
+    print.rows(0, print.plane.height)
+    return print.plane
+}
+
+// [rows] may be called for separate rows from separate threads.
+private class PrintBake(
+    private val width: Float,
+    private val height: Float,
+    occluders: List<Occluder>,
+    private val noise: NoiseTile,
+    private val perUnit: Float,
+) {
+    private val wide = ceil(width * perUnit).toInt()
+    private val high = ceil(height * perUnit).toInt()
+    val plane = Plane(IntArray(wide * high), wide, high, perUnit)
+    private val words = ByteArray(wide * high)
+    private val through = IntArray(256) { ((1f - it / 255f).pow(2.2f) * 255f + .5f).toInt() }
+    private val b2 = FloatArray(wide)
+
+    init {
+        coverage(words, wide, high, perUnit, occluders) { it.words }
+        val tile = noise.copy()
+        for (i in 0 until wide) b2[i] = tile.at((i + .5f) / perUnit / 330f, .71f, 0) - .5f
+    }
+
+    fun rows(from: Int, to: Int) {
+        val tile = noise.copy()
+        val slow = NoiseRow(noise, 1, FloatArray(wide) { (it + .5f) / perUnit / 70f })
+        val rough = NoiseRow(noise, 0, FloatArray(wide) { (it + .5f) / perUnit / 26f })
+        for (j in from until to) {
+            val y = (j + .5f) / perUnit
+            val lf = tile.at(.21f, y / 420f, 0) - .5f
+            val rt = tile.at(.63f, y / 420f, 1) - .5f
+            slow.to(y / 1500f)
+            rough.to(y / 420f)
+            for (i in 0 until wide) {
+                val x = (i + .5f) / perUnit
+                val br = slow[i] - .5f
+                val fine = rough[i] - .5f
+                val top = y - (17f + br * 15f + b2[i] * 11f)
+                val foot = height - 17f + br * 15f - b2[i] * 11f - y
+                val ed = min(top, foot)
+                val side = min(x - (14f + lf * 8f), width - 14f + rt * 8f - x) + fine * 2f
+                val near = min(ed, side)
+                var coat = smooth(0f, 2.4f, near)
+                coat *= lerp(1f, smooth(-.16f, .06f, fine + br * .5f), 1f - smooth(0f, 11f, ed))
+                val dens = 1f - .085f * smooth(-.1f, .42f, br + fine * .2f) - .07f * b2[i]
+                val pool = 1f - smooth(0f, 7f, near)
+                val at = j * wide + i
+                val word = through[words[at].toInt() and 255]
+                plane.pixels[at] =
+                    (255 shl 24) or
+                        (word shl 16) or
+                        ((coat * 255f + .5f).toInt() shl 8) or
+                        (dens * (1f + .05f * pool) / 1.1f * 255f + .5f).toInt().coerceIn(0, 255)
+            }
         }
     }
-    return Plane(pixels, wide, high, PrintPerUnit)
+}
+
+internal class SharedPicture(val pixels: IntArray, val width: Int, val height: Int)
+
+private const val TableSteps = 4096
+
+// [paperAt] with the card, the water and the sun's pool gone, which is far less work. [rows] may be
+// called for separate rows from separate threads.
+private class FinishedPrint(
+    private val maps: LightMaps,
+    sun: Float,
+    private val covers: FloatArray,
+    private val noise: NoiseTile,
+) {
+    private val wide = maps.print.width
+    val high = maps.print.height
+    private val perUnit = maps.print.perUnit
+    val picture = SharedPicture(IntArray(wide * high), wide, high)
+
+    private val lightWide = maps.lightA.width
+    private val lightHigh = maps.lightA.height
+    private val ratios = FloatArray(lightWide * lightHigh)
+    private val left = IntArray(wide)
+    private val right = IntArray(wide)
+    private val across = FloatArray(wide)
+    private val open = FloatArray(wide)
+    private val moved = (0 until PaperLook.Zones).filter { covers[it] < 1f }.toIntArray()
+    private val exposures = FloatArray(TableSteps + 1) { exposureOf(it / TableSteps.toFloat()) }
+    private val blues = FloatArray((TableSteps + 1) * 3)
+
+    init {
+        val stops = FloatArray(6)
+        stopWeights(sun, stops)
+        for (i in ratios.indices) {
+            val a = maps.lightA.pixels[i]
+            val b = maps.lightB.pixels[i]
+            var ratio = 0f
+            for (c in 0 until 3) {
+                val shift = 16 - c * 8
+                ratio += (a shr shift and 255) * stops[c] + (b shr shift and 255) * stops[c + 3]
+            }
+            ratios[i] = ratio / 255f
+        }
+        for (i in 0 until wide) {
+            val x = (i + .5f) / perUnit
+            val at = x * maps.lightA.perUnit - .5f
+            val first = floor(at).toInt()
+            left[i] = first.coerceIn(0, lightWide - 1)
+            right[i] = (first + 1).coerceIn(0, lightWide - 1)
+            across[i] = at - first
+            open[i] = openLight(x / maps.width, sun)
+        }
+        val blue = FloatArray(3)
+        for (i in 0..TableSteps) {
+            blueColour(i / TableSteps.toFloat(), blue)
+            blue.copyInto(blues, i * 3)
+        }
+    }
+
+    private fun step(v: Float): Int = (v * TableSteps + .5f).toInt().coerceIn(0, TableSteps)
+
+    fun rows(from: Int, to: Int) {
+        val tooth = NoiseRow(noise, 2, FloatArray(wide) { (it + .5f) / perUnit / 128f })
+        val patch = NoiseRow(noise, 0, FloatArray(wide) { (it + .5f) / perUnit / 61f })
+        val line = FloatArray(lightWide)
+        val zones = maps.zones
+        for (j in from until to) {
+            val y = (j + .5f) / perUnit
+            val at = y * maps.lightA.perUnit - .5f
+            val first = floor(at).toInt()
+            val down = at - first
+            val above = first.coerceIn(0, lightHigh - 1) * lightWide
+            val below = (first + 1).coerceIn(0, lightHigh - 1) * lightWide
+            for (x in 0 until lightWide) {
+                line[x] = ratios[above + x] * (1f - down) + ratios[below + x] * down
+            }
+            tooth.to(y / 128f)
+            patch.to(y / 61f)
+            for (i in 0 until wide) {
+                val pixel = j * wide + i
+                val map = maps.print.pixels[pixel]
+                var ratio = line[left[i]] * (1f - across[i]) + line[right[i]] * across[i]
+                var words = (map shr 16 and 255) / 255f
+                if (moved.isNotEmpty()) {
+                    val x = (i + .5f) / perUnit
+                    for (zone in moved) {
+                        val z = zone * 4
+                        if (
+                            x > zones[z] && x < zones[z + 2] && y > zones[z + 1] && y < zones[z + 3]
+                        ) {
+                            ratio = lerp(1f, ratio, covers[zone])
+                            words = lerp(1f, words, covers[zone])
+                        }
+                    }
+                }
+                val coat = (map shr 8 and 255) / 255f
+                val dens = (map and 255) / 255f * 1.1f
+                val bite = tooth[i] - .5f
+                val grain = bite * .034f + (patch[i] - .5f) * .045f
+                val e = exposures[step(open[i] * ratio * words)]
+                val raw = (e * dens + bite * .012f).coerceIn(0f, 1f)
+                val blue = step(raw * coat * (1f + grain * .9f)) * 3
+                val k = 1f + grain * .8f
+                picture.pixels[pixel] =
+                    argb(blues[blue] * k, blues[blue + 1] * k, blues[blue + 2] * k, 1f)
+            }
+        }
+    }
+}
+
+// Rinsed and dry with no card edge, shadow or dark dimming: a picture with clear corners would turn
+// them black in some apps, and it must look the same whichever theme it was shared from.
+internal fun bakeFinished(
+    maps: LightMaps,
+    sun: Float,
+    covers: FloatArray,
+    noise: NoiseTile,
+): SharedPicture {
+    val finished = FinishedPrint(maps, sun, covers, noise)
+    finished.rows(0, finished.high)
+    return finished.picture
+}
+
+private const val Bands = 16
+
+private suspend fun inBands(rows: Int, work: (from: Int, to: Int) -> Unit) = coroutineScope {
+    val band = rows / Bands + 1
+    for (from in 0 until rows step band) {
+        launch(Dispatchers.Default) { work(from, min(rows, from + band)) }
+    }
+}
+
+// About two million pixels, so its rows are shared out between Default's threads.
+internal suspend fun bakePicture(
+    maps: LightMaps,
+    sun: Float,
+    covers: FloatArray,
+    noise: NoiseTile,
+): SharedPicture {
+    val print = PrintBake(maps.width, maps.height, maps.occluders, noise, PicturePerUnit)
+    inBands(print.plane.height, print::rows)
+    val fine =
+        LightMaps(
+            maps.width,
+            maps.height,
+            maps.occluders,
+            maps.lightA,
+            maps.lightB,
+            print.plane,
+            maps.zones,
+        )
+    val finished = FinishedPrint(fine, sun, covers, noise)
+    inBands(finished.high, finished::rows)
+    return finished.picture
 }

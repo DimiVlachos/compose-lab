@@ -248,33 +248,8 @@ internal fun bakeSimplePatches(maps: LightMaps): SimplePatches =
 
 internal fun bakeSimplePrint(look: PaperLook, maps: LightMaps, noise: NoiseTile): ImageBitmap =
     timedBake("simple print") {
-        val washed =
-            PaperLook(look.width, look.height).also {
-                it.sun = look.sun
-                it.front = frontAt(1f, look.height)
-                it.dry = 1f
-                look.covers.copyInto(it.covers)
-                it.moving = look.covers.any { cover -> cover < 1f }
-            }
-        val tile = noise.copy()
-        val wide = ceil(look.width * PrintPerUnit).toInt()
-        val high = ceil(look.height * PrintPerUnit).toInt()
-        val out = FloatArray(4)
-        val scratch = PaperScratch()
-        val pixels =
-            IntArray(wide * high) {
-                paperAt(
-                    (it % wide + .5f) / PrintPerUnit,
-                    (it / wide + .5f) / PrintPerUnit,
-                    washed,
-                    maps,
-                    tile,
-                    out,
-                    scratch,
-                )
-                argb(out[0], out[1], out[2], 1f)
-            }
-        imageBitmapOf(pixels, wide, high)
+        val print = bakeFinished(maps, look.sun, look.covers, noise.copy())
+        imageBitmapOf(print.pixels, print.width, print.height)
     }
 
 internal class SunPrintSimplePainter(private val noise: NoiseTile) {
