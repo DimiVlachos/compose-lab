@@ -64,12 +64,12 @@ tasks.named<Test>("jvmTest") {
     // ReadmeTest reads these, so a change to them runs the tests again.
     inputs.file(rootProject.file("README.md"))
     inputs.dir(rootProject.file("docs/media"))
-    // CI splits the classes over several machines: -PtestShards=3 -PtestShard=0 runs a third of
-    // them, chosen by a hash of each class's path. The salt was picked so the three weigh alike.
+    // CI splits the classes over several machines: -PtestShards=5 -PtestShard=0 runs a fifth of
+    // them, chosen by a hash of each class's path. The salt was picked so the five weigh alike.
     val shards = providers.gradleProperty("testShards").orNull?.toInt()
     val shard = providers.gradleProperty("testShard").orNull?.toInt()
     if (shards != null && shard != null) {
-        val salt = 112
+        val salt = 2886
         exclude { element ->
             val path = element.path
             !element.isDirectory &&
