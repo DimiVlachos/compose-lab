@@ -78,6 +78,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode) | `geode` | `geode.album` | A private album behind a plain creek pebble on the cover grid: draw a thumb along its hairline and it splits into a geode with the photos inside its crystals |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -141,6 +142,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1600,6 +1602,29 @@ The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. 
 ```kotlin
 val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
+```
+
+## Geode locked album (`core/presentation/components/geode/`)
+
+![](docs/media/geode.album.gif)
+
+A photo app's albums, one of which is a plain creek pebble, "Creek bed, 1 photo". Draw a thumb along its hairline and the seam lights up, then the stone splits on a hinge into two geode halves that fill the screen, with ten private photos inside the crystals. Drag or tilt the phone to move the light, tap a crystal to lift it out into a flat photo, and push a half to close the stone.
+
+It is a hiding place, not a safe. The unlock is simulated: `unlock` is where a real check such as a fingerprint would go, and the demo's always says yes. Photos are not decoded until it does, the stone shuts and forgets them when the app leaves the front, and nothing is encrypted.
+
+- **One stone, any angle.** The pebble and both cut faces are one solid turned by the hinge and projected with one camera, so it is a true view on the way open and back.
+- **Two ways to draw it.** On Android 13 and later and on iOS a shader marches into the hollow, so the crystals have depth, their colours split with the light and the crack throws light on the sand. On older Android the same stone is drawn from two skin meshes, five pictures of the faces lit beforehand and a blend between them.
+- **Crystal to photo.** A tapped crystal's eight cuts slide out to a photo's sides and corners, so it becomes the photo with no crossfade.
+- **Springs.** Open, close, a finger's hold and the lifted photo are critically damped springs, so catching the stone halfway never jumps.
+- **Still when it rests.** The light wanders for a few seconds after opening and settles; then nothing redraws.
+- **Feel and sound.** A tick along the seam, a knock for a tap, a crack with a few chimes, and the thud of the halves meeting.
+- **Screen readers.** The pebble keeps its plain label and has an "Open private album" action. The crystals are in the semantics tree only while the stone is open, the changes are announced, focus moves to Close and back, and back closes the stone under your finger.
+- **Reduced motion.** It opens, closes and lifts in one step, with no wandering light and no rocking.
+
+The demo, `geode.album`, is six albums with made-up photos from around the United States. Its script traces the seam, drags the light, lifts "Biscuit in the red canoe", puts it back and pushes the top half shut, so it ends as it began.
+
+```kotlin
+GeodeAlbums(albums, pebble = "Creek bed", photos, unlock = { true }, modifier = Modifier.fillMaxSize())
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
