@@ -1,5 +1,6 @@
 package dev.dimvlachos.lab.core.presentation.components.vanishingglass
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.resources.Res
@@ -20,7 +21,6 @@ internal const val PhotoHeight = 1200
 internal const val MaskWidth = 225
 internal const val MaskHeight = 300
 
-/** Where an object's figure lies in the photo, and where its finished glass lies in `glass.jpg`. */
 internal class GlassCell(
     val owner: GlassObject,
     val left: Int,
@@ -30,7 +30,6 @@ internal class GlassCell(
     val atlasLeft: Int,
 )
 
-/** A part of the photo, in its pixels; the right and bottom edges are outside it. */
 internal class GlassArea(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val width: Int
         get() = right - left
@@ -62,11 +61,7 @@ internal const val DripBelow = 40
 internal const val PigmentAbove = 46
 internal const val PigmentBelow = 75
 
-/**
- * The pictures the editor is drawn from. Covers, shadows, specks, drips and pigments hold one per
- * object; drips and pigments are half their figure's width. [meniscus] is the softened cover at
- * [MaskWidth] by [MaskHeight], from 0 to 1.
- */
+// Drips and pigments are half their figure's width; the meniscus is the softened cover, 0 to 1.
 internal class VanishingGlassImages(
     val photo: ImageBitmap,
     val clean: ImageBitmap,
@@ -78,6 +73,7 @@ internal class VanishingGlassImages(
     val pigments: List<ImageBitmap>,
     val light: ImageBitmap,
     val meniscus: FloatArray,
+    val boxes: List<Rect>,
 )
 
 internal suspend fun loadVanishingGlassImages(): VanishingGlassImages =
@@ -114,6 +110,7 @@ private fun vanishingGlassImages(
         pigments = GlassCells.map { pigmentOf(it) },
         light = lightTile(),
         meniscus = meniscusOf(pixels),
+        boxes = GlassCells.map { boxOf(maskOf(pixels, it)) },
     )
 }
 
@@ -121,6 +118,34 @@ private fun coverOf(ground: IntArray, cell: GlassCell): ImageBitmap =
     picture(cell.width, cell.height) { x, y ->
         (ground[(cell.top + y) * PhotoWidth + cell.left + x] shr 8 and 0xff) shl 24
     }
+
+// Where a figure covers the photo, a quarter of its size each way.
+private fun maskOf(ground: IntArray, cell: GlassCell): BooleanArray =
+    BooleanArray(MaskWidth * MaskHeight) { i ->
+        val x = i % MaskWidth * (PhotoWidth / MaskWidth) + 2
+        val y = i / MaskWidth * (PhotoHeight / MaskHeight) + 2
+        x in cell.left until cell.left + cell.width &&
+            y in cell.top until cell.top + cell.height &&
+            (ground[y * PhotoWidth + x] shr 8 and 0xff) > 110
+    }
+
+// From the centre of the first covered cell to the centre of the last, 0 to 1.
+private fun boxOf(mask: BooleanArray): Rect {
+    var left = 1f
+    var top = 1f
+    var right = 0f
+    var bottom = 0f
+    for (i in mask.indices) {
+        if (!mask[i]) continue
+        val u = (i % MaskWidth + .5f) / MaskWidth
+        val v = (i / MaskWidth + .5f) / MaskHeight
+        left = minOf(left, u)
+        top = minOf(top, v)
+        right = maxOf(right, u)
+        bottom = maxOf(bottom, v)
+    }
+    return Rect(left, top, right, bottom)
+}
 
 private fun shadeAt(ground: IntArray, x: Int, y: Int, owner: GlassObject): Float =
     if (ownerOf((x + .5f) / PhotoWidth, (y + .5f) / PhotoHeight) != owner) 0f
