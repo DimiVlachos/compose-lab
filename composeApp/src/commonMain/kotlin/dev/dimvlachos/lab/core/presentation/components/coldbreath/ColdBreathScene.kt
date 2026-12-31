@@ -21,6 +21,7 @@ import dev.dimvlachos.lab.core.presentation.canvas2d.SpritePen
 import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.core.presentation.shader.PixelShader
+import dev.dimvlachos.lab.core.presentation.ui.ColdBreathFilmColors
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.coldbreath_people_cold
 import dev.dimvlachos.lab.resources.coldbreath_people_warm
@@ -68,6 +69,12 @@ internal suspend fun readColdBreathPictures(
             peopleWarm = read("people_warm"),
             peopleCold = read("people_cold"),
         )
+    }
+
+// The four stills of the episodes that follow, two by two.
+internal suspend fun readColdBreathStills(decoding: CoroutineContext): ImageBitmap =
+    withContext(decoding) {
+        Res.readBytes("drawable/coldbreath_next.webp").decodeToImageBitmap()
     }
 
 // For previews, which draw one frame and wait for nothing.
@@ -704,12 +711,6 @@ private class Quads(private val count: Int) {
     }
 }
 
-private val CaptionInk = Color(0xFFF7FBFF)
-
-// The sky's colour at each end, for the box of a film whose pictures are still being read.
-private val WarmSky = Color(0xFF8A6A86)
-private val ColdSky = Color(0xFF17294A)
-
 // Everything on the film, in its order: the painted scene, the breath, the words still in the air,
 // and the settled captions over them.
 internal class ColdBreathScene(
@@ -783,7 +784,8 @@ internal class ColdBreathScene(
         val time = if (still) 0f else figures.time
         val painting = painting
         if (painting == null) {
-            paint.color = lerpColor(WarmSky, ColdSky, cold)
+            paint.color =
+                lerpColor(ColdBreathFilmColors.warmSky, ColdBreathFilmColors.coldSky, cold)
             canvas.drawRect(0f, 0f, film.width, film.height, paint)
         } else {
             val snow = ColdBreathScript.snow(cold, position)
@@ -815,7 +817,10 @@ internal class ColdBreathScene(
         val layout = captionOf(word)
         canvas.save()
         canvas.translate(pose.x, pose.y - layout.firstBaseline)
-        layout.multiParagraph.paint(canvas, CaptionInk.copy(alpha = alpha.coerceAtMost(1f)))
+        layout.multiParagraph.paint(
+            canvas,
+            ColdBreathFilmColors.captionInk.copy(alpha = alpha.coerceAtMost(1f)),
+        )
         canvas.restore()
     }
 

@@ -265,7 +265,16 @@ internal enum class Sound(val file: String) {
     PianoRollNote1("pianoroll_note_1"),
     PianoRollNote2("pianoroll_note_2"),
     PianoRollNote3("pianoroll_note_3"),
-    PianoRollOpen("pianoroll_open");
+    PianoRollOpen("pianoroll_open"),
+    ColdBreathHer1("coldbreath_her_1"),
+    ColdBreathHer2("coldbreath_her_2"),
+    ColdBreathHer3("coldbreath_her_3"),
+    ColdBreathHim1("coldbreath_him_1"),
+    ColdBreathHim2("coldbreath_him_2"),
+    ColdBreathHim3("coldbreath_him_3"),
+    ColdBreathBreath("coldbreath_breath"),
+    ColdBreathCold("coldbreath_cold"),
+    ColdBreathWarm("coldbreath_warm");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

@@ -1652,4 +1652,14 @@
     <string name="pianoroll_ended">End of the article</string>
     <string name="pianoroll_closed_at">Back in the article, at: %1$s</string>
     <string name="pianoroll_closed">Back in the article</string>
+    <string name="coldbreath_film">Porch scene</string>
+    <string name="coldbreath_captions">Captions</string>
+    <string name="coldbreath_toggle_captions">Turn captions on/off</string>
+    <string name="coldbreath_captions_on">Captions on</string>
+    <string name="coldbreath_captions_off">Captions off</string>
+    <string name="coldbreath_play">Play</string>
+    <string name="coldbreath_pause">Pause</string>
+    <string name="coldbreath_position">Position</string>
+    <string name="coldbreath_seconds">%1$s of %2$s seconds</string>
+    <string name="coldbreath_hint">Pull down for captions</string>
 </resources>
