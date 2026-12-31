@@ -42,10 +42,8 @@ private fun render(draw: DrawScope.() -> Unit): IntArray {
     return IntArray(Width * Height).also { image.readPixels(it) }
 }
 
-private suspend fun baked(art: GhostArt, vararg velvets: Velvet): SimplePictures =
-    SimplePictures().also { pictures ->
-        pictures.bake(art, velvets.first(), velvets.toList())
-    }
+private suspend fun baked(vararg velvets: Velvet): SimplePictures =
+    SimplePictures().also { pictures -> pictures.bake(velvets.first(), velvets.toList()) }
 
 class PeppersGhostSimpleTest {
     init {
@@ -73,7 +71,7 @@ class PeppersGhostSimpleTest {
     @Test
     fun itStaysNearTheSceneWorkedOutInKotlin() = runTest {
         val art = loadGhostArt()
-        val pictures = baked(art, Velvet.Moss)
+        val pictures = baked(Velvet.Moss)
         val reference = GhostReference(art)
         val cases = Lifts.map { it to false } + (.532f to true) + (1f to true)
         for ((p, dark) in cases) {
@@ -94,9 +92,45 @@ class PeppersGhostSimpleTest {
         }
     }
 
+    // Where the scene and the same scene with a sign the wrong way round differ, the frame is
+    // much the nearer to the right one.
+    private suspend fun follows(scene: GhostScene, wrong: GhostScene) {
+        val art = loadGhostArt()
+        val frame = baked(Velvet.Moss).frame(scene, dark = false)
+        val reference = GhostReference(art)
+        var near = 0
+        var far = 0
+        var points = 0
+        for (y in 2 until Height step 4) {
+            for (x in 2 until Width step 4) {
+                val right = reference.colour(Tall, scene, false, x, y, 1f)
+                val other = reference.colour(Tall, wrong, false, x, y, 1f)
+                if ((0 until 3).sumOf { abs(right[it] - other[it]) } < 30) continue
+                points++
+                for (c in 0 until 3) {
+                    near += abs(right[c] - channel(frame[y * Width + x], c))
+                    far += abs(other[c] - channel(frame[y * Width + x], c))
+                }
+            }
+        }
+        assertTrue(points > 50, "the two differ at $points points only")
+        assertTrue(near < far * .6f, "$near from the scene, $far from the wrong one")
+    }
+
+    @Test
+    fun aLaggingGlassLeansTheReflectionTheRightWay() = runTest {
+        follows(LaggingGlass, LaggingGlass.copy(psi = -LaggingGlass.psi))
+    }
+
+    @Test
+    fun aMovedChairIsDrawnWhereItWasPut() = runTest {
+        val place = MovedChair.place
+        follows(MovedChair, MovedChair.copy(place = ChairPlace(-place.x, place.z)))
+    }
+
     @Test
     fun theGhostNeverDarkensTheRoom() = runTest {
-        val pictures = baked(loadGhostArt(), Velvet.Moss)
+        val pictures = baked(Velvet.Moss)
         for (p in Lifts) {
             val scene = settled(p)
             val with = pictures.frame(scene, dark = false)
@@ -114,7 +148,7 @@ class PeppersGhostSimpleTest {
 
     @Test
     fun theChairKeepsItsWholeOutlineThroughTheBrush() = runTest {
-        val pictures = baked(loadGhostArt(), Velvet.Moss, Velvet.Rust)
+        val pictures = baked(Velvet.Moss, Velvet.Rust)
         fun chair(wipe: Float) = render { drawSimpleChair(pictures, Tall, recolouring(wipe)) }
         val before = chair(0f)
         val after = chair(1f)
@@ -136,7 +170,7 @@ class PeppersGhostSimpleTest {
 
     @Test
     fun aVelvetThatIsNotBakedIsDrawnAsTheOneBefore() = runTest {
-        val pictures = baked(loadGhostArt(), Velvet.Moss)
+        val pictures = baked(Velvet.Moss)
         val moss = render { drawSimpleChair(pictures, Tall, settled(1f)) }
         val waiting = render { drawSimpleChair(pictures, Tall, recolouring(0f)) }
 

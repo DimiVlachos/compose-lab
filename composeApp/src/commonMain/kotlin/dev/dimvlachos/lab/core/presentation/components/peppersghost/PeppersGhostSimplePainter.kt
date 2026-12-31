@@ -109,7 +109,6 @@ private data class FloorKey(
     val light: Float,
 )
 
-/** The small shade pictures, kept until what they were worked out from changes. */
 internal class SimpleTiles {
     private var photoFor: GhostLayout? = null
     private var photo: ImageBitmap? = null
@@ -326,7 +325,6 @@ private inline fun DrawScope.recoloured(
     }
 }
 
-/** The solid chair where it stands, arriving from the feet up. */
 internal fun DrawScope.drawSimpleChair(
     pictures: SimplePictures,
     layout: GhostLayout,
@@ -1045,7 +1043,6 @@ private fun DrawScope.drawRoomSide(
     drawShades(tiles, layout, scene)
 }
 
-/** The whole hero; with no pictures baked yet, only the photo's own backdrop. */
 internal fun DrawScope.drawGhostSimple(
     pictures: SimplePictures,
     tiles: SimpleTiles,

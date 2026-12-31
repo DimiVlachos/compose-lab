@@ -14,9 +14,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
@@ -61,7 +61,6 @@ internal class BakedRoom(val dim: ImageBitmap, val lit: ImageBitmap) {
     val litBrush = ShaderBrush(smoothImageShader(lit))
 }
 
-/** The chair in one velvet: in the studio, by a low lamp, and lit at the front and at the back. */
 internal class BakedChair(
     val studio: ImageBitmap,
     val dim: ImageBitmap,
@@ -69,9 +68,9 @@ internal class BakedChair(
     val back: ImageBitmap,
 )
 
-private fun bakeRoom(art: GhostArt): BakedRoom {
-    val evening = art.evening.pixels()
-    val added = art.lit.pixels()
+private fun bakeRoom(byEvening: ImageBitmap, byLamp: ImageBitmap): BakedRoom {
+    val evening = byEvening.pixels()
+    val added = byLamp.pixels()
     val dim = IntArray(256) { byteOf(ToneTable.stored(it / 255f)) }
     val lit =
         IntArray(256 * 256) {
@@ -91,8 +90,8 @@ private fun bakeRoom(art: GhostArt): BakedRoom {
             fun of(shift: Int) = lit[((a shr shift and 255) shl 8) or (b shr shift and 255)]
             argb(255, of(16), of(8), of(0))
         }
-    val width = art.evening.width
-    val height = art.evening.height
+    val width = byEvening.width
+    val height = byEvening.height
     return BakedRoom(
         bakedBitmap(dimPixels, width, height),
         bakedBitmap(litPixels, width, height),
@@ -100,7 +99,7 @@ private fun bakeRoom(art: GhostArt): BakedRoom {
 }
 
 // The chair's light maps at the sprites' size, decoded.
-private class ChairMaps(art: GhostArt) {
+private class ChairMaps(inStudio: ImageBitmap, byLamp: ImageBitmap, fromSide: ImageBitmap) {
     val alpha = FloatArray(SpriteWidth * SpriteHeight)
     val wood = FloatArray(alpha.size)
     val studioDiffuse = FloatArray(alpha.size)
@@ -111,11 +110,11 @@ private class ChairMaps(art: GhostArt) {
     val dusk = FloatArray(alpha.size)
 
     init {
-        val studio = art.studio.pixels()
-        val lamp = art.lamp.pixels()
-        val sides = art.side.pixels()
-        val width = art.studio.width
-        val height = art.studio.height
+        val studio = inStudio.pixels()
+        val lamp = byLamp.pixels()
+        val sides = fromSide.pixels()
+        val width = inStudio.width
+        val height = inStudio.height
         for (y in 0 until SpriteHeight) {
             val sy = ((y + .5f) * height / SpriteHeight - .5f).coerceIn(0f, height - 1f)
             val j = floor(sy).toInt()
@@ -165,9 +164,13 @@ private class ChairMaps(art: GhostArt) {
     }
 }
 
-private suspend fun bakeChair(maps: ChairMaps, velvet: Velvet): BakedChair = coroutineScope {
+private suspend fun bakeChair(
+    maps: ChairMaps,
+    velvet: Velvet,
+    painters: CoroutineDispatcher = Dispatchers.Default,
+): BakedChair = coroutineScope {
     fun inRoom(z: Float, light: Float) =
-        async(Dispatchers.Default) {
+        async(painters) {
             val lights = RoomLight(ChairPlace(0f, z), light)
             maps.sprite { at, c ->
                 lights.on(
@@ -183,7 +186,7 @@ private suspend fun bakeChair(maps: ChairMaps, velvet: Velvet): BakedChair = cor
             }
         }
     val studio =
-        async(Dispatchers.Default) {
+        async(painters) {
             maps.sprite { at, c ->
                 studioLight(
                     velvet.cloth,
@@ -201,7 +204,6 @@ private suspend fun bakeChair(maps: ChairMaps, velvet: Velvet): BakedChair = cor
     BakedChair(studio.await(), dim.await(), front.await(), back.await())
 }
 
-/** What has been baked so far. */
 @Stable
 internal class SimplePictures {
     var room by mutableStateOf<BakedRoom?>(null)
@@ -209,21 +211,30 @@ internal class SimplePictures {
 
     val chairs = mutableStateMapOf<Velvet, BakedChair>()
 
-    // The room and the velvet on screen first, then the other velvets. The source pictures are only
-    // read here, so they can be let go afterwards.
-    suspend fun bake(art: GhostArt, first: Velvet, velvets: List<Velvet> = Velvet.entries) {
+    // The room and the velvet on screen first, then the other velvets. The source pictures and the
+    // maps made of them are only held here, so they can be let go afterwards.
+    suspend fun bake(first: Velvet, velvets: List<Velvet> = Velvet.entries) {
         val wanted = velvets.filterNot { it in chairs }
         if (room != null && wanted.isEmpty()) return
-        val maps = withContext(Dispatchers.Default) { ChairMaps(art) }
-        coroutineScope {
-            val baked = async(Dispatchers.Default) { room ?: bakeRoom(art) }
-            if (first in wanted) chairs[first] = bakeChair(maps, first)
-            room = baked.await()
-        }
-        val rest = wanted - first
-        coroutineScope {
-            rest.map { velvet -> async { velvet to bakeChair(maps, velvet) } }.awaitAll()
-        }
-            .forEach { (velvet, chair) -> chairs[velvet] = chair }
+        // All decoded side by side, but the chair's maps wait for the room: together with its
+        // pictures they would take too much memory.
+        val (baked, maps) =
+            withContext(Dispatchers.Default) {
+                val chair = async {
+                    loadGhostPictures("chair_studio", "chair_lamp", "chair_side")
+                }
+                val baked =
+                    room
+                        ?: loadGhostPictures("room_evening", "room_lamp").let {
+                            bakeRoom(it[0], it[1])
+                        }
+                val pictures = chair.await()
+                baked to ChairMaps(pictures[0], pictures[1], pictures[2])
+            }
+        if (first in wanted) chairs[first] = bakeChair(maps, first)
+        room = baked
+        // One velvet at a time and two sprites at once: each being painted is held twice over.
+        val pairs = Dispatchers.Default.limitedParallelism(2)
+        for (velvet in wanted - first) chairs[velvet] = bakeChair(maps, velvet, pairs)
     }
 }
