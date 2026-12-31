@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Cold breath captions** (`coldbreath`): live captions made by the people in the video. Pull the film down and the evening on a porch turns cold from the top, until each word leaves the speaker's mouth as vapour, gathers into its own letters and settles into a caption line; push back up and it thins away. CC, play and a scrubber do the same by button, with a painted scene, synthesized voices and announcements for screen readers, and no vapour under reduced motion. Android 13+ and iOS draw it with shaders, older Android with plain drawing. Its demo is an invented show about first snow.
+
 ### Changed
 
 - **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.

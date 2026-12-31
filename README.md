@@ -78,6 +78,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath) | `coldbreath` | `coldbreath.captions` | Live captions made by the people on screen: pull the video down into a cold evening and their breath gathers into the words they say, then sinks into a caption line |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -141,6 +142,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1600,6 +1602,26 @@ The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. 
 ```kotlin
 val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
+```
+
+## Cold breath captions (`core/presentation/components/coldbreath/`)
+
+![](docs/media/coldbreath.captions.gif)
+
+A video player with two neighbours talking on a porch at sunset. Pull the film down and the evening turns cold from the top: the light goes blue, snow comes at the end, and their breath begins to show. Each word leaves the speaker's mouth as vapour, gathers into its own letters and sinks into a plain caption line. Push back up and the words thin into mist as the evening warms.
+
+- **One temperature.** A single value runs the grade, the dial, the breath and the captions. It follows your finger, settles by the half you leave it in or the flick you give it, and CC does the same without a pull.
+- **Words from breath.** The breath is simulated on the CPU in a coarse grid that the words feed and eat. A forming word is its atlas cell drawn through a shader on Android 13+ and iOS, and through a bent mesh below that, ending as real text at screen resolution. Letters never bend while they can be read.
+- **The scene.** Painted art, with the two heads as one mesh each, so the jaw moves, the eyes blink and they nod to each other. A shader grades, lights and snows the porch, with a plain-drawing version for older Android.
+- **Sound.** Murmured syllables in the two voices, a breath, and a hush for the air turning cold and warm, all synthesized.
+- **Screen readers and keys.** CC, play and the scrubber are labelled controls, the film has its own action for captions, turning them is announced, and the current line can be read. Arrow keys on the scrubber step 5 seconds.
+- **Reduced motion.** The scene changes at once and words stand in their row, with no vapour, nodding or falling snow.
+
+The demo, `coldbreath.captions`, is an invented show, set in New England. It opens paused and silent. Its script taps play, pulls the film down into the cold, lets the lines settle, pushes back up to warm, pauses and scrubs back to where it began.
+
+```kotlin
+val state = rememberColdBreathState()
+ColdBreathPlayer(state, episode)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
