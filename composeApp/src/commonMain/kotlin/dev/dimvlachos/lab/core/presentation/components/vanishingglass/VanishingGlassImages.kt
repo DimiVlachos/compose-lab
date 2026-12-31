@@ -76,17 +76,20 @@ internal class VanishingGlassImages(
 )
 
 internal suspend fun loadVanishingGlassImages(): VanishingGlassImages =
-    withContext(Dispatchers.Default) {
-        suspend fun read(name: String) =
-            Res.readBytes("files/vanishingglass/$name").decodeToImageBitmap()
+    withContext(Dispatchers.Default) { readVanishingGlassImages() }
 
-        vanishingGlassImages(
-            read("photo.jpg"),
-            read("clean.jpg"),
-            read("glass.jpg"),
-            read("ground.png"),
-        )
-    }
+// On the caller's own thread, for a preview, which has only one frame.
+internal suspend fun readVanishingGlassImages(): VanishingGlassImages {
+    suspend fun read(name: String) =
+        Res.readBytes("files/vanishingglass/$name").decodeToImageBitmap()
+
+    return vanishingGlassImages(
+        read("photo.jpg"),
+        read("clean.jpg"),
+        read("glass.jpg"),
+        read("ground.png"),
+    )
+}
 
 // Ground's red is the shadows, its green where the objects are, its blue the same softened.
 private fun vanishingGlassImages(

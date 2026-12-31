@@ -2,6 +2,7 @@ package dev.dimvlachos.lab.core.presentation.components.vanishingglass
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -101,6 +102,13 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
 
     var onEvent: ((GlassEvent) -> Unit)? = null
 
+    var images by mutableStateOf<VanishingGlassImages?>(null)
+        private set
+
+    // Where the oil is heading, from off and rest to full.
+    var target by mutableFloatStateOf(OilOff)
+        private set
+
     // Bumped with every change to what is drawn: drawing reads it.
     var frame by mutableIntStateOf(0)
         private set
@@ -142,6 +150,26 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
         publish()
     }
 
+    fun show(images: VanishingGlassImages) {
+        this.images = images
+        load(images.shapes)
+    }
+
+    // A preview draws one frame, so it is put there before it.
+    fun pose(colours: List<Float>, level: Float) {
+        things.forEachIndexed { i, thing ->
+            thing.glass = colours[i] > 0f
+            thing.colour = colours[i]
+        }
+        oil = level
+        goal = if (anyUp()) level else OilOff
+        grip = if (anyUp()) 1f else 0f
+        publish()
+    }
+
+    val photoHeight: Float
+        get() = height
+
     fun size(width: Float, height: Float) {
         if (width == this.width && height == this.height) return
         this.width = width
@@ -172,9 +200,6 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
     override fun sub(i: Int): Float =
         if (shapes.isEmpty()) 1f else shadowGone(shapes[i].box, oil, gone(i))
 
-    val target: Float
-        get() = goal
-
     fun rawColour(i: Int): Float = things[i].colour
 
     fun isGlass(i: Int): Boolean = things[i].glass
@@ -197,21 +222,31 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
     val flow: Float
         get() = if (oil > 0f) min(.05f, abs(speed) * .055f) / .05f else 0f
 
+    // A finger or a back gesture held still leaves nothing to draw, so the loop can sleep under it.
     val settled: Boolean
-        get() =
-            drag == null &&
-                back == null &&
+        get() {
+            val held = drag
+            val oilRests =
+                when {
+                    held != null -> held.to.isNaN() || oil == held.to
+                    press?.oil == true || back != null -> true
+                    else -> oil == goal
+                }
+            val standing = up()
+            return oilRests &&
+                speed == 0f &&
+                ripple == 0f &&
                 turning == null &&
                 missFor <= 0f &&
-                ripple == 0f &&
-                speed == 0f &&
-                (press?.oil == true || oil == goal) &&
-                !(undoing && anyUp()) &&
-                grip == (if (anyUp()) 1f else 0f) &&
-                things.all {
-                    it.colour == (if (it.glass) 1f else 0f) &&
-                        it.fade == (if (it.batch > 0) 1f else 0f)
+                !(undoing && standing.isNotEmpty() && held == null) &&
+                grip == (if (standing.isNotEmpty()) 1f else 0f) &&
+                things.indices.all { i ->
+                    val thing = things[i]
+                    (back != null && i in standing ||
+                        thing.colour == (if (thing.glass) 1f else 0f)) &&
+                        thing.fade == (if (thing.batch > 0) 1f else 0f)
                 }
+        }
 
     // Glass that still stands: turned, and not yet gone for good.
     private fun up(): List<Int> =
@@ -252,6 +287,7 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
         } else if (held != null) {
             val to = if (held.to.isNaN()) oil else held.to
             oil += (to - oil) * (1 - exp(-h * 38))
+            if (abs(to - oil) < .0002f) oil = to
             speed = (oil - before) / max(h, 1e-4f)
         } else if (caught) {
             speed *= exp(-h * 20)
@@ -307,6 +343,7 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
     }
 
     private fun publish() {
+        target = goal
         hint = hintNow()
         canUndo = things.any { it.glass }
         val gone = removed()
