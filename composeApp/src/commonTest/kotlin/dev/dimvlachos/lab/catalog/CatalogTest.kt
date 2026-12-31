@@ -13,6 +13,7 @@ import dev.dimvlachos.lab.resources.demo_cardfile
 import dev.dimvlachos.lab.resources.demo_charcoalrubbing
 import dev.dimvlachos.lab.resources.demo_cloudsteam
 import dev.dimvlachos.lab.resources.demo_coinsorter
+import dev.dimvlachos.lab.resources.demo_coldbreath
 import dev.dimvlachos.lab.resources.demo_crtpip
 import dev.dimvlachos.lab.resources.demo_crystalball
 import dev.dimvlachos.lab.resources.demo_decoderring
@@ -133,6 +134,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "coldbreath.captions",
             ),
             Catalog.demos.map { it.id },
         )
@@ -194,6 +196,7 @@ class CatalogTest {
                 Res.string.demo_singingglasses,
                 Res.string.demo_snowfootprints,
                 Res.string.demo_pianoroll,
+                Res.string.demo_coldbreath,
             ),
             Catalog.demos.map { it.title },
         )
@@ -307,6 +310,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "coldbreath.captions",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

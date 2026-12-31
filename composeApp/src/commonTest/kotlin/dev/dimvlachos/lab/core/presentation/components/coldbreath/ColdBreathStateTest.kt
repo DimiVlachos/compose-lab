@@ -359,4 +359,23 @@ class ColdBreathStateTest {
         state.toggleCaptions()
         assertEquals(listOf<ColdBreathSound>(ColdBreathSound.Warming), heard.sounds)
     }
+
+    @Test
+    fun aResetGoesBackToHowTheFilmOpened() {
+        val state = ColdBreathState()
+        val heard = Heard(state)
+        state.toggleCaptions()
+        state.togglePlay()
+        state.run(3f)
+
+        state.reset()
+        state.run(1f)
+
+        assertEquals(3.44f, state.position, .001f)
+        assertEquals(0f, state.cold)
+        assertFalse(state.playing)
+        assertFalse(state.captionsOn)
+        assertTrue(state.settled)
+        assertEquals(1, heard.seeks)
+    }
 }

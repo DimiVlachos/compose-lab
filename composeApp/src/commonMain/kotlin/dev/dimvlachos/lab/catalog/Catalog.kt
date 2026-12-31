@@ -8,6 +8,7 @@ import dev.dimvlachos.lab.cardfiledemo.CardFileDemos
 import dev.dimvlachos.lab.charcoalrubbingdemo.CharcoalRubbingDemos
 import dev.dimvlachos.lab.cloudsteamdemo.CloudSteamDemos
 import dev.dimvlachos.lab.coinsorterdemo.CoinSorterDemos
+import dev.dimvlachos.lab.coldbreathdemo.ColdBreathDemos
 import dev.dimvlachos.lab.core.demo.Demo
 import dev.dimvlachos.lab.crtpipdemo.CrtPipDemos
 import dev.dimvlachos.lab.crystalballdemo.CrystalBallDemos
@@ -123,7 +124,8 @@ internal object Catalog {
                     PinholeRoomDemos.all +
                     SingingGlassesDemos.all +
                     SnowFootprintsDemos.all +
-                    PianoRollDemos.all)
+                    PianoRollDemos.all +
+                    ColdBreathDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

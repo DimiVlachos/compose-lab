@@ -109,6 +109,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
 import dev.dimvlachos.lab.core.platform.Sound
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
@@ -162,6 +163,7 @@ internal class ColdBreathSpots {
     var captions = Rect.Zero
     var play = Rect.Zero
     var scrubber = Rect.Zero
+    var density = 1f
 }
 
 @Composable
@@ -183,8 +185,8 @@ private val ColdBreathSounds =
 
 private const val FilmRatio = 427f / 400f
 private const val WideFilmRatio = 16f / 10f
-private const val FullPullOfFilm = .46f
-private const val ScrubInset = 16f
+internal const val FullPullOfFilm = .46f
+internal const val ScrubInset = 16f
 private const val NudgeSeconds = 5f
 
 // The controls down to the Up next rows, and what is kept free under the last row.
@@ -211,7 +213,11 @@ internal fun ColdBreathPlayer(
 ) {
     val colors = if (LabTheme.isDark) ColdBreathColors.Dark else ColdBreathColors.Light
     val touched by rememberUpdatedState(onTouch)
-    SideEffect { state.reducedMotion = reducedMotion }
+    val density = LocalDensity.current.density
+    SideEffect {
+        state.reducedMotion = reducedMotion
+        spots.density = density
+    }
     Sounds(state)
 
     val sans =
@@ -285,7 +291,10 @@ internal fun ColdBreathPlayer(
 
 @Composable
 private fun Sounds(state: ColdBreathState) {
-    val sounds = rememberSoundPlayer(ColdBreathSounds)
+    // A preview's renderer has no sound pool.
+    val sounds =
+        if (LocalInspectionMode.current) SilentSoundPlayer
+        else rememberSoundPlayer(ColdBreathSounds)
     DisposableEffect(state, sounds) {
         state.onSound = { sound ->
             when (sound) {

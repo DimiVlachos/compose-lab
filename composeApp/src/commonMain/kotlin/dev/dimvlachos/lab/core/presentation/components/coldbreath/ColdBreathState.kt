@@ -346,6 +346,31 @@ internal class ColdBreathState(position: Float = StartPosition, captions: Boolea
         frame++
     }
 
+    // Back to how a new film opens.
+    fun reset() {
+        pull = null
+        direction = 0
+        velocity = 0f
+        lastTurn = false
+        scrubbing = false
+        clearedAt = Float.NaN
+        cold = 0f
+        captionsOn = false
+        turned = null
+        playing = false
+        playAmount = 0f
+        position = StartPosition
+        figures.open.fill(0f)
+        figures.shut.fill(0f)
+        figures.time = 0f
+        nodding.fill(0f)
+        blink[0] = 2f
+        blink[1] = 3.3f
+        nodHeads()
+        onSeek()
+        frame++
+    }
+
     companion object {
         // The end of the first line, so a pull while paused has words to show.
         val StartPosition: Float
