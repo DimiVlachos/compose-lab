@@ -705,6 +705,8 @@ class PunchedCalendarStateTest {
         rig.run(600)
         assertEquals(.55f, rig.state.f, .01f)
         assertTrue(rig.state.folded)
+        rig.run(3000)
+        assertTrue(rig.state.settled, "a swipe held still needs no frames")
         rig.state.backCancelled()
         rig.rest()
         assertEquals(1f, rig.state.f)

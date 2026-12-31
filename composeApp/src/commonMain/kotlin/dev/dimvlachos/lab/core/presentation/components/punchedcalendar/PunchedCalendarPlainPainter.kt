@@ -4,17 +4,24 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositeShader
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -28,15 +35,37 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 private const val Pi = PI.toFloat()
 private const val Degrees = 180f / Pi
 private const val Stops = 12
+private const val PressReach = 46f
+private const val PressHeart = 8f
+private const val Dash = 4.5f
+private const val Gap = 2.5f
+// A Bezier's handle for a quarter of a circle.
+private const val Quarter = .5523f
+// A masked rect runs this far past its slice, so that only the panel's clip softens its edges.
+private const val Bleed = 4f
+// The pixels of a panel along its edges, which its clip only partly covers.
+private const val Fringe = 2
+
+// A hole as one panel shows it: the paper's (u, v) from its centre lands at
+// (x + u * across + v * lean, y + v * down).
+private class Seen {
+    var x = 0f
+    var y = 0f
+    var across = 1f
+    var lean = 0f
+    var down = 1f
+}
 
 // Draws in dp; `pixel` is a screen pixel's size in dp.
 internal class PlainPainter {
@@ -45,6 +74,12 @@ internal class PlainPainter {
     private val matrix = Matrix()
     private val quad = Path()
     private val holes = Path()
+    private val seen = Seen()
+    private val shade = MutableList(Stops + 1) { Color.Black }
+    private val places = MutableList(Stops + 1) { 0f }
+    private val gaps = FloatArray(2 * January2027.Cells)
+    private val dashes = PathEffect.dashPathEffect(floatArrayOf(Dash, Gap))
+    private val rimStroke = Stroke(1.1f)
 
     fun DrawScope.draw(
         stage: CalendarStage,
@@ -52,18 +87,20 @@ internal class PlainPainter {
         art: PlainArt?,
         colors: PunchedCalendarColors,
         pixel: Float,
+        cut: CutPages? = null,
     ) {
+        val baked = cut?.takeIf { it.fits(scene.holes) }
         drawLamp(stage, scene, art, colors)
         art?.let {
             drawDots(it.dots, scene.dots, false, stage.dotRadius, colors.paper, colors.dark)
         }
         for (i in scene.page.size - 1 downTo 0) {
-            drawPanel(stage, scene, scene.page[i], art, colors, pixel)
+            drawPanel(stage, scene, scene.page[i], art, baked, colors, pixel)
         }
         drawHeader(stage, scene, art, colors)
         drawRing(stage, scene, colors)
         if (art == null) return
-        drawLights(stage, scene, art, colors)
+        drawLights(stage, scene, art, colors, pixel)
         drawDots(art.dots, scene.dots, true, stage.dotRadius, colors.paper, colors.dark)
         drawTool(art.tool, scene)
     }
@@ -165,29 +202,119 @@ internal class PlainPainter {
         return row >= panel.from - reach && row <= panel.to + reach
     }
 
-    // The holes that reach into [panel], as it sees them, so that one on a crease is whole.
-    private fun findHoles(stage: CalendarStage, scene: PageScene, panel: FoldPanel) {
+    // To within a fifth of a dp of the true projection, the difference across one small hole.
+    private fun see(stage: CalendarStage, panel: FoldPanel, hole: PunchedHole) {
+        val row = hole.cell.week + hole.v
+        screenY(stage, panel, (row - panel.from) / (panel.to - panel.from))
+        val x = stage.cx + (stage.colX(hole.cell.day) - stage.cx) / at.w
+        val slope = sin(panel.angle) / CameraDistance
+        seen.x = x
+        seen.y = at.y
+        seen.across = 1 / at.w
+        seen.lean = -(x - stage.cx) * slope / at.w
+        seen.down = (cos(panel.angle) - (at.y - stage.cy - panel.peek) * slope) / at.w
+    }
+
+    private fun addSeen(radius: Float) {
+        val s = seen
+        fun x(u: Float, v: Float) = s.x + (u * s.across + v * s.lean) * radius
+        fun y(v: Float) = s.y + v * s.down * radius
+        fun quarter(u: Float, v: Float, toU: Float, toV: Float) =
+            holes.cubicTo(
+                x(u + toU * Quarter, v + toV * Quarter),
+                y(v + toV * Quarter),
+                x(toU + u * Quarter, toV + v * Quarter),
+                y(toV + v * Quarter),
+                x(toU, toV),
+                y(toV),
+            )
+        holes.moveTo(x(1f, 0f), y(0f))
+        quarter(1f, 0f, 0f, 1f)
+        quarter(0f, 1f, -1f, 0f)
+        quarter(-1f, 0f, 0f, -1f)
+        quarter(0f, -1f, 1f, 0f)
+        holes.close()
+    }
+
+    // The holes that reach into [panel] and aren't baked, as it sees them, so that one on a
+    // crease is whole.
+    private fun findHoles(
+        stage: CalendarStage,
+        scene: PageScene,
+        panel: FoldPanel,
+        baked: CutPages?,
+    ) {
         holes.rewind()
-        val flat = max(.05f, abs(cos(panel.angle)))
         for (hole in scene.holes) {
             if (hole == null || !reaches(stage, panel, hole)) continue
-            val row = hole.cell.week + hole.v
-            val t = (row - panel.from) / (panel.to - panel.from)
-            screenY(stage, panel, t)
-            val w = at.w
-            val x = stage.cx + (stage.colX(hole.cell.day) - stage.cx) / w
-            val radius = stage.holeRadius * hole.openness / w
+            if (baked != null && baked.cuts(hole)) continue
+            val radius = stage.holeRadius * hole.openness
             if (radius <= .3f) continue
-            holes.addOval(Rect(x - radius, at.y - radius * flat, x + radius, at.y + radius * flat))
+            see(stage, panel, hole)
+            addSeen(radius)
         }
     }
 
-    private fun DrawScope.drawSlice(
+    // Where the baked holes cross the screen row [y], as sorted pairs in [gaps].
+    private fun findGaps(
+        stage: CalendarStage,
+        scene: PageScene,
+        panel: FoldPanel,
+        baked: CutPages,
+        y: Float,
+    ): Int {
+        var count = 0
+        for (hole in scene.holes) {
+            if (hole == null || !baked.cuts(hole) || !reaches(stage, panel, hole)) continue
+            see(stage, panel, hole)
+            if (abs(seen.down) < 1e-3f) continue
+            val v = (y - seen.y) / seen.down
+            val radius = stage.holeRadius
+            if (abs(v) >= radius) continue
+            val half = sqrt(radius * radius - v * v) * seen.across
+            val from = seen.x + v * seen.lean - half
+            var i = count
+            while (i > 0 && gaps[2 * i - 2] > from) {
+                gaps[2 * i] = gaps[2 * i - 2]
+                gaps[2 * i + 1] = gaps[2 * i - 1]
+                i--
+            }
+            gaps[2 * i] = from
+            gaps[2 * i + 1] = from + 2 * half
+            count++
+        }
+        return count
+    }
+
+    // Draws a level line in the pieces that miss the baked holes.
+    private inline fun pieces(
+        stage: CalendarStage,
+        scene: PageScene,
+        panel: FoldPanel,
+        baked: CutPages?,
+        y: Float,
+        left: Float,
+        right: Float,
+        piece: (from: Float, to: Float) -> Unit,
+    ) {
+        val count = if (baked == null) 0 else findGaps(stage, scene, panel, baked, y)
+        var from = left
+        for (i in 0 until count) {
+            val to = gaps[2 * i]
+            if (to > from) piece(from, min(to, right))
+            from = max(from, gaps[2 * i + 1])
+        }
+        if (right > from) piece(from, right)
+    }
+
+    // Runs [draw] in the pixels of the print, laid on [panel] as the camera sees it.
+    private inline fun DrawScope.onSlice(
         image: ImageBitmap,
         scale: Float,
         stage: CalendarStage,
         panel: FoldPanel,
         from: Float,
+        draw: DrawScope.(top: Int, bottom: Int) -> Unit,
     ) {
         val rows = panel.to - panel.from
         val top =
@@ -222,16 +349,52 @@ internal class PlainPainter {
             {
                 translate(0f, panel.peek)
                 transform(matrix)
+                translate(0f, -top.toFloat())
             },
         ) {
-            drawImage(
-                image,
-                srcOffset = IntOffset(0, top),
-                srcSize = IntSize(image.width, bottom - top),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(image.width, bottom - top),
-            )
+            draw(top, bottom)
         }
+    }
+
+    // [paint] kept to where the print is, in the print's pixels: a baked hole stays clear of it
+    // without a clip. SrcAtop draws the print under it in the same pass.
+    private fun DrawScope.drawOnPrint(
+        print: Shader,
+        paint: Shader,
+        image: ImageBitmap,
+        top: Int,
+        bottom: Int,
+        blend: BlendMode = BlendMode.SrcIn,
+    ) {
+        drawRect(
+            ShaderBrush(CompositeShader(print, paint, blend)),
+            Offset(-Bleed, top - Bleed),
+            Size(image.width + 2 * Bleed, bottom - top + 2 * Bleed),
+        )
+    }
+
+    // The punch's shadow in the print's pixels, or null where the panel is too edge on for one.
+    private fun pressShader(
+        stage: CalendarStage,
+        scene: PageScene,
+        panel: FoldPanel,
+        scale: Float,
+        across: Float,
+    ): Shader? {
+        if (abs(cos(panel.angle)) < .3f) return null
+        val s = scene.toolY - panel.peek - stage.cy
+        val t =
+            (s * (1 + panel.z / CameraDistance) - (panel.y - stage.cy)) /
+                (panel.dy - s * panel.dz / CameraDistance)
+        val w = 1 + (panel.z + panel.dz * t) / CameraDistance
+        val x = stage.cx + (scene.toolX - stage.cx) * w - stage.pageLeft
+        val y = stage.header + lerp(panel.from, panel.to, t) * stage.week
+        return RadialGradientShader(
+            Offset(x * across, y * scale),
+            PressReach * scale,
+            listOf(pressShadow(scene), Color.Transparent),
+            listOf(PressHeart / PressReach, 1f),
+        )
     }
 
     private fun DrawScope.drawPanel(
@@ -239,6 +402,7 @@ internal class PlainPainter {
         scene: PageScene,
         panel: FoldPanel,
         art: PlainArt?,
+        baked: CutPages?,
         colors: PunchedCalendarColors,
         pixel: Float,
     ) {
@@ -249,17 +413,75 @@ internal class PlainPainter {
         // A little past the top edge, under the panel in front, so no light leaks there.
         val from = -min(.25f, .8f * pixel / tall)
         val back = -cos(panel.angle) > 0
-        findHoles(stage, scene, panel)
+        // While the print eases in over the flat paper it starts as, every hole is clipped.
+        val cut = if (scene.printShown < 1) null else baked
+        val masked =
+            cut != null &&
+                scene.holes.any { it != null && cut.cuts(it) && reaches(stage, panel, it) }
+        val faces = cut?.faces ?: art?.faces
+        val image = if (back) faces?.back else faces?.front
+        val print = if (back) faces?.backShader else faces?.frontShader
+        findHoles(stage, scene, panel, cut)
         outline(stage, panel, from, 1f)
+        findShade(stage, scene, panel, colors)
+        val inside = if (masked) inside(stage, panel, from, pixel) else Rect.Zero
         fun DrawScope.face() {
             clipPath(quad) {
-                if (art == null) drawPath(quad, colors.paper)
-                else {
-                    drawSlice(if (back) art.back else art.front, art.scale, stage, panel, from)
+                val shown = if (art == null) 0f else scene.printShown
+                if (shown < 1) drawPath(quad, colors.paper)
+                if (art != null && image != null && print != null) {
+                    fun DrawScope.slice() {
+                        onSlice(image, art.scale, stage, panel, from) { top, bottom ->
+                            val size = IntSize(image.width, bottom - top)
+                            drawImage(
+                                image,
+                                srcOffset = IntOffset(0, top),
+                                srcSize = size,
+                                dstOffset = IntOffset(0, top),
+                                dstSize = size,
+                                alpha = shown,
+                            )
+                            if (masked) {
+                                val light = lightOn(stage, panel, art.scale)
+                                drawOnPrint(print, light, image, top, bottom)
+                            }
+                        }
+                    }
+                    if (!masked) {
+                        slice()
+                    } else {
+                        // Well inside the panel the print and its light go down in one pass. The
+                        // edges take two, as the other panels do, or they would come out lighter.
+                        clipRect(inside.left, inside.top, inside.right, inside.bottom) {
+                            onSlice(image, art.scale, stage, panel, from) { top, bottom ->
+                                val light = lightOn(stage, panel, art.scale)
+                                drawOnPrint(print, light, image, top, bottom, BlendMode.SrcAtop)
+                            }
+                        }
+                        clipRect(
+                            inside.left,
+                            inside.top,
+                            inside.right,
+                            inside.bottom,
+                            ClipOp.Difference,
+                        ) {
+                            slice()
+                        }
+                    }
                 }
-                drawShade(stage, scene, panel, colors, head, foot)
-                drawFolds(stage, scene, panel, head, foot)
-                drawPress(scene)
+                if (!masked) drawShade(stage, panel, head, foot)
+                drawFolds(stage, scene, panel, cut, head, foot)
+                if (!masked) {
+                    drawPress(scene)
+                } else if (scene.toolShown * scene.toolDown > 0) {
+                    // Masked means there is art to have been baked from.
+                    val across = image!!.width / stage.pageWidth
+                    pressShader(stage, scene, panel, art!!.scale, across)?.let { press ->
+                        onSlice(image, art.scale, stage, panel, from) { top, bottom ->
+                            drawOnPrint(print!!, press, image, top, bottom)
+                        }
+                    }
+                }
             }
         }
         if (holes.isEmpty) face() else clipPath(holes, ClipOp.Difference) { face() }
@@ -268,13 +490,62 @@ internal class PlainPainter {
         }
     }
 
+    private fun lightOn(stage: CalendarStage, panel: FoldPanel, scale: Float): Shader {
+        fun row(at: Float) = (stage.header + at * stage.week) * scale
+        return LinearGradientShader(
+            Offset(0f, row(panel.from)),
+            Offset(0f, row(panel.to)),
+            shade,
+        )
+    }
+
+    // The whole pixels inside the panel's outline: a clip along them has no soft edge, so the
+    // two sides of it meet without a line.
+    private fun inside(stage: CalendarStage, panel: FoldPanel, from: Float, pixel: Float): Rect {
+        stage.project(
+            stage.pageLeft,
+            panel.y + panel.dy * from,
+            panel.z + panel.dz * from,
+            panel.peek,
+            at,
+        )
+        val headX = at.x
+        val headY = at.y
+        stage.project(stage.pageLeft, panel.y + panel.dy, panel.z + panel.dz, panel.peek, at)
+        // The page is as far to the right of the middle as to the left.
+        val inner = max(headX, at.x)
+        val left = (ceil(inner / pixel) + Fringe) * pixel
+        val right = (floor((2 * stage.cx - inner) / pixel) - Fringe) * pixel
+        val top = (ceil(min(headY, at.y) / pixel) + Fringe) * pixel
+        val bottom = (floor(max(headY, at.y) / pixel) - Fringe) * pixel
+        return Rect(left, top, max(left, right), max(top, bottom))
+    }
+
     private fun DrawScope.drawShade(
+        stage: CalendarStage,
+        panel: FoldPanel,
+        head: Float,
+        foot: Float,
+    ) {
+        for (i in 0..Stops) {
+            val y = screenY(stage, panel, i / Stops.toFloat())
+            places[i] = ((y - head) / (foot - head)).coerceIn(0f, 1f)
+        }
+        drawRect(
+            ShaderBrush(
+                LinearGradientShader(Offset(0f, head), Offset(0f, foot), shade, places),
+            ),
+            Offset(0f, min(head, foot) - 2),
+            Size(size.width / density, abs(foot - head) + 4),
+        )
+    }
+
+    // Fills [shade] with the panel's light, at even steps from its head to its foot.
+    private fun findShade(
         stage: CalendarStage,
         scene: PageScene,
         panel: FoldPanel,
         colors: PunchedCalendarColors,
-        head: Float,
-        foot: Float,
     ) {
         val phi = Pi * scene.f
         val stacked = smooth(.82f, 1f, scene.f)
@@ -292,38 +563,33 @@ internal class PlainPainter {
             shadowDepth =
                 max(0f, panel.z + panel.dz * .3f - above.z - above.dz) * smooth(.4f, .55f, scene.f)
         }
-        val stops =
-            Array(Stops + 1) { i ->
-                val t = i / Stops.toFloat()
-                val y = screenY(stage, panel, t)
-                var light = base
-                if (panel.foldIndex >= 0) {
-                    val near = (if (panel.foldIndex % 2 == 1) 1 - t else t) * panel.length
-                    light *= 1 - .34f * turning * exp(-near / (stage.week * .3f))
-                }
-                if (panel.foldIndex >= 1) {
-                    if (shadowDepth > 0 && y - shadowY > -1) {
+        for (i in 0..Stops) {
+            val t = i / Stops.toFloat()
+            var light = base
+            if (panel.foldIndex >= 0) {
+                val near = (if (panel.foldIndex % 2 == 1) 1 - t else t) * panel.length
+                light *= 1 - .34f * turning * exp(-near / (stage.week * .3f))
+            }
+            if (panel.foldIndex >= 1) {
+                if (shadowDepth > 0) {
+                    val y = screenY(stage, panel, t)
+                    if (y - shadowY > -1) {
                         light *=
                             1 -
                                 .46f *
                                     (shadowDepth / 10).coerceIn(0f, 1f) *
                                     exp(-max(y - shadowY, 0f) / (3 + shadowDepth * .3f))
                     }
-                    light *= 1 - .07f * stacked * panel.foldIndex
                 }
-                val color =
-                    if (light < 1) Color.Black.copy(alpha = (1 - light).coerceIn(0f, 1f))
-                    else {
-                        val gain = if (colors.dark) .25f else 1.6f
-                        Color.White.copy(alpha = ((light - 1) * gain).coerceIn(0f, 1f))
-                    }
-                ((y - head) / (foot - head)).coerceIn(0f, 1f) to color
+                light *= 1 - .07f * stacked * panel.foldIndex
             }
-        drawRect(
-            Brush.linearGradient(*stops, start = Offset(0f, head), end = Offset(0f, foot)),
-            Offset(0f, min(head, foot) - 2),
-            Size(size.width / density, abs(foot - head) + 4),
-        )
+            shade[i] =
+                if (light < 1) Color.Black.copy(alpha = (1 - light).coerceIn(0f, 1f))
+                else {
+                    val gain = if (colors.dark) .25f else 1.6f
+                    Color.White.copy(alpha = ((light - 1) * gain).coerceIn(0f, 1f))
+                }
+        }
     }
 
     // The crease lines, and the lit edge of each layer once stacked.
@@ -331,24 +597,37 @@ internal class PlainPainter {
         stage: CalendarStage,
         scene: PageScene,
         panel: FoldPanel,
+        baked: CutPages?,
         head: Float,
         foot: Float,
     ) {
         val stacked = smooth(.82f, 1f, scene.f)
         val width = size.width / density
         fun line(color: Color, y: Float, tall: Float) =
-            drawRect(color, Offset(0f, y), Size(width, tall))
+            pieces(stage, scene, panel, baked, y + tall / 2, 0f, width) { from, to ->
+                drawRect(color, Offset(from, y), Size(to - from, tall))
+            }
         if (stacked > 0) {
             line(Color.White.copy(alpha = .35f * stacked), foot - 1.2f, 1.2f)
             line(Color.Black.copy(alpha = .13f * stacked), foot - 3.4f, 1.6f)
         } else if (scene.ironed < .99f && panel.to < January2027.Weeks) {
-            drawLine(
-                Color.Black.copy(alpha = .11f * (1 - scene.ironed)),
-                Offset(stage.pageLeft, foot),
-                Offset(stage.pageLeft + stage.pageWidth, foot),
-                1f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f, 2.5f)),
-            )
+            val color = Color.Black.copy(alpha = .11f * (1 - scene.ironed))
+            val left = stage.pageLeft
+            pieces(stage, scene, panel, baked, foot, left, left + stage.pageWidth) { from, to ->
+                drawLine(
+                    color,
+                    Offset(from, foot),
+                    Offset(to, foot),
+                    1f,
+                    pathEffect =
+                        if (from == left) dashes
+                        else
+                            PathEffect.dashPathEffect(
+                                floatArrayOf(Dash, Gap),
+                                (from - left) % (Dash + Gap),
+                            ),
+                )
+            }
         }
         if (stacked <= 0 && scene.ironed > .01f) {
             val alpha = scene.ironed * (1 - stacked) * .8f
@@ -357,19 +636,20 @@ internal class PlainPainter {
         }
     }
 
+    private fun pressShadow(scene: PageScene) =
+        Color.Black.copy(alpha = .4f * scene.toolShown * scene.toolDown)
+
     private fun DrawScope.drawPress(scene: PageScene) {
-        val press = scene.toolShown * scene.toolDown
-        if (press <= 0) return
+        if (scene.toolShown * scene.toolDown <= 0) return
         val centre = Offset(scene.toolX, scene.toolY)
-        val shadow = Color.Black.copy(alpha = .4f * press)
         drawCircle(
             Brush.radialGradient(
-                8f / 46 to shadow,
+                PressHeart / PressReach to pressShadow(scene),
                 1f to Color.Transparent,
                 center = centre,
-                radius = 46f,
+                radius = PressReach,
             ),
-            46f,
+            PressReach,
             centre,
         )
     }
@@ -383,23 +663,31 @@ internal class PlainPainter {
         val cut =
             if (colors.dark) PunchedCalendarFixedColors.cutDark
             else PunchedCalendarFixedColors.cutLight
-        val flat = max(.05f, abs(cos(panel.angle)))
         for (hole in scene.holes) {
             if (hole == null || hole.open <= 0 || !reaches(stage, panel, hole)) continue
-            val row = hole.cell.week + hole.v
-            screenY(stage, panel, (row - panel.from) / (panel.to - panel.from))
-            val x = stage.cx + (stage.colX(hole.cell.day) - stage.cx) / at.w
-            val radius = stage.holeRadius * hole.open / at.w - .4f
-            if (radius <= 0) continue
+            see(stage, panel, hole)
+            // The ellipse's axes and turn, from how the panel stretches the paper.
+            val xx = seen.across * seen.across + seen.lean * seen.lean
+            val xy = seen.lean * seen.down
+            val yy = seen.down * seen.down
+            val spread = hypot(xx - yy, 2 * xy)
+            val long = sqrt((xx + yy + spread) / 2)
+            val short = sqrt(max(0f, (xx + yy - spread) / 2))
+            val wide = stage.holeRadius * hole.open * long - .4f
+            if (wide <= 0) continue
+            val tall = wide * max(.05f, short / long)
             val alpha =
                 if (hole.fill > 0) .35f * hole.seam + .5f * hole.seam * scene.lamp
                 else .4f + .5f * scene.lamp
-            drawOval(
-                cut.copy(alpha = alpha.coerceIn(0f, 1f)),
-                Offset(x - radius, at.y - radius * flat),
-                Size(2 * radius, 2 * radius * flat),
-                style = Stroke(1.1f),
-            )
+            val centre = Offset(seen.x, seen.y)
+            rotate(atan2(2 * xy, xx - yy) / 2 * Degrees, centre) {
+                drawOval(
+                    cut.copy(alpha = alpha.coerceIn(0f, 1f)),
+                    Offset(seen.x - wide, seen.y - tall),
+                    Size(2 * wide, 2 * tall),
+                    style = rimStroke,
+                )
+            }
         }
     }
 
@@ -411,15 +699,16 @@ internal class PlainPainter {
     ) {
         val corner = Offset(stage.pageLeft, stage.top)
         val area = Size(stage.pageWidth, stage.header)
-        if (art == null) {
-            drawRect(colors.paper, corner, area)
-        } else {
-            withTransform({
-                translate(corner.x, corner.y)
-                scale(1 / art.scale, 1 / art.scale, Offset.Zero)
-            }) {
+        if (art == null || scene.printShown < 1) drawRect(colors.paper, corner, area)
+        if (art != null) {
+            withTransform(
+                {
+                    translate(corner.x, corner.y)
+                    scale(1 / art.scale, 1 / art.scale, Offset.Zero)
+                },
+            ) {
                 val size = IntSize(art.front.width, (stage.header * art.scale).roundToInt())
-                drawImage(art.front, srcSize = size, dstSize = size)
+                drawImage(art.front, srcSize = size, dstSize = size, alpha = scene.printShown)
             }
         }
         val turning = sin(Pi * scene.f) * smooth(0f, .3f, Pi * scene.f)
@@ -473,6 +762,7 @@ internal class PlainPainter {
         scene: PageScene,
         art: PlainArt,
         colors: PunchedCalendarColors,
+        pixel: Float,
     ) {
         val lights = scene.lights
         if (lights.count == 0) return
@@ -511,18 +801,68 @@ internal class PlainPainter {
             val alpha = light.strength.coerceIn(0f, 1f) * (.55f + .45f * scene.lamp)
             drawSprite(art.halo, light.x - reach, light.y - reach, 2 * reach, 2 * reach, alpha)
         }
-        for (i in 0 until lights.count) {
-            val light = lights[i]
-            val wide = 1.5f * light.radius
-            val tall = wide * max(.16f, light.squash)
-            drawSprite(
-                art.core,
-                light.x - wide,
-                light.y - tall,
-                2 * wide,
-                2 * tall,
-                light.strength.coerceIn(0f, 1f),
-            )
+        for (i in 0 until lights.count) drawCore(stage, scene, art.core, lights[i], pixel)
+    }
+
+    // Its bright edge sits on the hole's, so it leans and flattens as the paper does. Across a
+    // crease with both sides facing the reader and tilted apart, each side gets its own share.
+    private fun DrawScope.drawCore(
+        stage: CalendarStage,
+        scene: PageScene,
+        core: ImageBitmap,
+        light: HoleLight,
+        pixel: Float,
+    ) {
+        val hole = light.hole
+        val row = hole.cell.week + hole.v
+        val reach = stage.holeRadius / stage.week
+        val own = scene.page[light.panel]
+        val below = row + reach > own.to
+        val next =
+            when {
+                below -> light.panel + 1
+                row - reach < own.from -> light.panel - 1
+                else -> -1
+            }
+        val alpha = light.strength.coerceIn(0f, 1f)
+        see(stage, own, hole)
+        val down = seen.down
+        var split = false
+        if (next >= 0 && next < scene.page.size && down > 0) {
+            see(stage, scene.page[next], hole)
+            split = seen.down > 0 && abs(seen.down - down) > .01f
+        }
+        if (!split) {
+            see(stage, own, hole)
+            drawSeenCore(stage, core, alpha)
+            return
+        }
+        val right = size.width / density
+        val bottom = size.height / density
+        // Two clips that meet inside a pixel would leave a faint line there.
+        val crease = floor(screenY(stage, own, if (below) 1f else 0f) / pixel + .5f) * pixel
+        clipRect(0f, if (below) crease else 0f, right, if (below) bottom else crease) {
+            drawSeenCore(stage, core, alpha)
+        }
+        see(stage, own, hole)
+        clipRect(0f, if (below) 0f else crease, right, if (below) crease else bottom) {
+            drawSeenCore(stage, core, alpha)
+        }
+    }
+
+    private fun DrawScope.drawSeenCore(stage: CalendarStage, core: ImageBitmap, alpha: Float) {
+        val wide = 1.5f * stage.holeRadius * seen.across
+        val down = seen.down / seen.across
+        val tall = wide * max(.16f, abs(down))
+        matrix.reset()
+        if (abs(down) > .16f) matrix[1, 0] = seen.lean / seen.down
+        withTransform(
+            {
+                translate(seen.x, seen.y)
+                transform(matrix)
+            },
+        ) {
+            drawSprite(core, -wide, -tall, 2 * wide, 2 * tall, alpha)
         }
     }
 

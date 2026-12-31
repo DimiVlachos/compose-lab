@@ -383,6 +383,8 @@ internal class HoleLight {
     var dx = 0f
     var dy = 0f
     var squash = 1f
+    var panel = 0
+    lateinit var hole: PunchedHole
 }
 
 internal class Lights {
@@ -439,6 +441,8 @@ internal class Lights {
             light.dx = dx / length
             light.dy = dy / length
             light.squash = abs(cos(at.angle))
+            light.panel = at.panel
+            light.hole = hole
         }
     }
 }

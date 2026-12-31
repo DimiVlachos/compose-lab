@@ -143,6 +143,10 @@ internal class PunchedCalendarState(val event: CalendarCell) {
     var stacked by mutableStateOf(false)
         private set
 
+    // [foldSet] as the stack last showed it. Without motion it can change while [stacked] stays.
+    var stackedSet by mutableStateOf(FoldSet.Weekly)
+        private set
+
     var open by mutableStateOf(true)
         private set
 
@@ -202,6 +206,7 @@ internal class PunchedCalendarState(val event: CalendarCell) {
         get() = gesture?.kind == Gesture.Kind.Fold || pinch != null || backFrom != null
 
     fun resize(next: CalendarStage) {
+        if (sized && stage.sameAs(next)) return
         stage = next
         if (!sized) {
             sized = true
@@ -476,6 +481,8 @@ internal class PunchedCalendarState(val event: CalendarCell) {
     }
 
     fun backDone() {
+        gesture = null
+        pinch = null
         backFrom = null
         refold = false
         setFold(false)
@@ -934,6 +941,11 @@ internal class PunchedCalendarState(val event: CalendarCell) {
             val k = 1 - exp(-dt * 38)
             f += ((asked - f) * k).coerceIn(-11 * dt, 11 * dt)
             velocity = lerp(velocity, (f - before) / dt, 1 - exp(-dt * 22))
+            // Closed by halves, the gap would never quite close.
+            if (abs(asked - f) < .0005f) {
+                f = asked
+                velocity = 0f
+            }
         } else if (goal != null && f != goal) {
             velocity += (Spring * Spring * (goal - f) - 2 * Spring * velocity) * dt
             velocity = velocity.coerceIn(-Fastest, Fastest)
@@ -1078,12 +1090,16 @@ internal class PunchedCalendarState(val event: CalendarCell) {
     private fun publish() {
         folded = refold || backFrom != null || goingUp
         stacked = to == 1f && f > .97f
+        if (stacked) stackedSet = foldSet
         open = to == 0f && f < Flat && !refold
     }
 
     private fun resting(): Boolean {
-        if (gesture != null || pinch != null || want != null || refold) return false
-        if (to != f || velocity != 0f || crease != creaseTo || morphPending()) return false
+        if (gesture != null || pinch != null || refold) return false
+        // A back swipe held still moves nothing until it goes on.
+        val held = backFrom != null && want == f
+        if (!held && (want != null || to != f)) return false
+        if (velocity != 0f || crease != creaseTo || morphPending()) return false
         if (scene.lamp != 1 - smooth(.05f, .95f, f)) return false
         if (scene.toolShown > 0 || scene.toolDown > 0 || toolPunching > 0) return false
         if (scene.rubShown > 0) return false
@@ -1112,4 +1128,12 @@ internal class PunchedCalendarState(val event: CalendarCell) {
     }
 }
 
-private fun ease(t: Float): Float = if (t < .5f) 4 * t * t * t else 1 - (-2 * t + 2).pow(3) / 2
+internal fun ease(t: Float): Float = if (t < .5f) 4 * t * t * t else 1 - (-2 * t + 2).pow(3) / 2
+
+private fun CalendarStage.sameAs(other: CalendarStage): Boolean =
+    width == other.width &&
+        height == other.height &&
+        insetLeft == other.insetLeft &&
+        insetRight == other.insetRight &&
+        insetBottom == other.insetBottom &&
+        fontScale == other.fontScale

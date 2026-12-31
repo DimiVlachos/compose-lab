@@ -1,7 +1,10 @@
 package dev.dimvlachos.lab.core.presentation.components.punchedcalendar
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.text.TextMeasurer
@@ -9,6 +12,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
+import dev.dimvlachos.lab.core.presentation.canvas2d.smoothImageShader
 import dev.dimvlachos.lab.core.presentation.ui.PunchedCalendarColors
 import kotlin.math.abs
 import kotlin.math.exp
@@ -31,7 +35,87 @@ internal class PlainArt(
     val shaft: ImageBitmap,
     val tool: ImageBitmap,
     val dots: ImageBitmap,
-)
+) {
+    val faces = PageFaces(front, back)
+}
+
+internal class PageFaces(val front: ImageBitmap, val back: ImageBitmap) {
+    val frontShader = smoothImageShader(front)
+    val backShader = smoothImageShader(back)
+}
+
+// [down] is how far down its week each cell's hole is cut into [faces], NaN where there is none.
+internal class CutPages(private val down: FloatArray, val faces: PageFaces) {
+    fun cuts(hole: PunchedHole): Boolean = down[hole.cell.index] == hole.v
+
+    // False once any hole cut into the paper is no longer wholly open.
+    fun fits(holes: Array<PunchedHole?>): Boolean =
+        down.indices.all { index ->
+            down[index].isNaN() ||
+                holes[index].let { it != null && it.openness >= 1 && it.v == down[index] }
+        }
+}
+
+// Opening, skipped and healing holes are on their way to another shape, so they aren't baked.
+private val PunchedHole.settled: Boolean
+    get() = openness >= 1 && !skipped && !healing
+
+internal fun settledHoles(holes: Array<PunchedHole?>): FloatArray =
+    FloatArray(holes.size) { index -> holes[index]?.takeIf { it.settled }?.v ?: Float.NaN }
+
+// Tells one set of settled holes from another without building it on every frame.
+internal fun settledKey(holes: Array<PunchedHole?>): Long {
+    var key = 0L
+    for (hole in holes) {
+        if (hole == null || !hole.settled) continue
+        key = (key * 31 + hole.cell.index + 1) * 31 + hole.v.toRawBits()
+    }
+    return key
+}
+
+internal fun bakeCutPages(stage: CalendarStage, art: PlainArt, down: FloatArray): CutPages =
+    CutPages(
+        down,
+        PageFaces(
+            cutPage(stage, art.front, art.scale, down),
+            cutPage(stage, art.back, art.scale, down),
+        ),
+    )
+
+private fun cutPage(
+    stage: CalendarStage,
+    page: ImageBitmap,
+    scale: Float,
+    down: FloatArray,
+): ImageBitmap {
+    val bitmap = ImageBitmap(page.width, page.height)
+    val across = page.width / stage.pageWidth
+    CanvasDrawScope().draw(
+        Density(1f),
+        LayoutDirection.Ltr,
+        Canvas(bitmap),
+        Size(page.width.toFloat(), page.height.toFloat()),
+    ) {
+        drawImage(page)
+        for (index in down.indices) {
+            if (down[index].isNaN()) continue
+            val cell = CalendarCell.of(index)
+            val x = (stage.colX(cell.day) - stage.pageLeft) * across
+            val y = (stage.header + (cell.week + down[index]) * stage.week) * scale
+            val wide = stage.holeRadius * across
+            val tall = stage.holeRadius * scale
+            drawOval(
+                Color.Black,
+                Offset(x - wide, y - tall),
+                Size(2 * wide, 2 * tall),
+                blendMode = BlendMode.Clear,
+            )
+        }
+    }
+    bitmap.freeze()
+    bitmap.prepareToDraw()
+    return bitmap
+}
 
 // The paper's fibre at ([x], [y]) dp on the page, as the sheet shader shades it.
 private fun fibre(x: Float, y: Float): Float {
@@ -52,11 +136,8 @@ private fun fibre(x: Float, y: Float): Float {
         (noise(x * coarse + .4f * NoiseSize, y * coarse + .4f * NoiseSize) - .5f) * .035f
 }
 
-/**
- * The page seen from the front or from behind: paper with its fibre, then the print, which only
- * shows faintly through the back. Text is measured here, so this runs on the main thread.
- */
-internal fun bakePlainPage(
+// One side's print alone, on clear: text has to be measured on the main thread.
+private fun printSide(
     stage: CalendarStage,
     scale: Float,
     measurer: TextMeasurer,
@@ -67,6 +148,37 @@ internal fun bakePlainPage(
 ): ImageBitmap {
     val width = (stage.pageWidth * scale).roundToInt()
     val height = ((stage.header + January2027.Weeks * stage.week) * scale).roundToInt()
+    val bitmap = ImageBitmap(width, height)
+    CanvasDrawScope().draw(
+        Density(scale, 1f),
+        LayoutDirection.Ltr,
+        Canvas(bitmap),
+        Size(width.toFloat(), height.toFloat()),
+    ) {
+        val alpha = if (back) .1f else 1f
+        drawPagePrint(
+            stage,
+            scale,
+            measurer,
+            fonts,
+            text,
+            colors.print.copy(alpha = alpha),
+            colors.faint.copy(alpha = alpha),
+            PlainOtherMonthAlpha,
+        )
+    }
+    return bitmap
+}
+
+private fun pageSide(
+    stage: CalendarStage,
+    scale: Float,
+    print: ImageBitmap,
+    colors: PunchedCalendarColors,
+    back: Boolean,
+): ImageBitmap {
+    val width = print.width
+    val height = print.height
     val paper = colors.paper
     val red = paper.red * if (back) .955f else 1f
     val green = paper.green * if (back) .965f else 1f
@@ -87,17 +199,7 @@ internal fun bakePlainPage(
         Size(width.toFloat(), height.toFloat()),
     ) {
         drawImage(imageBitmapOf(pixels, width, height))
-        val alpha = if (back) .1f else 1f
-        drawPagePrint(
-            stage,
-            scale,
-            measurer,
-            fonts,
-            text,
-            colors.print.copy(alpha = alpha),
-            colors.faint.copy(alpha = alpha),
-            PlainOtherMonthAlpha,
-        )
+        drawImage(print)
     }
     bitmap.freeze()
     return bitmap
@@ -237,22 +339,35 @@ internal fun bakeShaft(dark: Boolean): ImageBitmap =
         argb(alpha, 1f, if (dark) .60f else .735f, if (dark) .24f else .30f)
     }
 
-/**
- * Every picture of the plain page at once. Text is measured here, so this runs on the main thread.
- */
-internal fun bakePlainArt(
+// Text is measured here, so only this part of the bake runs on the main thread.
+internal class PlainPages(val front: ImageBitmap, val back: ImageBitmap, val scale: Float)
+
+internal fun bakePlainPages(
     stage: CalendarStage,
     density: Float,
     measurer: TextMeasurer,
     fonts: PunchedCalendarFonts,
     text: PageText,
     colors: PunchedCalendarColors,
-): PlainArt {
+): PlainPages {
     val scale = min(density, MaxPrintScale)
-    return PlainArt(
-        front = bakePlainPage(stage, scale, measurer, fonts, text, colors, back = false),
-        back = bakePlainPage(stage, scale, measurer, fonts, text, colors, back = true),
+    return PlainPages(
+        front = printSide(stage, scale, measurer, fonts, text, colors, back = false),
+        back = printSide(stage, scale, measurer, fonts, text, colors, back = true),
         scale = scale,
+    )
+}
+
+internal fun bakePlainArt(
+    stage: CalendarStage,
+    density: Float,
+    pages: PlainPages,
+    colors: PunchedCalendarColors,
+): PlainArt =
+    PlainArt(
+        front = pageSide(stage, pages.scale, pages.front, colors, back = false),
+        back = pageSide(stage, pages.scale, pages.back, colors, back = true),
+        scale = pages.scale,
         lampDim = bakePlainLamp(stage, colors, 0f),
         lampLit = bakePlainLamp(stage, colors, 1f),
         halo = bakeHalo(colors.dark),
@@ -261,4 +376,3 @@ internal fun bakePlainArt(
         tool = bakeTool(density),
         dots = bakeDotSheet(),
     )
-}

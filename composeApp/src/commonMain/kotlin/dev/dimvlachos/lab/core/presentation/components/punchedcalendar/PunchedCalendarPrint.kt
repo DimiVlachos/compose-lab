@@ -156,15 +156,22 @@ internal fun DrawScope.drawPagePrint(
         )
     }
 
-    val title = stage.header - if (stage.wide) 15f else 24f
-    val month = measure(text.month, fonts.display, FontWeight.Bold, 21f, -.3f)
+    // The short header of a wide stage has to keep the month's descenders off the day names.
+    val title = stage.header - if (stage.wide) 18f else 24f
+    val titleSize = if (stage.wide) 18f else 21f
+    val month = measure(text.month, fonts.display, FontWeight.Bold, titleSize, -.3f)
     put(month, PagePad + 7, title, ink)
-    val year = measure(text.year, fonts.display, FontWeight.SemiBold, 21f)
+    val year = measure(text.year, fonts.display, FontWeight.SemiBold, titleSize)
     put(year, PagePad + 14 + month.size.width / scale, title, faint)
 
     for (day in 0 until January2027.Days) {
         val name = measure(text.days[day], fonts.body, FontWeight.Bold, 11f)
-        put(name, PagePad + day * stage.cellWidth + 6, stage.header - 5, faint)
+        put(
+            name,
+            PagePad + day * stage.cellWidth + 6,
+            stage.header - if (stage.wide) 4f else 5f,
+            faint,
+        )
     }
     for (index in 0 until January2027.Cells) {
         val cell = CalendarCell.of(index)
@@ -431,6 +438,9 @@ internal fun DrawScope.drawDots(
     dark: Boolean,
 ) {
     val rim = ColorFilter.tint(Color.White.scaled(if (dark) .75f else .95f), BlendMode.Modulate)
+    // Lying dots share one colour, so its filter is made once.
+    var tinted = Color.Unspecified
+    var tint: ColorFilter? = null
     for (dot in dots) {
         if (dot.place == DotPlace.In || dot.front != front) continue
         val face = cos(dot.flip)
@@ -451,7 +461,11 @@ internal fun DrawScope.drawDots(
             if (front) .34f else .4f,
             null,
         )
-        val tint = ColorFilter.tint(paper.scaled(light * Headroom), BlendMode.Modulate)
+        val color = paper.scaled(light * Headroom)
+        if (color != tinted) {
+            tinted = color
+            tint = ColorFilter.tint(color, BlendMode.Modulate)
+        }
         drawDotCell(sheet, dot.id % Papers, dot.x, dot.y, r, tall, dot.turn, 1f, tint)
         drawDotCell(sheet, Rim, dot.x, dot.y, r, tall, dot.turn, 1f, rim)
     }
