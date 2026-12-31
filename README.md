@@ -78,6 +78,8 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass) | `vanishingglass` | `vanishingglass.erase` | A photo eraser: circle a stranger and they drain to clear glass, then drag oil up over the glass and they are gone from the picture |
+| [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath) | `coldbreath` | `coldbreath.captions` | Live captions made by the people on screen: pull the video down into a cold evening and their breath gathers into the words they say, then sinks into a caption line |
 | [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins) | `leafveins` | `leafveins.outline` | An article that pinches into a leaf: its lines find rows on the blade, the green drains to a lace skeleton with the sections as its six veins, and the one you choose runs green again and opens |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
@@ -142,6 +144,8 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass)
+- [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath)
 - [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
@@ -1602,6 +1606,45 @@ The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. 
 ```kotlin
 val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
+```
+
+## Vanishing glass (`core/presentation/components/vanishingglass/`)
+
+![](docs/media/vanishingglass.erase.gif)
+
+A photo eraser built on a schoolroom experiment: a glass rod stood in oil that bends light as glass does cannot be seen. Circle a stranger in a beach photo and their color drains out until a figure of clear glass stands there; drag up to pour oil into the picture, and whatever it covers is gone. Pull the oil down and the glass is back; tap it and the color returns.
+
+- **The removal is staged.** The figures' masks, the finished glass and the photo without them ship with the demo as pictures: nothing is segmented or inpainted on the phone, and Save is a stand-in that writes nothing. A real app would start inpainting at the circle and hold the oil at rest until it is ready.
+- **No shader.** A frame is a few pictures and masks, with curved paths only in a band along the oil's surface.
+- **Buttons, keys and screen readers.** Three chips turn each object to glass, pour and bring it back, the handle on the oil is a slider, Undo takes back a step, and each change is announced.
+- **Back.** While glass stands, a back swipe lowers the oil and brings the color back with the finger.
+- **Reduced motion.** Each step lands at once.
+
+The demo, `vanishingglass.erase`, opens on the photo. Its tour circles the passer-by, pours the oil to the waist and then past the head, pulls it down again and taps the glass, ending where it began.
+
+```kotlin
+val editor = remember { VanishingGlassState() }
+VanishingGlassEraser(editor)
+```
+
+## Cold breath captions (`core/presentation/components/coldbreath/`)
+
+![](docs/media/coldbreath.captions.gif)
+
+A video player with two neighbours talking on a porch at sunset. Pull the film down and the evening turns cold from the top: the light goes blue, snow comes at the end, and their breath begins to show. Each word leaves the speaker's mouth as vapour, gathers into its own letters and sinks into a plain caption line. Push back up and the words thin into mist as the evening warms.
+
+- **One temperature.** A single value runs the grade, the dial, the breath and the captions. It follows your finger, settles by the half you leave it in or the flick you give it, and CC does the same without a pull.
+- **Words from breath.** The breath is simulated on the CPU in a coarse grid that the words feed and eat. A forming word is its atlas cell drawn through a shader on Android 13+ and iOS, and through a bent mesh below that, ending as real text at screen resolution. Letters never bend while they can be read.
+- **The scene.** Painted art, with the two heads as one mesh each, so the jaw moves, the eyes blink and they nod to each other. A shader grades, lights and snows the porch, with a plain-drawing version for older Android.
+- **Sound.** Murmured syllables in the two voices, a breath, and a hush for the air turning cold and warm, all synthesized.
+- **Screen readers and keys.** CC, play and the scrubber are labelled controls, the film has its own action for captions, turning them is announced, and the current line can be read. Arrow keys on the scrubber step 5 seconds.
+- **Reduced motion.** The scene changes at once and words stand in their row, with no vapour, nodding or falling snow.
+
+The demo, `coldbreath.captions`, is an invented show, set in New England. It opens paused and silent. Its script taps play, pulls the film down into the cold, lets the lines settle, pushes back up to warm, pauses and scrubs back to where it began.
+
+```kotlin
+val state = rememberColdBreathState()
+ColdBreathPlayer(state, episode)
 ```
 
 ## Leaf veins outline (`core/presentation/components/leafveins/`)

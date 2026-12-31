@@ -8,6 +8,7 @@ import dev.dimvlachos.lab.cardfiledemo.CardFileDemos
 import dev.dimvlachos.lab.charcoalrubbingdemo.CharcoalRubbingDemos
 import dev.dimvlachos.lab.cloudsteamdemo.CloudSteamDemos
 import dev.dimvlachos.lab.coinsorterdemo.CoinSorterDemos
+import dev.dimvlachos.lab.coldbreathdemo.ColdBreathDemos
 import dev.dimvlachos.lab.core.demo.Demo
 import dev.dimvlachos.lab.crtpipdemo.CrtPipDemos
 import dev.dimvlachos.lab.crystalballdemo.CrystalBallDemos
@@ -59,6 +60,7 @@ import dev.dimvlachos.lab.stickynotedemo.StickyNoteDemos
 import dev.dimvlachos.lab.treeringdemo.TreeRingDemos
 import dev.dimvlachos.lab.typewriterdemo.TypewriterDemos
 import dev.dimvlachos.lab.underdrawingdemo.UnderDrawingDemos
+import dev.dimvlachos.lab.vanishingglassdemo.VanishingGlassDemos
 import dev.dimvlachos.lab.watermarkdemo.WatermarkDemos
 import dev.dimvlachos.lab.zipperdemo.ZipperDemos
 
@@ -125,6 +127,8 @@ internal object Catalog {
                     SingingGlassesDemos.all +
                     SnowFootprintsDemos.all +
                     PianoRollDemos.all +
+                    VanishingGlassDemos.all +
+                    ColdBreathDemos.all +
                     LeafVeinsDemos.all)
                 .map {
                     CatalogEntry.Single(it)
