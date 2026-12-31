@@ -59,6 +59,87 @@ internal fun captionMeasure(
 
 internal class WordCell(val x: Int, val y: Int, val width: Int, val height: Int)
 
+// What the breath reads of a word, one value to each vapour cell of its atlas cell: where the word
+// adds to the cloud, and where it eats it. [width] and [height] are the atlas cell's, in dp.
+internal class WordMask(val width: Int, val height: Int) {
+    private val across = ceil(width / VapourCell).toInt()
+    private val down = ceil(height / VapourCell).toInt()
+    private val adds = FloatArray(across * down)
+    private val eats = FloatArray(across * down)
+
+    // [near] and [wide] are the first two blurs at a point of the cell, from 0 to 1.
+    fun fill(near: (Float, Float) -> Float, wide: (Float, Float) -> Float) {
+        for (row in 0 until down) {
+            for (column in 0 until across) {
+                val x = (column + .5f) * VapourCell
+                val y = (row + .5f) * VapourCell
+                val inside =
+                    smooth(0f, 6f, x) *
+                        smooth(0f, 6f, width - x) *
+                        smooth(0f, 6f, y) *
+                        smooth(0f, 6f, height - y)
+                if (inside <= 0f) continue
+                adds[row * across + column] = wide(x, y) * inside
+                eats[row * across + column] = (.9f * near(x, y) + .7f * wide(x, y)) * inside
+            }
+        }
+    }
+
+    fun add(x: Float, y: Float): Float = sample(adds, x, y)
+
+    fun eat(x: Float, y: Float): Float = sample(eats, x, y)
+
+    private fun sample(values: FloatArray, x: Float, y: Float): Float {
+        val column = (x / VapourCell - .5f).coerceIn(0f, across - 1f)
+        val row = (y / VapourCell - .5f).coerceIn(0f, down - 1f)
+        val left = column.toInt()
+        val top = row.toInt()
+        val right = min(left + 1, across - 1)
+        val bottom = min(top + 1, down - 1)
+        return lerp(
+            lerp(values[top * across + left], values[top * across + right], column - left),
+            lerp(values[bottom * across + left], values[bottom * across + right], column - left),
+            row - top,
+        )
+    }
+}
+
+// The box round the ink of one word in one picture, in that picture's pixels and a pixel wider each
+// way, for the smoothing. A quad that reads nothing inside it draws nothing.
+internal class InkBox(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+// A word's boxes in the crisp picture and in the three blurs stacked in the layers.
+internal class WordInk(val crisp: InkBox, val near: InkBox, val wide: InkBox, val widest: InkBox)
+
+// The ink of [width] by [height] pixels of a picture, within [cell] read at [perDp] pixels to the
+// dp, [below] pixels down.
+private fun inkOf(
+    pixels: IntArray,
+    width: Int,
+    cell: WordCell,
+    perDp: Float,
+    below: Int,
+): InkBox {
+    val from = max(0, floor(cell.x * perDp).toInt() - 1)
+    val to = min(width, ceil((cell.x + cell.width) * perDp).toInt() + 1)
+    val first = max(0, floor(cell.y * perDp).toInt() - 1) + below
+    val last = min(pixels.size / width, ceil((cell.y + cell.height) * perDp).toInt() + 1 + below)
+    var left = to
+    var top = last
+    var right = from
+    var bottom = first
+    for (y in first until last) {
+        for (x in from until to) {
+            if (pixels[y * width + x] ushr 24 == 0) continue
+            left = min(left, x)
+            top = min(top, y)
+            right = max(right, x + 1)
+            bottom = max(bottom, y + 1)
+        }
+    }
+    return InkBox(left - 1f, top - 1f, right + 1f, bottom + 1f)
+}
+
 // blurs holds the three blurs as R, G and B of an opaque picture, because a shader gets its
 // pictures premultiplied. layers stacks the same three as coverage, for the mesh.
 internal class ColdBreathAtlas(
@@ -68,6 +149,8 @@ internal class ColdBreathAtlas(
     val crisp: ImageBitmap,
     val blurs: ImageBitmap,
     val layers: ImageBitmap,
+    val masks: List<WordMask>,
+    val inks: List<WordInk>,
 )
 
 internal class ColdBreathAtlasPainter(
@@ -159,23 +242,50 @@ internal class ColdBreathAtlasPainter(
             layers[count + i] = white(second)
             layers[2 * count + i] = white(third)
         }
+        fun masked(cell: WordCell): WordMask {
+            fun at(blur: FloatArray, gain: Float): (Float, Float) -> Float = { x, y ->
+                val column = ((cell.x + x) * SoftPerDp).toInt().coerceIn(0, across - 1)
+                val row = ((cell.y + y) * SoftPerDp).toInt().coerceIn(0, down - 1)
+                min(blur[row * across + column] * gain, 255f) / 255f
+            }
+            return WordMask(cell.width, cell.height).apply { fill(at(near, 1f), at(wide, 1.5f)) }
+        }
+        val byCell = cells.distinct().associateWith(::masked)
+        val painted = whitened(crisp)
+        fun inked(cell: WordCell): WordInk {
+            fun soft(below: Int) = inkOf(layers, across, cell, SoftPerDp, below)
+            return WordInk(
+                crisp = inkOf(painted, crisp.width, cell, CrispPerDp.toFloat(), 0),
+                near = soft(0),
+                wide = soft(down),
+                widest = soft(2 * down),
+            )
+        }
+        val inkByCell = cells.distinct().associateWith(::inked)
+        // Android's shaders copy a bitmap that can still change, on the main thread at their first
+        // set, and keep both. These can't, and the painted one goes with the painter.
+        val handed = imageBitmapOf(painted, crisp.width, crisp.height)
+        val stacked = imageBitmapOf(layers, across, down * 3)
+        // Or they would go to the GPU in the first frame that shows a word.
+        handed.prepareToDraw()
+        stacked.prepareToDraw()
         return ColdBreathAtlas(
             width = width,
             height = height,
             cells = cells,
-            crisp = unchanging(crisp),
+            crisp = handed,
             blurs = imageBitmapOf(map, across, down),
-            layers = imageBitmapOf(layers, across, down * 3),
+            layers = stacked,
+            masks = cells.map(byCell::getValue),
+            inks = cells.map(inkByCell::getValue),
         )
     }
 
-    // Android's shaders copy a bitmap that can still change, on the main thread at their first set,
-    // and keep both. This one can't, and the painted one goes with the painter.
-    private fun unchanging(painted: ImageBitmap): ImageBitmap {
+    private fun whitened(painted: ImageBitmap): IntArray {
         val pixels = IntArray(painted.width * painted.height)
         painted.readPixels(pixels)
         for (i in pixels.indices) pixels[i] = white(pixels[i] ushr 24)
-        return imageBitmapOf(pixels, painted.width, painted.height)
+        return pixels
     }
 
     private fun white(alpha: Int): Int = (alpha shl 24) or 0xFFFFFF
@@ -219,11 +329,6 @@ internal object ColdBreathNoise {
         val bottom = lerp(hash(cellX, cellY + 1f), hash(cellX + 1f, cellY + 1f), u)
         return lerp(top, bottom, v)
     }
-
-    fun fractal(x: Float, y: Float): Float =
-        .55f * value(x, y) +
-            .3f * value(x * 2.1f + 7.3f, y * 2.1f + 7.3f) +
-            .15f * value(x * 4.3f + 3.1f, y * 4.3f + 3.1f)
 
     fun hash(x: Float, y: Float): Float {
         var a = x * 123.34f
@@ -271,7 +376,7 @@ internal class NoiseRow(points: Int) {
         lerp(ColdBreathNoise.hash(x, y), ColdBreathNoise.hash(x, y + 1f), v)
 }
 
-// [ColdBreathNoise.fractal] in the same way.
+// The word shader's fractal noise, three octaves of the same, a line at a time.
 internal class FractalRow(points: Int) {
     private val first = NoiseRow(points)
     private val second = NoiseRow(points)
@@ -335,7 +440,7 @@ internal class ColdBreathLetters(
         )
         canvas.scale(pose.scaleX, pose.scaleY)
         if (shader == null) {
-            mesh?.draw(canvas, crispPen, layerPen)
+            mesh?.draw(canvas, crispPen, layerPen, atlas.inks[word.id])
         } else {
             bind(shader)
             shader.set(
@@ -436,6 +541,7 @@ internal class LetterMesh(
     private val quads = columns * rows
     private val corners = FloatArray(quads * CornersPerQuad * 2)
     private val order = ShortArray(quads * IndicesPerQuad)
+    private val shown = ShortArray(order.size)
     private val letters = FloatArray(corners.size)
     private val near = FloatArray(corners.size)
     private val crisp = FloatArray(corners.size)
@@ -667,20 +773,74 @@ internal class LetterMesh(
         return alpha
     }
 
-    fun draw(canvas: Canvas, crispPen: SpritePen, layerPen: SpritePen) {
+    fun draw(canvas: Canvas, crispPen: SpritePen, layerPen: SpritePen, ink: WordInk) {
         for (layer in Layer.entries) {
             if (strongest[layer.ordinal] < Faint) continue
             val pen = if (layer == Layer.Crisp) crispPen else layerPen
-            val inSprite =
-                when (layer) {
-                    Layer.Mist -> trail
-                    Layer.Bank -> torn
-                    Layer.Near -> near
-                    Layer.Crisp -> crisp
-                    Layer.Halo,
-                    Layer.Wide -> letters
+            val inSprite: FloatArray
+            val box: InkBox
+            when (layer) {
+                Layer.Halo,
+                Layer.Wide -> {
+                    inSprite = letters
+                    box = ink.wide
                 }
-            pen.draw(canvas, corners, inSprite, colors[layer.ordinal], order, quads, null)
+                Layer.Mist -> {
+                    inSprite = trail
+                    box = ink.wide
+                }
+                Layer.Bank -> {
+                    inSprite = torn
+                    box = ink.widest
+                }
+                Layer.Near -> {
+                    inSprite = near
+                    box = ink.near
+                }
+                Layer.Crisp -> {
+                    inSprite = crisp
+                    box = ink.crisp
+                }
+            }
+            val coloured = colors[layer.ordinal]
+            if (keepShowing(coloured, inSprite, box)) {
+                pen.draw(canvas, corners, inSprite, coloured, shown, quads, null)
+            }
         }
+    }
+
+    // Puts into [shown] the triangles of the quads that have a colour and read some ink, and leaves
+    // the rest empty: most of a word's cell is clear, and each layer would fill all of it.
+    private fun keepShowing(colored: IntArray, inSprite: FloatArray, box: InkBox): Boolean {
+        var at = 0
+        for (row in 0 until rows) {
+            for (column in 0 until columns) {
+                val corner = row * points + column
+                val below = corner + points
+                val any =
+                    colored[corner] or colored[corner + 1] or colored[below] or colored[below + 1]
+                if (any == 0 || !reads(inSprite, corner, below, box)) continue
+                val from = (row * columns + column) * IndicesPerQuad
+                order.copyInto(shown, at, from, from + IndicesPerQuad)
+                at += IndicesPerQuad
+            }
+        }
+        shown.fill(0, at)
+        return at > 0
+    }
+
+    private fun reads(inSprite: FloatArray, corner: Int, below: Int, box: InkBox): Boolean {
+        var left = Float.MAX_VALUE
+        var top = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        var bottom = -Float.MAX_VALUE
+        for (vertex in 0 until CornersPerQuad) {
+            val at = (if (vertex < 2) corner + vertex else below + vertex - 2) * 2
+            left = min(left, inSprite[at])
+            right = max(right, inSprite[at])
+            top = min(top, inSprite[at + 1])
+            bottom = max(bottom, inSprite[at + 1])
+        }
+        return right > box.left && left < box.right && bottom > box.top && top < box.bottom
     }
 }
