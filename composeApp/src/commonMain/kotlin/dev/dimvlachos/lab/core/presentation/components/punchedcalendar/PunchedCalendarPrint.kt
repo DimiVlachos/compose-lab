@@ -29,15 +29,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
+import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
+import dev.dimvlachos.lab.core.presentation.canvas2d.twoPointConicalShader
 import dev.dimvlachos.lab.core.presentation.ui.PunchedCalendarFixedColors
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.bricolage_grotesque_bold
 import dev.dimvlachos.lab.resources.bricolage_grotesque_semibold
 import dev.dimvlachos.lab.resources.instrument_sans_bold
 import dev.dimvlachos.lab.resources.instrument_sans_medium
-import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
-import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
-import dev.dimvlachos.lab.core.presentation.canvas2d.twoPointConicalShader
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -61,6 +61,14 @@ internal fun punchedCalendarFonts(): PunchedCalendarFonts {
         PunchedCalendarFonts(FontFamily(semibold, bold), FontFamily(medium, heavy))
     }
 }
+
+internal const val OtherMonthAlpha = .75f
+
+// The plain page's paper is not lit, and needs a little more to reach the same contrast.
+internal const val PlainOtherMonthAlpha = .78f
+
+// The print shows no more detail than this.
+internal const val MaxPrintScale = 2.5f
 
 @Immutable internal data class PageText(val month: String, val year: String, val days: List<String>)
 
@@ -114,6 +122,7 @@ internal fun DrawScope.drawPagePrint(
     text: PageText,
     ink: Color,
     faint: Color,
+    otherMonths: Float = OtherMonthAlpha,
 ) {
     val density = Density(scale, 1f)
 
@@ -172,7 +181,7 @@ internal fun DrawScope.drawPagePrint(
             PagePad + cell.day * stage.cellWidth + 6,
             stage.header + cell.week * stage.week + stage.dateBaseline,
             if (own) ink else faint,
-            if (own) 1f else .75f,
+            if (own) 1f else otherMonths,
         )
     }
 }
@@ -376,7 +385,7 @@ internal fun bakeDotSheet(): ImageBitmap {
     return imageBitmapOf(pixels, DotCell * count, DotCell)
 }
 
-private fun argb(a: Float, r: Float, g: Float, b: Float): Int {
+internal fun argb(a: Float, r: Float, g: Float, b: Float): Int {
     fun channel(x: Float) = (x.coerceIn(0f, 1f) * 255).roundToInt()
     return (channel(a) shl 24) or (channel(r) shl 16) or (channel(g) shl 8) or channel(b)
 }

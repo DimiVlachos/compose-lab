@@ -57,7 +57,8 @@ class PunchedCalendarShadersTest {
                     for (row in stage.top.toInt() + 2 until SurfaceHeight) {
                         val py = row + .5f
                         val pixel = pixels.at(px, py)
-                        if (covered(scene, px, py)) {
+                        // A pixel the paper's edge only crosses is part lamp, as it should be.
+                        if (covered(scene, px, py - .5f) && covered(scene, px, py + .5f)) {
                             assertTrue(!isLamp(pixel), "lamp through $set f $f at $px $py")
                         } else if (
                             !covered(scene, px, py - 1.3f) && !covered(scene, px, py + 1.3f)
