@@ -31,6 +31,8 @@ internal class SunPrintColors(
     val sun: Color,
     val avatarInk: Color,
     val focusRing: Color,
+    val fernStem: Color,
+    val fernShine: Color,
 ) {
     internal companion object {
         val Light =
@@ -63,6 +65,8 @@ internal class SunPrintColors(
                 sun = Color(0xFFFFD564),
                 avatarInk = Color(0xFF4A2F05),
                 focusRing = Color(0xFFD99A1C),
+                fernStem = Color(0xFF6F6A35),
+                fernShine = Color(0xFFA29C5E),
             )
         val Dark =
             SunPrintColors(
@@ -94,6 +98,8 @@ internal class SunPrintColors(
                 sun = Color(0xFFFBCB6B),
                 avatarInk = Color(0xFF4A2F05),
                 focusRing = Color(0xFFD99A1C),
+                fernStem = Color(0xFF8D8A55),
+                fernShine = Color(0xFFB7B37D),
             )
     }
 }

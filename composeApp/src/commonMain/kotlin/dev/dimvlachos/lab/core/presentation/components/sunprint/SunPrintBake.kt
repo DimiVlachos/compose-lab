@@ -191,8 +191,7 @@ internal fun bakeMaps(
     return LightMaps(width, height, a, b, print, zonesOf(occluders, width, height))
 }
 
-/** One of the stencils' channels laid on the paper, [perUnit] pixels to a dp: the most wins. */
-private fun coverage(
+internal fun coverage(
     into: ByteArray,
     wide: Int,
     high: Int,
