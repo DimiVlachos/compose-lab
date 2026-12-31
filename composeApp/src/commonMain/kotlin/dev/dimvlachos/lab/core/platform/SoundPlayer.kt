@@ -265,7 +265,14 @@ internal enum class Sound(val file: String) {
     PianoRollNote1("pianoroll_note_1"),
     PianoRollNote2("pianoroll_note_2"),
     PianoRollNote3("pianoroll_note_3"),
-    PianoRollOpen("pianoroll_open");
+    PianoRollOpen("pianoroll_open"),
+
+    // Leaf veins outline.
+    LeafVeinsVein("leafveins_vein"),
+    LeafVeinsOpen("leafveins_open"),
+    LeafVeinsLand("leafveins_land"),
+    LeafVeinsRustleBright("leafveins_rustle_bright"),
+    LeafVeinsRustleDull("leafveins_rustle_dull");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

@@ -697,4 +697,16 @@ class LeafVeinsStateTest {
         assertEquals(LeafGrip.None, stage.state.grip)
         assertTrue(stage.state.expanded)
     }
+
+    @Test
+    fun haltingLeavesNoRustle() {
+        val stage = Stage()
+        stage.state.toggle()
+        stage.run(.3f)
+        assertTrue(stage.state.rustle > 0f)
+
+        stage.state.halt()
+
+        assertEquals(0f, stage.state.rustle)
+    }
 }

@@ -49,6 +49,14 @@ internal class LeafPage(
     val sectionLines: IntArray,
 )
 
+// In the stage's dp.
+internal class LeafPlaces(
+    val width: Float,
+    val height: Float,
+    val button: Offset,
+    val stops: List<Offset>,
+)
+
 // As if come back to: two sections read and some of the third.
 internal fun leafReadAtFirst(): FloatArray = floatArrayOf(1f, 1f, .3f, 0f, 0f, 0f)
 
@@ -111,6 +119,7 @@ internal class LeafVeinsState(
         private set
 
     var hits: LeafHits? = null
+    var places: LeafPlaces? = null
     var onEvent: ((LeafVeinsEvent) -> Unit)? = null
 
     var page: LeafPage? = null
@@ -278,10 +287,13 @@ internal class LeafVeinsState(
         if (grip == LeafGrip.Slide) {
             point(hits?.vein(at.x, at.y) ?: -1)
         } else {
-            val range = if (dy > 0f && startP > .9f) 95f else min((page?.height ?: 0f) * .42f, 270f)
+            val range = if (dy > 0f && startP > .9f) 95f else dragRange
             wanted = (startP - dy / range).coerceIn(0f, 1f)
         }
     }
+
+    val dragRange: Float
+        get() = min((page?.height ?: 0f) * .42f, 270f)
 
     fun up(id: Long) = release(id, cancelled = false)
 
@@ -375,6 +387,10 @@ internal class LeafVeinsState(
         changed()
     }
 
+    fun scrollTo(y: Float) {
+        scrollTarget = y.coerceIn(0f, page?.maxScroll ?: 0f)
+    }
+
     fun scrolled() {
         scrollTarget = null
     }
@@ -427,6 +443,8 @@ internal class LeafVeinsState(
         spreading = false
         grip = LeafGrip.None
         backFrom = null
+        // Nothing steps it down while the loop is stopped, and the sound follows it.
+        rustle = 0f
         if (moving && p > 0f) {
             p = if (up) 1f else 0f
             wanted = null

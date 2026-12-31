@@ -1628,6 +1628,8 @@
     <string name="demo_snowfootprints_description">Share where you are for an hour on a snowed-in town map: your friend’s boot prints fill as they age, and brushing the trail clear buys more time</string>
     <string name="demo_pianoroll">Piano roll listen</string>
     <string name="demo_pianoroll_description">Listen to an article as a player-piano roll: the words run up the paper and punch into lit holes as they are read; drag back and the letters return</string>
+    <string name="demo_leafveins">Leaf outline</string>
+    <string name="demo_leafveins_description">Pinch an article into a leaf and pick a section from its veins</string>
     <string name="pianoroll_header">Lamplight Reader</string>
     <string name="pianoroll_listen">Listen</string>
     <string name="pianoroll_resume">Resume</string>

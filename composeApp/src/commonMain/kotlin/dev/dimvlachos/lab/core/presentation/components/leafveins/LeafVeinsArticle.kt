@@ -159,6 +159,7 @@ private const val LeastWideHeight = 140f
 private const val WideShare = .59f
 private const val AtlasLinesAFrame = 4
 private const val SectionTop = 64f
+private const val MidribAside = 3f
 
 internal class LeafPose(
     val p: Float,
@@ -354,7 +355,20 @@ private fun Stage(
 
         val type = remember(fonts.serif, fonts.sans) { LeafType(fonts) }
         val chrome = leafChrome(measurer, type, width, height, column, inset, wide)
-        SideEffect { state.hits = LeafTouch(art?.shape, chrome.reach) }
+        SideEffect {
+            state.hits = LeafTouch(art?.shape, chrome.reach)
+            state.places =
+                art?.shape?.let { shape ->
+                    LeafPlaces(
+                        column,
+                        height,
+                        chrome.pill.center,
+                        shape.veins.map {
+                            Offset(shape.mx(it.stop) + MidribAside, shape.top + it.stop)
+                        },
+                    )
+                }
+        }
 
         val p = { posed?.p ?: state.p }
         val covered = if (posed != null) posed.p > 0f else state.covered
