@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+Three components: a photo eraser that turns strangers to glass and hides them in oil, live captions made of breath on a cold evening, and an article that becomes a leaf to show its outline.
+
 ### Added
 
 - **Vanishing glass remove object** (`vanishingglass`): a photo eraser. Circle a stranger, an umbrella or a trash can and its color drains out into a figure of clear glass; drag up and oil fills the picture, and what it covers is gone, glass and oil bending light alike. Pull the oil down and the glass is back, tap it and the color returns. Chips and a slider for screen readers and keys, Undo, a back gesture that drives the oil, synthesized sounds and reduced motion. The photo, its masks and the clean plate ship with the demo; Save is a stand-in.
@@ -145,7 +149,8 @@ The first release: five components, the apps that demo them, and Moodboard.
 - **Moodboard** (`moodboard/`): a Kotlin Multiplatform app that shares data, logic and ViewModels, with a SwiftUI UI on iOS 26 and a Material 3 Expressive UI on Android.
 - Scripted demos for every component, and tools to record them as clips and GIFs.
 
-[Unreleased]: https://github.com/DimiVlachos/compose-lab/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/DimiVlachos/compose-lab/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.3.0...v0.4.0
