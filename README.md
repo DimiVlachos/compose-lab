@@ -78,6 +78,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint) | `sunprint` | `sunprint.share` | Share chat messages as a blue print: lay them on coated paper, drag the sun across the sky, pour water over it, and what they covered washes white on blue |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -141,6 +142,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1600,6 +1602,26 @@ The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. 
 ```kotlin
 val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
+```
+
+## Sun print share image (`core/presentation/components/sunprint/`)
+
+![](docs/media/sunprint.share.gif)
+
+A chat whose messages can be shared as a sun print. Hold a message, or tap the picture button, pick a few and tap Share as image: the bubbles fly onto a sheet of pale coated paper. Drag the sun across the sky and the paper darkens around them; swipe down to pour water over it, the bubbles float off, and what they covered washes white on blue. Share sends that picture through the system sheet, and pulling the print down brings the chat back as it was.
+
+- **The sun is a scrubber.** Dragging it back takes the exposure back. Slide a message off the paper before the rinse and its place darkens like the rest.
+- **Two ways to draw the paper.** On Android 13 and later, and on iOS, one shader draws the light, the water front and the print. Below that the same moves are drawn from baked bitmaps, a mesh and a mask.
+- **The light is baked once.** The soft shadows are worked out on the CPU for each set of laid messages, at six places of the sun, and blended between them.
+- **What is shared.** A PNG of the finished print, with the light theme's paper, no names and no text beside it. It waits in the app's cache, where pictures over an hour old are deleted. Android hands it over through a `FileProvider` that is not exported and serves only that folder, with a read grant for the one picture.
+- **Without the gestures.** Messages are toggles with a Leave out action, the sun is a slider, one button moves the sun, rinses and shares, back undoes a step, and each change is announced.
+- **Reduced motion.** Every move lands at once.
+
+The demo, `sunprint.share`, is a chat about a hike. Its script holds one message, adds a photo of a fern and another, lays them on the paper, takes the sun across and back, rinses, and pulls the print away. It never opens the share sheet.
+
+```kotlin
+val print = remember { SunPrintState(messages) }
+SunPrintChat(print, contact = "June Alder", status = "Active 5 min ago", initials = "JA", date = "Saturday 10:24 AM")
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)

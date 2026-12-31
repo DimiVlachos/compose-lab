@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Sun print share image** (`sunprint`): share chat messages as a sun print. Pick a few, choose Share as image and they fly onto a sheet of coated paper; drag the sun across the sky to expose it, swipe down to pour water over it, and what the bubbles covered washes white on blue. Share sends the print through the system sheet as a PNG with no names on it, and pulling it down brings the chat back. One shader on Android 13 and later and on iOS, baked bitmaps and a mesh below that. Synthesized brush, paper, water and hum sounds; a button for every move, predictive back and announcements for screen readers. Its demo is a chat about a hike.
+
 ### Changed
 
 - **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.
