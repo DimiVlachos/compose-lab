@@ -78,6 +78,9 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass) | `vanishingglass` | `vanishingglass.erase` | A photo eraser: circle a stranger and they drain to clear glass, then drag oil up over the glass and they are gone from the picture |
+| [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath) | `coldbreath` | `coldbreath.captions` | Live captions made by the people on screen: pull the video down into a cold evening and their breath gathers into the words they say, then sinks into a caption line |
+| [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins) | `leafveins` | `leafveins.outline` | An article that pinches into a leaf: its lines find rows on the blade, the green drains to a lace skeleton with the sections as its six veins, and the one you choose runs green again and opens |
 | [Pepper’s ghost view in room](#peppers-ghost-view-in-room-corepresentationcomponentspeppersghost) | `peppersghost` | `peppersghost.room` | A shop’s view in your room as the old stage trick: lift the product photo and the chair shows, see-through, in a pane of glass before the room; lift on to raise the lamp and it turns solid, to be moved over the floor and recoloured |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
@@ -142,6 +145,9 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass)
+- [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath)
+- [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins)
 - [Pepper’s ghost view in room](#peppers-ghost-view-in-room-corepresentationcomponentspeppersghost)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
@@ -1604,6 +1610,66 @@ val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
 ```
 
+## Vanishing glass (`core/presentation/components/vanishingglass/`)
+
+![](docs/media/vanishingglass.erase.gif)
+
+A photo eraser built on a schoolroom experiment: a glass rod stood in oil that bends light as glass does cannot be seen. Circle a stranger in a beach photo and their color drains out until a figure of clear glass stands there; drag up to pour oil into the picture, and whatever it covers is gone. Pull the oil down and the glass is back; tap it and the color returns.
+
+- **The removal is staged.** The figures' masks, the finished glass and the photo without them ship with the demo as pictures: nothing is segmented or inpainted on the phone, and Save is a stand-in that writes nothing. A real app would start inpainting at the circle and hold the oil at rest until it is ready.
+- **No shader.** A frame is a few pictures and masks, with curved paths only in a band along the oil's surface.
+- **Buttons, keys and screen readers.** Three chips turn each object to glass, pour and bring it back, the handle on the oil is a slider, Undo takes back a step, and each change is announced.
+- **Back.** While glass stands, a back swipe lowers the oil and brings the color back with the finger.
+- **Reduced motion.** Each step lands at once.
+
+The demo, `vanishingglass.erase`, opens on the photo. Its tour circles the passer-by, pours the oil to the waist and then past the head, pulls it down again and taps the glass, ending where it began.
+
+```kotlin
+val editor = remember { VanishingGlassState() }
+VanishingGlassEraser(editor)
+```
+
+## Cold breath captions (`core/presentation/components/coldbreath/`)
+
+![](docs/media/coldbreath.captions.gif)
+
+A video player with two neighbours talking on a porch at sunset. Pull the film down and the evening turns cold from the top: the light goes blue, snow comes at the end, and their breath begins to show. Each word leaves the speaker's mouth as vapour, gathers into its own letters and sinks into a plain caption line. Push back up and the words thin into mist as the evening warms.
+
+- **One temperature.** A single value runs the grade, the dial, the breath and the captions. It follows your finger, settles by the half you leave it in or the flick you give it, and CC does the same without a pull.
+- **Words from breath.** The breath is simulated on the CPU in a coarse grid that the words feed and eat. A forming word is its atlas cell drawn through a shader on Android 13+ and iOS, and through a bent mesh below that, ending as real text at screen resolution. Letters never bend while they can be read.
+- **The scene.** Painted art, with the two heads as one mesh each, so the jaw moves, the eyes blink and they nod to each other. A shader grades, lights and snows the porch, with a plain-drawing version for older Android.
+- **Sound.** Murmured syllables in the two voices, a breath, and a hush for the air turning cold and warm, all synthesized.
+- **Screen readers and keys.** CC, play and the scrubber are labelled controls, the film has its own action for captions, turning them is announced, and the current line can be read. Arrow keys on the scrubber step 5 seconds.
+- **Reduced motion.** The scene changes at once and words stand in their row, with no vapour, nodding or falling snow.
+
+The demo, `coldbreath.captions`, is an invented show, set in New England. It opens paused and silent. Its script taps play, pulls the film down into the cold, lets the lines settle, pushes back up to warm, pauses and scrubs back to where it began.
+
+```kotlin
+val state = rememberColdBreathState()
+ColdBreathPlayer(state, episode)
+```
+
+## Leaf veins outline (`core/presentation/components/leafveins/`)
+
+![](docs/media/leafveins.outline.gif)
+
+A long article whose outline is the page itself, turned into a leaf. Pinch it, or tap or drag up the Outline button: the page narrows into a blade, every line of text finds a row on it, the headings become the six side veins and the green drains out to a lace skeleton. What you have read stays gold. Slide a finger down the midrib and each vein lights as you pass it; let go, or tap one, and its section runs green again and the article opens there. Tap beside the leaf, or go back, to return to where you were.
+
+- **A drawn leaf.** The blade's outline, its cells and the fine veins between them are grown from a fixed seed, so it is the same leaf each time. They are baked once per size and font scale, off the main thread, and the article reads and scrolls while that runs.
+- **One mesh.** The sheet and the blade are drawn with `drawVertices`, so the text bends with the leaf. On Android 13 and later and on iOS a small shared pixel shader drains the leaf smoothly, with wet edges as it goes; on Android 12 the same cells are drawn one flat colour each, with the same gestures, text and timing.
+- **Gestures.** One finger scrolls the article natively. A second finger stops the scroll and takes over, and the leaf follows the distance between the two, opening or closing from wherever it is when you let go.
+- **Sound.** A tone for each vein, two notes as a section opens, a low note as it lands and a dry rustle that follows the movement.
+- **Screen readers and keys.** The article is headings and paragraphs, the open leaf is six buttons that say how much of each section is read, the Outline button says whether it is open, and each change is announced. Escape closes the leaf.
+- **Layout.** In landscape the leaf sits beside a column with the title, the percentage and the button.
+- **Reduced motion.** The page and the leaf swap at once.
+
+The demo, `leafveins.outline`, is an article on saving seeds from an invented American almanac. Its script pinches the page into the leaf with two fingers, slides down to the fourth vein and lets go, drags the button up and back, and scrolls to the top.
+
+```kotlin
+val state = remember { LeafVeinsState() }
+LeafVeinsArticle(article, state)
+```
+
 ## Pepper’s ghost view in room (`core/presentation/components/peppersghost/`)
 
 ![](docs/media/peppersghost.room.gif)
@@ -1847,7 +1913,7 @@ The star stickers' sheet is printed in [JetBrains Mono](https://github.com/JetBr
 The locket's engraving is in [Great Vibes](https://github.com/googlefonts/great-vibes), Copyright 2015 The Great Vibes Pro Project Authors, and [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant), Copyright 2015 the Cormorant Project Authors (SIL Open Font License 1.1, licences bundled at `composeApp/src/commonMain/composeResources/files/licenses/`; Cormorant Garamond Italic is a static instance, at weight 500, of the variable font).
 The zipper's tag letter is set in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; a static instance, at weight 700, of the variable font).
 The paper fans' answers are printed in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; static instances, at weights 400 and 700, of the variable font).
-The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans.
+The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans. The leaf's article uses them too, with a static instance at weight 500 for its title.
 
 The charcoal rubbing's plaque is cast in [Cinzel](https://github.com/NDISCOVER/Cinzel), Copyright 2020 The Cinzel Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Cinzel-OFL.txt`).
 
