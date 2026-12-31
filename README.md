@@ -78,6 +78,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar) | `punchedcalendar` | `punchedcalendar.repeat` | An event's repeat setting as a January page on a light box: fold the month into one week, punch a day through every layer, open it and the holes are the dates |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -141,6 +142,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1602,6 +1604,26 @@ val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
 ```
 
+## Punched calendar repeat (`core/presentation/components/punchedcalendar/`)
+
+![](docs/media/punchedcalendar.repeat.gif)
+
+The repeat setting of a new event, as a January page standing on a light box. Pull the month up and it folds along its week lines into one week; press a day and a punch goes through every layer; pull it open and the holes are the dates, with lamplight coming through them. The holes are the rule, and the sentence above the page reads it back.
+
+- **One punch, every week.** A skipped date is a tap on its hole, or a punched dot dragged off the ledge back into one. Rub across the folded stack and the paper mends.
+- **Every 2 weeks.** The creases move so that the folds are two weeks tall, starting from the event's own week. The old holes stay until the next punch mends them.
+- **One date.** With no holes, a tap on a date moves the event there and a pencil ring follows.
+- **Light and paper.** On Android 13 and later, and on iOS, a shader bends each panel, lights it from behind and lets the lamp through the holes. Older Android draws the same folds from flat pieces.
+- **Screen readers and keys.** Fold, the two sizes, the days of the stack, every hole and every date are controls of their own, clearing the rule is an action on the page, and each change is announced. A back swipe opens a folded page with the finger.
+- **Reduced motion.** The page folds, the dots move and the words change at once.
+
+The demo, `punchedcalendar.repeat`, is a pottery class on Tuesday, January 5. Its script folds the month, punches Tuesday, opens the page, skips Jan 19, changes to every 2 weeks, punches again, drops a dot back into a hole, rubs the holes away and unfolds.
+
+```kotlin
+val page = remember { PunchedCalendarState(CalendarCell(week = 1, day = 2)) }
+PunchedCalendarRepeat(page, title = "Pottery class", time = "6 PM")
+```
+
 ## Moodboard: native on both platforms (`moodboard/`)
 
 ![](docs/media/moodboard.showcase.gif)
@@ -1824,6 +1846,8 @@ The locket's engraving is in [Great Vibes](https://github.com/googlefonts/great-
 The zipper's tag letter is set in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; a static instance, at weight 700, of the variable font).
 The paper fans' answers are printed in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; static instances, at weights 400 and 700, of the variable font).
 The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans.
+
+The punched calendar's page is set in [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), Copyright 2022 The Bricolage Grotesque Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/BricolageGrotesque-OFL.txt`; static instances at weights 600 and 700), and the event around it in the bookshelf's Instrument Sans.
 
 The charcoal rubbing's plaque is cast in [Cinzel](https://github.com/NDISCOVER/Cinzel), Copyright 2020 The Cinzel Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Cinzel-OFL.txt`).
 

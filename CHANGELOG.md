@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Punched calendar repeat** (`punchedcalendar`): an event's repeat setting as a calendar page you fold into one week and punch. Every week or every 2 weeks, dates skipped by tapping a hole or dropping its dot back in, holes rubbed away, a lamp behind the paper drawn by a shader (flat pieces before Android 13), controls for screen readers and keys, a back swipe that opens the page, and sounds.
+
 ### Changed
 
 - **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.
