@@ -447,7 +447,7 @@ internal class GeodeSkinMesh {
 private const val DiscSide = 128
 private const val DiscReach = 1.35f
 private const val LightSide = 128
-private const val LightReach = 2.6f
+private const val ThrownReach = 2.6f
 private const val VignetteSide = 32
 private const val HeartRadius = 102f
 
@@ -488,14 +488,14 @@ private fun noise(x: Float, y: Float): Float {
 }
 
 // The light an open stone throws on the sand beside one half, at rest: the shader's rays, around
-// an ellipse with LightReach of its radius to each side of the picture's middle.
+// an ellipse with ThrownReach of its radius to each side of the picture's middle.
 private fun thrownLight(): ImageBitmap {
     val spinX = GeodeLight.Rest.x * .5f
     val spinY = -GeodeLight.Rest.y * .5f
     return imageBitmapOf(
         IntArray(LightSide * LightSide) {
-            val x = ((it % LightSide + .5f) / LightSide * 2f - 1f) * LightReach
-            val y = ((it / LightSide + .5f) / LightSide * 2f - 1f) * LightReach
+            val x = ((it % LightSide + .5f) / LightSide * 2f - 1f) * ThrownReach
+            val y = ((it / LightSide + .5f) / LightSide * 2f - 1f) * ThrownReach
             val ox = x * 1.06f
             val oy = y * 1.06f * GeodeShape.Depth
             val length = hypot(ox, oy)
@@ -506,7 +506,7 @@ private fun thrownLight(): ImageBitmap {
             val n3 = noise(dx * 3.1f + dy * 1.7f + spinX, length * 3f + spinY)
             val ray = smoothStep(.45f, .95f, n1) * .7f + smoothStep(.55f, 1f, n2) * .6f * n3
             val from = hypot(x, y)
-            val fall = exp(-max(0f, from - .95f) * 3f) * (1f - smoothStep(2f, LightReach, from))
+            val fall = exp(-max(0f, from - .95f) * 3f) * (1f - smoothStep(2f, ThrownReach, from))
             val warm = smoothStep(.35f, .65f, n3)
             // .45 is what the shader's multiple of the dusk sand comes to.
             val r = (lerp(.80f, 1f, warm) * ray * .9f + .52f * .40f) * fall * .45f
@@ -595,6 +595,18 @@ internal class GeodeStoneSimple(private val maps: GeodeSimpleMaps) {
 
     private val faces = maps.faces.map { Paint().apply { shader = smoothImageShader(it) } }
     private val veil = Paint()
+    private val hole = Paint()
+    private val holePath = Path()
+    // Each crystal's outline with its sides, in the face picture's px.
+    private val holes =
+        GeodeShape.crystals.map { crystal ->
+            geodeCutPolygon(crystal.planes, GeodeBevel).map {
+                Offset(
+                    FaceAcross + (crystal.center.x + it.x) * FaceTexels,
+                    FaceDown + (crystal.center.y + it.y) * FaceTexels,
+                )
+            }
+        }
     private val glow = warmGlow()
     private val weights = FloatArray(GeodeFaceLights.size)
     private val rims = Array(2) { FloatArray(GeodeRimPoints * 2) }
@@ -694,8 +706,8 @@ internal class GeodeStoneSimple(private val maps: GeodeSimpleMaps) {
 
     private fun DrawScope.drawThrownLight(pose: GeodePose, tall: Float, apart: Float, lit: Float) {
         val tile = pose.tile
-        val wide = 2f * LightReach * 1.06f * pose.unit / LightSide
-        val high = 2f * LightReach * tall * 1.06f * pose.unit / LightSide
+        val wide = 2f * ThrownReach * 1.06f * pose.unit / LightSide
+        val high = 2f * ThrownReach * tall * 1.06f * pose.unit / LightSide
         for (half in Halves) {
             clipRect(
                 left = tile.left,
@@ -828,6 +840,7 @@ internal class GeodeStoneSimple(private val maps: GeodeSimpleMaps) {
                         )
                     canvas.drawPath(facePath, veil)
                 }
+                drawHole(canvas, frame, half, bright, show)
                 if (frame.spill > 0f) {
                     // In the shader's measure: from the face's middle, its depth counted as wide.
                     val middle = FaceDown + half * GeodeShape.Depth * FaceTexels
@@ -842,6 +855,27 @@ internal class GeodeStoneSimple(private val maps: GeodeSimpleMaps) {
                 canvas.restore()
             }
         }
+    }
+
+    // Bare amethyst where the lifted crystal was.
+    private fun drawHole(
+        canvas: Canvas,
+        frame: GeodeStoneFrame,
+        half: Int,
+        bright: Float,
+        show: Float,
+    ) {
+        val out = smoothStep(0f, .35f, frame.lift)
+        if (out <= 0f || frame.lifted < 0) return
+        val crystal = GeodeShape.crystals[frame.lifted]
+        if ((if (crystal.half == 0) -1 else 1) != half) return
+        holePath.reset()
+        holes[frame.lifted].forEachIndexed { i, corner ->
+            if (i == 0) holePath.moveTo(corner.x, corner.y) else holePath.lineTo(corner.x, corner.y)
+        }
+        holePath.close()
+        hole.color = Color(.145f * bright, .072f * bright, .25f * bright, .92f * out * show)
+        canvas.drawPath(holePath, hole)
     }
 
     // The outline as a path, from (x, y) in steps of (perX, perY) of the picture's px.

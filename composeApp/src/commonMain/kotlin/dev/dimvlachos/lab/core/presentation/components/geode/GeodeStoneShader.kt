@@ -14,8 +14,8 @@ import kotlin.math.sqrt
 
 // Texels of the crystal maps in one stone unit.
 private const val MapTexels = 443f
-private const val LightHeight = .82f
-private const val LightReach = 1.3f
+internal const val LightHeight = .82f
+internal const val LightReach = 1.3f
 private const val CrystalCount = 10
 private const val PebbleCount = 7
 
@@ -41,7 +41,7 @@ private val PebblePlaces =
     )
 
 // Four of a crystal's eight slanted sides in each table.
-private val LowSides =
+internal val LowSides =
     floatArrayOf(
         .21094f,
         .76562f,
@@ -85,7 +85,7 @@ private val LowSides =
         .01953f,
     )
 
-private val HighSides =
+internal val HighSides =
     floatArrayOf(
         .44923f,
         .30273f,
@@ -265,6 +265,60 @@ internal class GeodeStoneShader(private val shader: PixelShader) {
         }
     }
 }
+
+// The light on a photo crystal, shared by the stone and the lifted crystal, which each say how a
+// photo is read.
+internal const val GeodeGemSource =
+    """
+float3 env(float3 r, float3 L) {
+    float up = 0.5 - 0.5 * r.y;
+    float3 e = mix(float3(0.10, 0.06, 0.15), float3(0.50, 0.45, 0.60), up * up);
+    e += float3(1.25, 1.08, 0.84) * pow(max(dot(r, L), 0.0), 26.0) * 1.5;
+    e += float3(0.95, 0.55, 0.42) * 0.4
+        * pow(max(dot(r, normalize(float3(-L.x, -L.y * 0.4 + 0.3, 0.7))), 0.0), 9.0);
+    return e;
+}
+
+// One face of a photo crystal: ft 0 is the flat front, anything else a slanted side. flatten goes to
+// 1 as a front becomes a plain photo. The alpha is 0 where there is no photo.
+float4 gem(float id, float ft, float k, float2 uv, float2 kn, float3 N, float3 V, float3 L,
+    float rn, float ed, float lod, float flatten) {
+    float3 R = reflect(-V, N);
+    float nv = max(dot(N, V), 0.0);
+    float F = 0.045 + 0.6 * pow(max(1.0 - nv, 0.0), 4.0);
+    float3 e = env(R, L);
+    float df = max(dot(N, L), 0.0);
+    if (ft < 0.5) {
+        float2 off = N.xy * 0.10 * (1.0 - flatten);
+        float2 split = ((uv - 0.5) * 0.022 + N.xy * 0.012) * (1.0 - flatten);
+        float4 mid = photoBetween(id, uv + off, lod);
+        float3 q = float3(photoBetween(id, uv + off - split, lod).r, mid.g,
+            photoBetween(id, uv + off + split, lod).b);
+        float2 w = float2(dot(uv, float2(0.8, 0.6)), dot(uv, float2(-0.55, 0.83)));
+        float flaw = (1.0 - smoothstep(0.0, 0.02, abs(fract(w.x * 1.3 + rn * 3.0) - 0.5) - 0.016))
+            * 0.10
+            + (1.0 - smoothstep(0.0, 0.5, abs(fract(w.y * 0.9 + rn * 5.0) - 0.5))) * 0.06;
+        float3 g = q * (0.86 + 0.46 * df) + float3(0.80, 0.70, 1.0) * flaw * df;
+        g += e * F * 0.8;
+        g += float3(1.0, 0.93, 0.82) * 0.20 * smoothstep(0.95, 1.0, dot(R, L));
+        g += ed * float3(0.95, 0.86, 1.0) * (0.18 + 0.5 * df);
+        return float4(mix(g, q, flatten), mid.a);
+    }
+    float2 m = uv - kn * (0.30 + 0.22 * k);
+    m = mix(m, float2(1.0 - m.x, m.y), step(0.5, k));
+    float2 split = kn * 0.03;
+    float4 mid = photoSmallAt(id, m);
+    float3 q = float3(photoSmallAt(id, m - split).r, mid.g, photoSmallAt(id, m + split).b);
+    float3 body = mix(q * 1.15,
+        float3(0.62, 0.46, 0.88) * (dot(q, float3(0.33)) * 0.9 + 0.28), 0.42);
+    float inside = pow(max(dot(reflect(refract(-V, N, 0.66),
+        normalize(float3(k - 0.5, rn - 0.5, 0.8))), float3(-L.xy, L.z)), 0.0), 2.0);
+    float3 g = body * (0.24 + 0.95 * df + 0.35 * inside);
+    g += e * F * 1.6 + float3(1.0, 0.95, 0.9) * 0.42 * pow(max(dot(R, L), 0.0), 18.0);
+    g += ed * float3(1.0, 0.93, 1.0) * (0.14 + 0.5 * df);
+    return float4(g, mid.a);
+}
+"""
 
 internal const val GeodeStoneSource =
     """
@@ -467,55 +521,7 @@ float3 sandColour(float2 u) {
     return s;
 }
 
-float3 env(float3 r, float3 L) {
-    float up = 0.5 - 0.5 * r.y;
-    float3 e = mix(float3(0.10, 0.06, 0.15), float3(0.50, 0.45, 0.60), up * up);
-    e += float3(1.25, 1.08, 0.84) * pow(max(dot(r, L), 0.0), 26.0) * 1.5;
-    e += float3(0.95, 0.55, 0.42) * 0.4
-        * pow(max(dot(r, normalize(float3(-L.x, -L.y * 0.4 + 0.3, 0.7))), 0.0), 9.0);
-    return e;
-}
-
-// One face of a photo crystal: ft 0 is the flat front, anything else a slanted side. The alpha is 0
-// where there is no photo.
-float4 gem(float id, float ft, float k, float2 uv, float2 kn, float3 N, float3 V, float3 L,
-    float rn, float ed, float lod) {
-    float3 R = reflect(-V, N);
-    float nv = max(dot(N, V), 0.0);
-    float F = 0.045 + 0.6 * pow(max(1.0 - nv, 0.0), 4.0);
-    float3 e = env(R, L);
-    float df = max(dot(N, L), 0.0);
-    if (ft < 0.5) {
-        float2 off = N.xy * 0.10;
-        float2 split = (uv - 0.5) * 0.022 + N.xy * 0.012;
-        float4 mid = photoBetween(id, uv + off, lod);
-        float3 q = float3(photoBetween(id, uv + off - split, lod).r, mid.g,
-            photoBetween(id, uv + off + split, lod).b);
-        float2 w = float2(dot(uv, float2(0.8, 0.6)), dot(uv, float2(-0.55, 0.83)));
-        float flaw = (1.0 - smoothstep(0.0, 0.02, abs(fract(w.x * 1.3 + rn * 3.0) - 0.5) - 0.016))
-            * 0.10
-            + (1.0 - smoothstep(0.0, 0.5, abs(fract(w.y * 0.9 + rn * 5.0) - 0.5))) * 0.06;
-        float3 g = q * (0.86 + 0.46 * df) + float3(0.80, 0.70, 1.0) * flaw * df;
-        g += e * F * 0.8;
-        g += float3(1.0, 0.93, 0.82) * 0.20 * smoothstep(0.95, 1.0, dot(R, L));
-        g += ed * float3(0.95, 0.86, 1.0) * (0.18 + 0.5 * df);
-        return float4(g, mid.a);
-    }
-    float2 m = uv - kn * (0.30 + 0.22 * k);
-    m = mix(m, float2(1.0 - m.x, m.y), step(0.5, k));
-    float2 split = kn * 0.03;
-    float4 mid = photoSmallAt(id, m);
-    float3 q = float3(photoSmallAt(id, m - split).r, mid.g, photoSmallAt(id, m + split).b);
-    float3 body = mix(q * 1.15,
-        float3(0.62, 0.46, 0.88) * (dot(q, float3(0.33)) * 0.9 + 0.28), 0.42);
-    float inside = pow(max(dot(reflect(refract(-V, N, 0.66),
-        normalize(float3(k - 0.5, rn - 0.5, 0.8))), float3(-L.xy, L.z)), 0.0), 2.0);
-    float3 g = body * (0.24 + 0.95 * df + 0.35 * inside);
-    g += e * F * 1.6 + float3(1.0, 0.95, 0.9) * 0.42 * pow(max(dot(R, L), 0.0), 18.0);
-    g += ed * float3(1.0, 0.93, 1.0) * (0.14 + 0.5 * df);
-    return float4(g, mid.a);
-}
-
+$GeodeGemSource
 half4 main(float2 p) {
     float2 halfTile = tile.zw * 0.5;
     float mask = 1.0 - smoothstep(-0.5 * px, 0.5 * px,
@@ -716,7 +722,7 @@ half4 main(float2 p) {
                         float4 g = gem(pid - 1.0, ft, k, uv,
                             normalize(N.xy / N.z + facet.xy + 0.0001), N, V, L,
                             ft < 0.5 ? facet.z : mark.g, ed,
-                            clamp(log2(384.0 * onePx / box.z), 0.0, 1.0));
+                            clamp(log2(384.0 * onePx / box.z), 0.0, 1.0), 0.0);
                         fc = mix(fc, g.rgb, show * g.a);
                     }
                     if (abs(pid - 1.0 - lifted) < 0.5) {
