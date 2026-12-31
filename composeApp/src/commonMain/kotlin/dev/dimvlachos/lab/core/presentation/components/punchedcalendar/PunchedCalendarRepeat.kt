@@ -828,6 +828,18 @@ private fun SaveButton(
     }
 }
 
+private fun segmentsWidth(stage: CalendarStage): Float =
+    footRight(stage) - stage.textLeft - FoldWidth - FootGap
+
+internal fun CalendarStage.sizeButton(everyOther: Boolean): Offset =
+    Offset(
+        textLeft + segmentsWidth(this) * if (everyOther) .75f else .25f,
+        footTop + FootHeight / 2,
+    )
+
+internal fun CalendarStage.foldButton(): Offset =
+    Offset(footRight(this) - FoldWidth / 2, footTop + FootHeight / 2)
+
 @Composable
 private fun Controls(
     state: PunchedCalendarState,
@@ -838,7 +850,7 @@ private fun Controls(
     onTouch: () -> Unit,
 ) {
     val width = footRight(stage) - stage.textLeft
-    val segments = width - FoldWidth - FootGap
+    val segments = segmentsWidth(stage)
     val thumb = remember { Animatable(if (state.everyOther) 1f else 0f) }
     LaunchedEffect(state.everyOther) {
         thumb.animateTo(

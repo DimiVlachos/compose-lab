@@ -1627,6 +1627,8 @@
     <string name="demo_snowfootprints">Snow footprints live location</string>
     <string name="demo_snowfootprints_description">Share where you are for an hour on a snowed-in town map: your friend’s boot prints fill as they age, and brushing the trail clear buys more time</string>
     <string name="demo_pianoroll">Piano roll listen</string>
+    <string name="demo_punchedcalendar">Punched calendar repeat</string>
+    <string name="demo_punchedcalendar_description">Set a repeating event by folding the month into one week and punching a day; open the page and the holes are the dates</string>
     <string name="demo_pianoroll_description">Listen to an article as a player-piano roll: the words run up the paper and punch into lit holes as they are read; drag back and the letters return</string>
     <string name="pianoroll_header">Lamplight Reader</string>
     <string name="pianoroll_listen">Listen</string>

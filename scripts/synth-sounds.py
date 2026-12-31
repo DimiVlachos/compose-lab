@@ -2619,6 +2619,34 @@ def pianoroll_clips(rate):
             for name, (clip, peak) in clips.items()}
 
 
+# ---------- Punched calendar repeat ----------
+
+
+def calendar_hiss(rng, rate, f0, f1, gain, dur, delay=0.0):
+    """The prototype's hiss(): paper noise through a band-pass gliding from f0 to f1, loudest a third in."""
+    return [0.0] * seconds(delay, rate) + lantern_air(rng, rate, "bandpass", f0, f1, gain, dur * 0.35, dur, 0.9)
+
+
+def calendar_clips(rng, rate):
+    """The punched calendar's clips, from the prototype's snd() recipes, softened like the rest."""
+
+    def paper(start, step, end):
+        return band_mix(*[(1.0, calendar_hiss(rng, rate, start + i * step, end, 0.013, 0.13, i * 0.075)) for i in range(4)])
+
+    clips = {
+        # Four brushes of paper, rising as the page folds and falling as it opens.
+        "punchedcalendar_fold": (paper(1500, 260, 2300), 0.2),
+        "punchedcalendar_open": (paper(2500, -260, 1300), 0.2),
+        "punchedcalendar_grab": (calendar_hiss(rng, rate, 2100, 1500, 0.012, 0.09), 0.13),
+        "punchedcalendar_stack": (band_mix((1.0, calendar_hiss(rng, rate, 900, 500, 0.03, 0.07)), (1.0, frost_tone(rate, 150, 90, 0.03, 0.09))), 0.3),
+        "punchedcalendar_cut": (band_mix((1.0, frost_tone(rate, 190, 70, 0.10, 0.13)), (1.0, calendar_hiss(rng, rate, 3400, 1500, 0.05, 0.05)), (1.0, frost_tone(rate, 2100, 2100, 0.012, 0.05, "sine", 0.012))), 0.42),
+        "punchedcalendar_tick": (calendar_hiss(rng, rate, 4200, 3000, 0.010, 0.03), 0.09),
+        "punchedcalendar_pat": (band_mix((1.0, calendar_hiss(rng, rate, 1700, 900, 0.022, 0.05)), (1.0, frost_tone(rate, 260, 180, 0.015, 0.06))), 0.2),
+        "punchedcalendar_pick": (calendar_hiss(rng, rate, 2600, 3300, 0.012, 0.05), 0.12),
+    }
+    return {name: soft_finish(soft_tilt(clip, rate, 4200), rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2814,6 +2842,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest partial, the top note's third, sits at 2.4 kHz.
     for name, clip in pianoroll_clips(soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the tick's, sits at 4.2 kHz.
+    for name, clip in calendar_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

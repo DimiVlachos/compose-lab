@@ -265,7 +265,15 @@ internal enum class Sound(val file: String) {
     PianoRollNote1("pianoroll_note_1"),
     PianoRollNote2("pianoroll_note_2"),
     PianoRollNote3("pianoroll_note_3"),
-    PianoRollOpen("pianoroll_open");
+    PianoRollOpen("pianoroll_open"),
+    PunchedCalendarFold("punchedcalendar_fold"),
+    PunchedCalendarOpen("punchedcalendar_open"),
+    PunchedCalendarGrab("punchedcalendar_grab"),
+    PunchedCalendarStack("punchedcalendar_stack"),
+    PunchedCalendarCut("punchedcalendar_cut"),
+    PunchedCalendarTick("punchedcalendar_tick"),
+    PunchedCalendarPat("punchedcalendar_pat"),
+    PunchedCalendarPick("punchedcalendar_pick");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

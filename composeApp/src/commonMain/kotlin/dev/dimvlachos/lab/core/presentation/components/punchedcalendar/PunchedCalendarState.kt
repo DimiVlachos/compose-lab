@@ -400,6 +400,11 @@ internal class PunchedCalendarState(val event: CalendarCell) {
         settle()
     }
 
+    fun iron() {
+        creaseTo = 0f
+        settle()
+    }
+
     fun toggleFold() {
         if (gesture != null || pinch != null) return
         val up = !(refold || goingUp)

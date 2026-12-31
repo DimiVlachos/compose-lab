@@ -38,6 +38,7 @@ import dev.dimvlachos.lab.pinholeroomdemo.PinholeRoomDemos
 import dev.dimvlachos.lab.planedemo.PlaneDemos
 import dev.dimvlachos.lab.popupdemo.PopUpDemos
 import dev.dimvlachos.lab.pullcorddemo.PullCordDemos
+import dev.dimvlachos.lab.punchedcalendardemo.PunchedCalendarDemos
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.demo_fog
 import dev.dimvlachos.lab.resources.demo_fog_description
@@ -123,7 +124,8 @@ internal object Catalog {
                     PinholeRoomDemos.all +
                     SingingGlassesDemos.all +
                     SnowFootprintsDemos.all +
-                    PianoRollDemos.all)
+                    PianoRollDemos.all +
+                    PunchedCalendarDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }
