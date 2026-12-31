@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Pepper’s ghost view in room** (`peppersghost`): a chair shop’s product page whose view in your room is the old stage trick. Lift the photo and a pane of glass follows at half its angle, reflecting the chair, see-through, into the room; lift on to raise the lamp and it turns solid, to be dragged over the floor and recoloured in four velvets; pull down and it goes back into the photo. A shader on Android 13+ and iOS, a simple version below. Synthesized grab, chime, thud, brush and slide sounds; actions and announcements for screen readers. The room is drawn: no camera or permission. Its demo is a made-up shop in Asheville.
+
 ### Changed
 
 - **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.
