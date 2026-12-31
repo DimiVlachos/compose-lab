@@ -1652,4 +1652,21 @@
     <string name="pianoroll_ended">End of the article</string>
     <string name="pianoroll_closed_at">Back in the article, at: %1$s</string>
     <string name="pianoroll_closed">Back in the article</string>
+    <string name="geode_title">Albums</string>
+    <string name="geode_count">%1$d albums</string>
+    <string name="geode_private">Private, %1$d photos</string>
+    <string name="geode_album">%1$s, %2$d photos</string>
+    <string name="geode_pebble">%1$s, 1 photo</string>
+    <string name="geode_open">Open private album</string>
+    <string name="geode_close">Close</string>
+    <string name="geode_new_album">New album</string>
+    <string name="geode_photo">%1$s, %2$s</string>
+    <string name="geode_put_back">Put the photo back</string>
+    <string name="geode_said_open">Private album open. %1$d photos</string>
+    <string name="geode_said_closed">Closed. %1$s, 1 photo</string>
+    <string name="geode_said_put_back">Photo back in its crystal</string>
+    <string name="geode_tab_photos">Photos</string>
+    <string name="geode_tab_albums">Albums</string>
+    <string name="geode_tab_shared">Shared</string>
+    <string name="geode_tab_search">Search</string>
 </resources>

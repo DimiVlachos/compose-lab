@@ -75,6 +75,12 @@ private const val PullShare = .40f
 private const val SpreadDp = 165f
 private const val LightDp = 130f
 
+private const val Crack = .035f
+// How far open a shut stone has to be taken to open: on letting go, or under two fingers.
+private const val OpensShut = .28f
+private const val PushedBack = .02f
+private const val ShortStep = 1f / 60f
+
 private const val TapDp = 10f
 private const val MoveDp = 9f
 private const val StillDp = 8f
@@ -104,8 +110,20 @@ private class Touch(
     var far: Float = 0f,
     val spread: Float = 0f,
     val traces: Boolean = true,
+    // Two fingers that set out on a shut stone: until the unlock says yes they only crack it.
+    val fromShut: Boolean = false,
+    asked: Boolean = false,
 ) {
     var kind by mutableStateOf(kind)
+
+    // One ask a touch, whatever the answer.
+    var asked by mutableStateOf(asked)
+
+    // Set while the stone eases from the crack to where the fingers have got to.
+    var catching = false
+
+    // The furthest open the fingers have had it: under this, letting go has pushed it back.
+    var peak = level
 }
 
 // Everything that moves: how far the stone is open, how far a photo is lifted, the light and the
@@ -155,6 +173,20 @@ internal class GeodeState(
     var full by mutableStateOf<ImageBitmap?>(null)
         private set
 
+    // The crystals have their pictures: the atlas, or without shaders the faces themselves.
+    var photosReady by mutableStateOf(false)
+        private set
+
+    // The unlock has said yes, and the stone has not been shut tight since.
+    var unlocked by mutableStateOf(false)
+        private set
+
+    // False where the crystals' pictures are already in the faces, so no atlas is to be decoded.
+    var drawsAtlas = true
+
+    // Called when a photo is dropped, for whatever draws them to let go of theirs.
+    var onForget: () -> Unit = {}
+
     // Where the stone and the photo are headed.
     var opened by mutableStateOf(false)
         private set
@@ -174,12 +206,18 @@ internal class GeodeState(
                 lifted -> GeodePhase.Lifted
                 opened -> GeodePhase.Open
                 checking -> GeodePhase.Checking
-                touch?.kind == GeodeGesture.Trace -> GeodePhase.Tracing
+                touch?.let { it.kind == GeodeGesture.Trace && !it.asked } == true ->
+                    GeodePhase.Tracing
                 else -> GeodePhase.Closed
             }
 
     val gesture: GeodeGesture?
         get() = touch?.kind
+
+    // How far down the stage a finger that moves the halves set out from, null with none.
+    val pushAt: Float?
+        get() =
+            touch?.takeIf { it.kind == GeodeGesture.Push || it.kind == GeodeGesture.Grab }?.from?.y
 
     private var openSpeed = 0f
     private var liftSpeed = 0f
@@ -200,6 +238,8 @@ internal class GeodeState(
     private var loading: Job? = null
     private var fetching: Job? = null
     private var opening = 0
+    private var shortSteps = 0
+    private var wide: Boolean? = null
     private val decoding = Mutex()
 
     private fun pose(layout: GeodeLayout) = geodePose(open, layout, rock)
@@ -249,6 +289,23 @@ internal class GeodeState(
             if (kind == GeodeGesture.Grab) openSpeed = 0f
             return true
         }
+        // A press while the unlock is being asked leaves the ring and the seam as they are.
+        if (checking) {
+            touch =
+                Touch(
+                    kind = GeodeGesture.Trace,
+                    id = id,
+                    from = at,
+                    wasOpen = false,
+                    level = open,
+                    start = open,
+                    time = millis,
+                    side = 0f,
+                    light = lightTo,
+                    asked = true,
+                )
+            return true
+        }
         val seam = seamUnits(at)
         seamAt = seam
         seamFrom = seam
@@ -291,6 +348,8 @@ internal class GeodeState(
                 side = 0f,
                 light = lightTo,
                 spread = (second - first).getDistance(),
+                fromShut = !opened && open <= .06f,
+                asked = checking || touch?.asked == true,
             )
     }
 
@@ -310,13 +369,17 @@ internal class GeodeState(
             val (first, second) = pointers.values.toList()
             val apart = (second - first).getDistance()
             steer(touch, (touch.start + (apart - touch.spread) / (SpreadDp * dp)), millis)
+            if (touch.fromShut && !touch.asked && !opened) {
+                touch.progress = (touch.level / OpensShut).coerceIn(0f, 1f)
+                if (touch.progress >= 1f) requestOpen(Crack)
+            }
             return
         }
         if (touch.id != id) return
         val moved = at - touch.from
         when (touch.kind) {
             GeodeGesture.Trace -> {
-                if (opened || checking) return
+                if (opened || checking || touch.asked) return
                 touch.far = maxOf(touch.far, moved.getDistance())
                 if (!touch.traces) return
                 touch.seam = seamUnits(at)
@@ -324,7 +387,7 @@ internal class GeodeState(
                 val share = abs(touch.seam - seamFrom) / TraceNeed
                 if (floor(share * 7f) > floor(touch.progress * 7f)) sound(GeodeSound.Tick)
                 touch.progress = share.coerceIn(0f, 1f)
-                if (touch.progress >= 1f) requestOpen(.035f)
+                if (touch.progress >= 1f) requestOpen(Crack)
             }
             GeodeGesture.Press -> {
                 if (moved.getDistance() < MoveDp * dp) return
@@ -369,6 +432,7 @@ internal class GeodeState(
         touch.velocity += ((to - touch.level) / seconds - touch.velocity) * share
         touch.time = millis
         touch.level = to
+        touch.peak = maxOf(touch.peak, to)
     }
 
     // Where the fingers leave the stone to go: a fast enough flick decides, else where it is.
@@ -380,13 +444,17 @@ internal class GeodeState(
                 speed > Fast -> true
                 speed < -Fast -> false
                 touch.wasOpen -> level > .72f
-                else -> level > .28f
+                else -> level > OpensShut
             }
         if (to && opened && !touch.wasOpen) return
+        // Refused: this touch has had its ask.
+        if (to && !opened && !checking && touch.asked) return
         if (to != opened) {
-            if (to) requestOpen(level) else close()
-        } else if (!to && open > .03f) {
-            sound(GeodeSound.Shut)
+            if (to) requestOpen(if (touch.fromShut) Crack else level) else close()
+        } else if (!to) {
+            // Pushed shut while the unlock is still being asked: it is not wanted any more.
+            if (checking && level < touch.peak - PushedBack) stopOpening()
+            if (open > .03f) sound(GeodeSound.Shut)
         }
     }
 
@@ -407,7 +475,7 @@ internal class GeodeState(
         this.touch = null
         val tap = (at - touch.from).getDistance() < TapDp * dp
         when (touch.kind) {
-            GeodeGesture.Trace -> if (!opened && !checking && touch.far < StillDp * dp) knock()
+            GeodeGesture.Trace -> if (!opened && !touch.asked && touch.far < StillDp * dp) knock()
             GeodeGesture.Press ->
                 if (tap) {
                     val layout = layout ?: return
@@ -460,30 +528,46 @@ internal class GeodeState(
     private fun requestOpen(holdAt: Float) {
         if (opened || checking) return
         wake()
+        touch?.asked = true
         checking = true
         checkingLevel = holdAt
         val number = ++opening
         unlocking = scope.launch {
-            val allowed = unlock()
-            if (allowed) snapshotFlow { ready }.first { it }
-            if (number != opening) return@launch
-            checking = false
-            if (allowed) crack(number) else knock()
-            wake()
+            try {
+                val allowed = unlock()
+                if (allowed) snapshotFlow { ready }.first { it }
+                if (number != opening) return@launch
+                checking = false
+                if (allowed) crack(number) else knock()
+            } finally {
+                // An unlock that throws must not leave the stone asking for ever.
+                if (number == opening) {
+                    checking = false
+                    wake()
+                }
+            }
         }
     }
 
     private fun crack(number: Int) {
         opened = true
+        unlocked = true
+        shortSteps = 2
+        touch?.let { it.catching = it.kind == GeodeGesture.Spread && it.fromShut }
         age = 0f
         sound(GeodeSound.Crack)
         emit(GeodeEvent.Haptic)
         say(GeodeLine.Opened)
-        if (photos != null) return
+        if (photosReady) return
+        if (!drawsAtlas) {
+            photosReady = true
+            return
+        }
         loading = scope.launch {
             val loaded = decoding.withLock { loadPhotos() }
             if (number == opening) {
                 photos = loaded
+                photosReady = loaded != null
                 wake()
             }
         }
@@ -510,12 +594,12 @@ internal class GeodeState(
     }
 
     fun show(crystal: Int) {
-        if (!opened || photos == null || crystal !in 0 until GeodeShape.crystals.size) return
+        if (!opened || !photosReady || crystal !in 0 until GeodeShape.crystals.size) return
         if (lift > .06f && selected != crystal) return
         if (selected != crystal) {
             lift = 0f
             liftSpeed = 0f
-            full = null
+            forgetFull()
         }
         selected = crystal
         lifted = true
@@ -565,6 +649,26 @@ internal class GeodeState(
         if (opened) wake()
     }
 
+    // Turned between tall and wide the stone shuts at once: the two lay it out differently.
+    fun stage(wide: Boolean): Boolean {
+        val turned = this.wide != null && this.wide != wide
+        this.wide = wide
+        if (turned) pause()
+        return turned
+    }
+
+    private fun forgetPhotos() {
+        photos = null
+        photosReady = false
+        photoShare = 0f
+        forgetFull()
+    }
+
+    private fun forgetFull() {
+        full = null
+        onForget()
+    }
+
     // Shut at once and forget the photos: the app has left the front.
     fun pause() {
         opening++
@@ -584,9 +688,9 @@ internal class GeodeState(
         liftSpeed = 0f
         rockSpeed = 0f
         selected = -1
-        photos = null
-        photoShare = 0f
-        full = null
+        unlocked = false
+        shortSteps = 0
+        forgetPhotos()
         trace = GeodeTrace()
         lightTo = GeodeLight.Rest
         lightNow = GeodeLight.Rest
@@ -606,6 +710,11 @@ internal class GeodeState(
 
     fun step(seconds: Float) {
         var left = seconds.coerceIn(0f, LongestStep)
+        // The crack's first frames do the most work, and a spring given all their time would jump.
+        if (shortSteps > 0 && left > 0f) {
+            left = minOf(left, ShortStep)
+            shortSteps--
+        }
         while (left > 1e-6f) {
             val h = minOf(left, SubStep)
             left -= h
@@ -617,16 +726,25 @@ internal class GeodeState(
         clock += h
         val touch = touch
         val kind = touch?.kind
-        val tracing = kind == GeodeGesture.Trace && !opened && !checking
+        val tracing = kind == GeodeGesture.Trace && !touch.asked && !opened && !checking
         val back = backLevel
         val target: Float
         val stiffness: Float
         when {
+            kind == GeodeGesture.Spread && touch.fromShut && !opened -> {
+                target =
+                    when {
+                        checking -> checkingLevel
+                        touch.asked -> 0f
+                        else -> Crack * smoothStep(.45f, 1f, touch.progress)
+                    }
+                stiffness = 12f
+            }
             kind == GeodeGesture.Push ||
                 kind == GeodeGesture.Grab ||
                 kind == GeodeGesture.Spread -> {
                 target = touch.level
-                stiffness = 30f
+                stiffness = if (touch.catching) 12f else 30f
             }
             back != null -> {
                 target = back
@@ -637,7 +755,7 @@ internal class GeodeState(
                 stiffness = 12f
             }
             tracing -> {
-                target = .035f * smoothStep(.45f, 1f, touch!!.progress)
+                target = Crack * smoothStep(.45f, 1f, touch!!.progress)
                 stiffness = 12f
             }
             else -> {
@@ -656,6 +774,7 @@ internal class GeodeState(
             openSpeed = speed
             settled = at == target && speed == 0f
         }
+        if (touch?.catching == true && abs(open - target) < .02f) touch.catching = false
         if (was > .02f && open <= .02f && !opened && kind != GeodeGesture.Trace) {
             if (clock - shutAt > .4f) {
                 shutAt = clock
@@ -664,15 +783,15 @@ internal class GeodeState(
             }
         }
         // Shut tight, the pictures are forgotten until the next unlock.
-        if (!opened && !checking && kind == null && open == 0f && photos != null) {
-            photos = null
-            photoShare = 0f
+        if (unlocked && !opened && !checking && kind == null && open == 0f) {
+            unlocked = false
+            forgetPhotos()
         }
         if (liftStep(h)) settled = false
         if (seamStep(h, touch, tracing)) settled = false
         if (rockStep(h)) settled = false
         if (lightStep(h, kind)) settled = false
-        if (photos != null && photoShare < 1f) {
+        if (photosReady && photoShare < 1f) {
             photoShare = if (reducedMotion) 1f else minOf(1f, photoShare + h / .3f)
             settled = false
         }
@@ -707,7 +826,7 @@ internal class GeodeState(
         }
         if (!lifted && lift == 0f && selected >= 0) {
             selected = -1
-            full = null
+            forgetFull()
             fetching?.cancel()
         }
         return lift != target || liftSpeed != 0f

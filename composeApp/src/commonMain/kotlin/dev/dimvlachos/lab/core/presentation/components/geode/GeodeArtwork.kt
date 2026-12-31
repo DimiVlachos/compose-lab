@@ -156,6 +156,22 @@ internal suspend fun loadGeodePhotos(
         )
     }
 
+// One picture at its own size: a cover, or the lifted photo.
+internal suspend fun loadGeodePicture(
+    file: String,
+    read: suspend (String) -> ByteArray = { Res.readBytes(it) },
+): ImageBitmap? =
+    withContext(Dispatchers.Default) {
+        try {
+            decode(read(file))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(e) { "A picture couldn't be read: $file" }
+            null
+        }
+    }
+
 @OptIn(ExperimentalResourceApi::class)
 private fun decode(bytes: ByteArray): ImageBitmap = bytes.decodeToImageBitmap().also { it.freeze() }
 

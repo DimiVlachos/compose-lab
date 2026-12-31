@@ -12,8 +12,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -31,6 +36,7 @@ class GeodeStateTest {
         private val test: TestScope,
         answer: suspend () -> Boolean = { true },
         private val wait: CompletableDeferred<Unit>? = null,
+        scope: CoroutineScope = test.backgroundScope,
     ) {
         val events = ArrayList<GeodeEvent>()
         var asked = 0
@@ -41,12 +47,12 @@ class GeodeStateTest {
 
         val state =
             GeodeState(
-                    test.backgroundScope,
+                    scope,
                     unlock = {
                         asked++
                         try {
                             answer()
-                        } catch (e: kotlinx.coroutines.CancellationException) {
+                        } catch (e: CancellationException) {
                             cancelled++
                             throw e
                         }
@@ -273,21 +279,67 @@ class GeodeStateTest {
     }
 
     @Test
-    fun spreadingOpensAndPinchingCloses() = runTest {
+    fun onlyAPushingFingerSaysWhereItIs() = runTest {
         val it = Fixture(this)
-        val middle = it.pose().center
-        val half = Offset(20f, 0f)
-        val wide = Offset(20f + 165f, 0f)
+        it.down(it.seam(-.75f))
+        assertNull(it.state.pushAt)
+        it.up(it.seam(-.75f))
+        it.settle()
+        it.openUp()
+        val from = it.pose().toScreen(Offset(0f, -1.2f))
 
-        it.down(middle - half)
-        it.down(middle + half, Other)
-        it.move(middle - half - Offset(82.5f, 0f), after = 200)
-        it.move(middle + half + Offset(82.5f, 0f), Other, after = 200)
+        it.down(from)
+        assertNull(it.state.pushAt)
+        it.move(from + Offset(0f, 12f))
+
+        assertEquals(from.y + 12f, it.state.pushAt)
+        it.up(from + Offset(0f, 12f))
+        assertNull(it.state.pushAt)
+    }
+
+    // Two fingers on the stone, taken this far apart from where they set out.
+    private fun Fixture.spread(by: Float) {
+        val middle = pose().center
+        down(middle - Offset(20f, 0f))
+        down(middle + Offset(20f, 0f), Other)
+        widen(by)
+    }
+
+    private fun Fixture.widen(by: Float) {
+        val middle = pose().center
+        move(middle - Offset(20f + by / 2f, 0f), after = 200)
+        move(middle + Offset(20f + by / 2f, 0f), Other, after = 200)
+    }
+
+    private fun Fixture.letBothGo() {
+        val middle = pose().center
+        up(middle - Offset(20f, 0f), after = 200)
+        up(middle + Offset(20f, 0f), Other)
+    }
+
+    @Test
+    fun spreadingOpensAndPinchingCloses() = runTest {
+        val answer = CompletableDeferred<Boolean>()
+        val it = Fixture(this, answer = { answer.await() })
+
+        it.spread(165f)
         it.run(1f)
-        assertEquals(1f, it.state.open, .02f)
+
+        assertEquals(1, it.asked, "asked while the fingers are down")
+        assertTrue(it.state.open in .03f..(.0351f), "${it.state.open}")
+        assertFalse(it.state.unlocked)
         assertEquals(0, it.decodes, "decoded before the unlock")
-        it.up(middle - half - Offset(82.5f, 0f), after = 200)
-        it.up(middle + wide, Other)
+
+        answer.complete(true)
+        var last = it.state.open
+        repeat(90) { _ ->
+            it.run(1f / 60f)
+            assertTrue(it.state.open - last < .09f, "a jump from $last to ${it.state.open}")
+            last = it.state.open
+        }
+        assertEquals(1f, it.state.open, .02f)
+        assertTrue(it.state.unlocked)
+        it.letBothGo()
         it.settle()
         assertEquals(1, it.asked)
         assertTrue(it.state.opened)
@@ -299,10 +351,204 @@ class GeodeStateTest {
         it.move(centre + Offset(10f, 0f), Other, after = 200)
         it.up(centre - Offset(10f, 0f), after = 200)
         it.up(centre + Offset(10f, 0f), Other)
+        it.run(.1f)
+        assertTrue(it.state.unlocked, "the header rolls back with the closing stone")
         it.settle()
 
         assertFalse(it.state.opened)
+        assertFalse(it.state.unlocked)
         assertEquals(0f, it.state.open)
+    }
+
+    @Test
+    fun aSmallSpreadCracksNothingAndAsksNothing() = runTest {
+        val it = Fixture(this)
+
+        it.spread(17f)
+        it.run(1f)
+        assertEquals(0f, it.state.open)
+        it.letBothGo()
+        it.settle()
+
+        assertEquals(0, it.asked)
+        assertEquals(0f, it.state.open)
+    }
+
+    @Test
+    fun aRefusedSpreadSettlesShutAndAsksOnce() = runTest {
+        val it = Fixture(this, answer = { false })
+
+        it.spread(100f)
+        it.run(2f)
+        assertEquals(0f, it.state.open, "shut with the fingers still down")
+        it.widen(165f)
+        it.run(1f)
+        assertEquals(0f, it.state.open)
+        it.letBothGo()
+        it.settle()
+
+        assertEquals(1, it.asked)
+        assertFalse(it.state.opened)
+        assertFalse(it.state.unlocked)
+        assertEquals(0, it.decodes)
+    }
+
+    @Test
+    fun aPinchBackWhileTheUnlockIsAskedCancelsIt() = runTest {
+        val answer = CompletableDeferred<Boolean>()
+        val it = Fixture(this, answer = { answer.await() })
+
+        it.spread(100f)
+        it.run(.5f)
+        assertEquals(1, it.asked)
+        it.widen(0f)
+        it.letBothGo()
+        answer.complete(true)
+        it.settle()
+
+        assertEquals(1, it.cancelled)
+        assertFalse(it.state.opened)
+        assertEquals(0f, it.state.open)
+    }
+
+    @Test
+    fun aRefusedTraceAsksOnlyOnceWhileTheFingerStaysDown() = runTest {
+        val it = Fixture(this, answer = { false })
+
+        it.down(it.seam(-.75f))
+        it.move(it.seam(.7f))
+        it.run(2f)
+        assertEquals(GeodeTrace(), it.state.trace, "the ring and the crack drain")
+        assertEquals(0f, it.state.open)
+        it.move(it.seam(-.7f))
+        it.move(it.seam(.7f))
+        it.run(1f)
+        assertEquals(1, it.asked)
+        assertEquals(GeodePhase.Closed, it.state.phase)
+        it.up(it.seam(.7f))
+        it.settle()
+
+        assertEquals(1, it.asked)
+        assertEquals(1, it.sounds.count { sound -> sound == GeodeSound.Knock })
+    }
+
+    @Test
+    fun aPressWhileTheUnlockIsAskedLeavesTheRingAlone() = runTest {
+        val answer = CompletableDeferred<Boolean>()
+        val it = Fixture(this, answer = { answer.await() })
+        it.trace()
+        it.run(1f)
+        val ring = it.state.trace
+
+        it.down(it.seam(0f))
+        it.run(1f / 60f)
+
+        assertEquals(ring, it.state.trace)
+        assertEquals(GeodePhase.Checking, it.state.phase)
+        it.up(it.seam(0f))
+        answer.complete(false)
+        it.settle()
+        assertEquals(1, it.asked)
+        assertEquals(1, it.sounds.count { sound -> sound == GeodeSound.Knock })
+    }
+
+    @Test
+    fun pushingACaughtStoneShutWhileTheUnlockIsAskedCancelsIt() = runTest {
+        val answer = CompletableDeferred<Boolean>()
+        var answers = 0
+        val it = Fixture(this, answer = { if (answers++ == 0) true else answer.await() })
+        it.openUp()
+        it.state.close()
+        it.run(.2f)
+        it.pushTo(.95f)
+        it.run(.5f)
+        assertEquals(GeodePhase.Checking, it.state.phase)
+
+        it.pushTo(.1f)
+
+        assertEquals(GeodePhase.Closed, it.state.phase)
+        assertEquals(1, it.cancelled)
+        answer.complete(true)
+        it.settle()
+        assertFalse(it.state.opened)
+        assertEquals(0f, it.state.open)
+    }
+
+    @Test
+    fun anUnlockThatThrowsIsNotLeftChecking() = runTest {
+        val thrown = ArrayList<Throwable>()
+        val scope =
+            CoroutineScope(
+                backgroundScope.coroutineContext +
+                    SupervisorJob(backgroundScope.coroutineContext[Job]) +
+                    CoroutineExceptionHandler { _, e -> thrown.add(e) },
+            )
+        val it = Fixture(this, answer = { error("no sensor") }, scope = scope)
+
+        it.state.openByClick()
+        it.settle()
+
+        assertEquals(listOf("no sensor"), thrown.map { e -> e.message })
+        assertEquals(GeodePhase.Closed, it.state.phase)
+        it.state.openByClick()
+        runCurrent()
+        assertEquals(2, it.asked)
+    }
+
+    @Test
+    fun itSaysWhenItForgetsAPhoto() = runTest {
+        val it = Fixture(this)
+        var forgets = 0
+        it.state.onForget = { forgets++ }
+        it.openUp()
+
+        fun said(what: String, after: () -> Unit) {
+            val before = forgets
+            after()
+            it.settle()
+            assertTrue(forgets > before, what)
+        }
+        it.state.show(3)
+        it.settle()
+        said("put back") { it.state.putBack() }
+        said("shut") { it.state.close() }
+        it.openUp()
+        said("paused") { it.state.pause() }
+    }
+
+    @Test
+    fun theSimpleVersionNeedsNoAtlas() = runTest {
+        val it = Fixture(this)
+        it.state.drawsAtlas = false
+
+        it.openUp()
+
+        assertEquals(0, it.decodes)
+        assertNull(it.state.photos)
+        assertTrue(it.state.photosReady)
+        assertEquals(1f, it.state.photoShare)
+        it.state.show(3)
+        it.settle()
+        assertEquals(GeodePhase.Lifted, it.state.phase)
+        assertEquals(1, it.decodes, "only the lifted photo")
+        it.state.close()
+        it.settle()
+        assertFalse(it.state.photosReady)
+    }
+
+    @Test
+    fun theFirstStepsAfterTheCrackAreShortOnes() = runTest {
+        val it = Fixture(this)
+        it.state.openByClick()
+        runCurrent()
+        assertTrue(it.state.opened)
+
+        it.state.step(.1f)
+        assertTrue(it.state.open < .01f, "${it.state.open}")
+        it.state.step(.1f)
+        assertTrue(it.state.open < .03f, "${it.state.open}")
+        it.state.step(.1f)
+        assertTrue(it.state.open > .1f, "${it.state.open}")
     }
 
     @Test
