@@ -176,6 +176,12 @@ private const val BackReach = .35f
 // Positions are in dp on the stage, times in seconds.
 @Stable
 internal class SunPrintState(messages: List<PrintMessage>) {
+    init {
+        require(messages.size <= PaperLook.Zones) {
+            "A sheet takes at most ${PaperLook.Zones} messages, not ${messages.size}"
+        }
+    }
+
     val items: List<SunPrintItem> = messages.mapIndexed { i, m -> SunPrintItem(i + 1, m) }
 
     var reducedMotion = false

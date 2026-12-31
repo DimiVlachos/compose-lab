@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -351,5 +352,73 @@ class SunPrintStateTest {
         assertEquals(listOf("fern", "quote", "wall"), state.chosen.map { it.message.id })
         assertEquals(sun, state.sun.x)
         assertTrue(state.chosen.all { it.placed != null })
+    }
+
+    @Test
+    fun noWaterOrHumSoundsAsThePaperIsPutAway() {
+        val pulled = testState().apply { printed() }
+        val left = testState().apply { paper() }
+        left.main()
+        left.run(4f)
+
+        for (state in listOf(pulled, left)) {
+            var loudest = 0f
+            state.goBack()
+            state.run(5f) { loudest = maxOf(loudest, state.flow, state.sweep) }
+            assertEquals(SunPrintPhase.Chat, state.phase)
+            assertEquals(0f, loudest)
+        }
+    }
+
+    @Test
+    fun aBackGestureStartsFromWhereTheSheetIs() {
+        val flying = testState()
+        flying.pick("wall")
+        flying.main()
+        flying.run(.6f)
+        val laid = flying.laying.x
+        assertTrue(laid > 0f && laid < .9f, "laid $laid")
+        flying.backProgress(0f)
+        assertEquals(laid, flying.laying.x)
+        flying.backProgress(1f)
+        assertTrue(flying.laying.x < laid)
+
+        val springing = testState().apply { printed() }
+        springing.drag(213f, 300f, 213f, 360f, ms = 900L)
+        springing.run(.1f)
+        val pulled = springing.pulled.x
+        assertTrue(pulled > 0f)
+        springing.backProgress(0f)
+        assertEquals(pulled, springing.pulled.x)
+        springing.backProgress(1f)
+        assertTrue(springing.pulled.x > pulled)
+    }
+
+    @Test
+    fun aSheetWhoseLastMessageIsLeavingTakesNoWater() {
+        val state = testState()
+        state.paper("wall")
+        state.main()
+        state.run(4f)
+
+        state.leaveOut(state.item("wall"), 1)
+        state.run(.1f)
+        state.main()
+        assertEquals(0f, state.rinse.to)
+        state.drag(213f, 130f, 213f, 450f, ms = 300L)
+        assertEquals(0f, state.rinse.to)
+        assertEquals(0f, state.rinse.x)
+        state.run(6f)
+
+        assertEquals(SunPrintPhase.Chat, state.phase)
+    }
+
+    @Test
+    fun aSheetTakesAtMostSevenMessages() {
+        val eight = TestMessages + PrintMessage("m7", "June", false, "One more")
+
+        val refused = assertFailsWith<IllegalArgumentException> { SunPrintState(eight) }
+
+        assertTrue("7" in refused.message.orEmpty(), refused.message.orEmpty())
     }
 }
