@@ -474,6 +474,35 @@ internal class LeafVeinsShape(
         out[5] = 0f
     }
 
+    fun placeAll(corners: FloatArray, z: Float, scroll: Float, density: Float, out: FloatArray) {
+        val across = zxOf(z)
+        val sequence = seqOf(z)
+        for (i in 0 until out.size / 2) {
+            val at = i * LeafCorner
+            out[2 * i] =
+                lerp(corners[at + 2] - corners[at + 5] * sequence, corners[at], across) * density
+            out[2 * i + 1] =
+                lerp(
+                    lerp(corners[at + 3], corners[at + 4], sequence),
+                    corners[at + 1] - scroll,
+                    z,
+                ) * density
+        }
+    }
+
+    fun cornerAt(x: Float, y: Float, out: FloatArray) {
+        val v = y - top
+        val dx = x - mx(v)
+        val t = (v - sweep(abs(dx))).coerceIn(0f, length)
+        val s = (dx / max(.01f, extent(t))).coerceIn(-1f, 1f)
+        out[0] = cx + s * cx
+        out[1] = lerp(-60f, page.length + 240f, t / length)
+        out[2] = x
+        out[3] = y
+        out[4] = top + t
+        out[5] = 0f
+    }
+
     // [s] runs from edge to edge, -1 to 1, and [down] from tip to tip.
     fun sheetCorner(s: Float, down: Float, out: FloatArray) {
         out[0] = cx + s * cx

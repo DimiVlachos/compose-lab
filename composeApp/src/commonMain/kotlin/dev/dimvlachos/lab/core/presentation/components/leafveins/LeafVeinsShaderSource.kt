@@ -78,7 +78,8 @@ internal const val LeafVeinsShaderSource =
         alpha = alpha * (1.0 - fine) + fine;
         colour = colour * (1.0 - thick) + thickInk * thick;
         alpha = alpha * (1.0 - thick) + thick;
-        return half4(colour, alpha);
+        // Android cuts a shader's colour off at its alpha, and Skia does not.
+        return half4(min(colour, float3(alpha)), alpha);
     }
     """
 
@@ -88,6 +89,9 @@ private const val Strips = 26
 // The sheet has a column more at each edge, clear, so its rim fades.
 private const val Columns = Strips + 3
 private const val RimPixels = 1.3f
+
+// The sheet's rows stand closer at the tips, where the outline turns fastest.
+internal fun sheetRow(even: Float): Float = lerp(even, .5f - .5f * cos(even * PI.toFloat()), .85f)
 
 // Owns [shader]: nothing else sets its uniforms.
 internal class LeafBlade(
@@ -113,8 +117,7 @@ internal class LeafBlade(
     init {
         val corner = FloatArray(LeafCorner)
         for (i in 0..Rows) {
-            val even = i / Rows.toFloat()
-            val down = lerp(even, .5f - .5f * cos(even * PI.toFloat()), .85f)
+            val down = sheetRow(i / Rows.toFloat())
             for (j in 0..Strips) {
                 shape.sheetCorner(j / Strips.toFloat() * 2f - 1f, down, corner)
                 corner.copyInto(sheet, (i * (Strips + 1) + j) * LeafCorner)

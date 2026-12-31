@@ -10,12 +10,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -52,12 +54,173 @@ internal class LeafMaps(
     val sapB: ImageBitmap,
 )
 
-internal class LeafBake(val venation: Venation, val maps: LeafMaps)
+internal class LeafBake(
+    val venation: Venation,
+    val box: LeafBox,
+    val mesh: LeafCellMesh,
+    val maps: LeafMaps?,
+    val laceMask: ImageBitmap?,
+)
 
 // Too slow for a frame: call it off the main thread, with [check] throwing when nobody waits.
-internal fun bakeLeaf(shape: LeafVeinsShape, check: () -> Unit = {}): LeafBake {
+internal fun bakeLeaf(
+    shape: LeafVeinsShape,
+    shaders: Boolean = true,
+    check: () -> Unit = {},
+): LeafBake {
     val venation = growLeafVeins(shape, check)
-    return LeafBake(venation, paintLeafMaps(shape, venation, check))
+    val box = leafBox(shape)
+    val mesh = meshLeafCells(shape, venation.cells)
+    check()
+    return LeafBake(
+        venation = venation,
+        box = box,
+        mesh = mesh,
+        maps = if (shaders) paintLeafMaps(shape, venation, check) else null,
+        laceMask = if (shaders) null else paintLaceMask(shape, venation, box, check),
+    )
+}
+
+internal class LeafCellMesh(
+    val vertices: Int,
+    val corners: FloatArray,
+    val cell: IntArray,
+    val indices: ShortArray,
+)
+
+// Further from its cell's centre than this, in cells, a corner belongs to the frame around the
+// points.
+private const val Farthest = 14f
+
+// Corners past the outline are pulled onto it, so the mesh needs no clip.
+internal fun meshLeafCells(shape: LeafVeinsShape, cells: LeafCells): LeafCellMesh {
+    val vertices = cells.starts[cells.count]
+    val corners = FloatArray(vertices * LeafCorner)
+    val cell = IntArray(vertices)
+    var triangles = 0
+    for (i in 0 until cells.count) triangles += cells.starts[i + 1] - cells.starts[i] - 2
+    val indices = ShortArray(triangles * 3)
+    val corner = FloatArray(LeafCorner)
+    var next = 0
+    for (i in 0 until cells.count) {
+        val from = cells.starts[i]
+        val to = cells.starts[i + 1]
+        val cx = cells.centres[2 * i]
+        val cy = cells.centres[2 * i + 1]
+        for (k in from until to) {
+            var x = cells.corners[2 * k]
+            var y = cells.corners[2 * k + 1]
+            val far = hypot(x - cx, y - cy)
+            if (far > Farthest) {
+                x = cx + (x - cx) * Farthest / far
+                y = cy + (y - cy) * Farthest / far
+            }
+            val v = (y - shape.top).coerceIn(0f, shape.length)
+            val middle = shape.mx(v)
+            val edge = max(0f, shape.hw(v))
+            shape.cornerAt(middle + (x - middle).coerceIn(-edge, edge), shape.top + v, corner)
+            corner.copyInto(corners, k * LeafCorner)
+            cell[k] = i
+        }
+        for (k in from + 1 until to - 1) {
+            indices[next++] = from.toShort()
+            indices[next++] = k.toShort()
+            indices[next++] = (k + 1).toShort()
+        }
+    }
+    return LeafCellMesh(vertices, corners, cell, indices)
+}
+
+internal class LeafCellFinder(private val cells: LeafCells) {
+    private var left = Float.MAX_VALUE
+    private var top = Float.MAX_VALUE
+    private val across: Int
+    private val down: Int
+    private val starts: IntArray
+    private val members = IntArray(cells.count)
+
+    init {
+        var right = -Float.MAX_VALUE
+        var bottom = -Float.MAX_VALUE
+        for (i in 0 until cells.count) {
+            left = min(left, cells.centres[2 * i])
+            right = max(right, cells.centres[2 * i])
+            top = min(top, cells.centres[2 * i + 1])
+            bottom = max(bottom, cells.centres[2 * i + 1])
+        }
+        across = ((right - left) / Square).toInt() + 1
+        down = ((bottom - top) / Square).toInt() + 1
+        starts = IntArray(across * down + 1)
+        for (i in 0 until cells.count) starts[square(i) + 1]++
+        for (s in 1 until starts.size) starts[s] += starts[s - 1]
+        val filled = starts.copyOf()
+        for (i in 0 until cells.count) members[filled[square(i)]++] = i
+    }
+
+    private fun square(i: Int): Int =
+        ((cells.centres[2 * i + 1] - top) / Square).toInt() * across +
+            ((cells.centres[2 * i] - left) / Square).toInt()
+
+    fun at(x: Float, y: Float): Int {
+        val column = floor((x - left) / Square).toInt().coerceIn(0, across - 1)
+        val row = floor((y - top) / Square).toInt().coerceIn(0, down - 1)
+        var found = 0
+        var least = Float.MAX_VALUE
+        var ring = 0
+        while (ring < max(across, down) && (ring < 2 || least > (ring - 1) * Square)) {
+            for (r in max(0, row - ring)..min(down - 1, row + ring)) {
+                for (c in max(0, column - ring)..min(across - 1, column + ring)) {
+                    if (max(abs(r - row), abs(c - column)) != ring) continue
+                    for (at in starts[r * across + c] until starts[r * across + c + 1]) {
+                        val i = members[at]
+                        val d = hypot(cells.centres[2 * i] - x, cells.centres[2 * i + 1] - y)
+                        if (d < least) {
+                            least = d
+                            found = i
+                        }
+                    }
+                }
+            }
+            ring++
+        }
+        return found
+    }
+
+    private companion object {
+        const val Square = 8f
+    }
+}
+
+// White, so that each cell can take its own text away. [atlas] has to be finished.
+internal fun paintLeafTextMask(
+    shape: LeafVeinsShape,
+    box: LeafBox,
+    atlas: LeafAtlas,
+): ImageBitmap {
+    val image = ImageBitmap(box.pixelsAcross(LaceScale), box.pixelsDown(LaceScale))
+    val canvas = Canvas(image)
+    val paint = atlas.paint()
+    val half = atlas.paint(half = true)
+    val corner = FloatArray(LeafCorner)
+    shape.page.lines.forEachIndexed { index, line ->
+        if (line.kind != LeafKind.Body || line.section < 0) return@forEachIndexed
+        val band = LeafBand(stationsOf(line), 2)
+        for (station in 0 until band.stations) {
+            for (side in 0..1) {
+                val a = station / (band.stations - 1f)
+                shape.lineCorner(index, a, side.toFloat(), corner)
+                val at = 2 * (station * 2 + side)
+                band.positions[at] = (corner[2] - box.x) * LaceScale
+                band.positions[at + 1] = (corner[3] - box.y) * LaceScale
+            }
+        }
+        val small = atlas.halved(index, band)
+        band.colours.fill(-1)
+        band.draw(canvas, if (small) half else paint, atlas.texCoords(index, small))
+    }
+    image.freeze()
+    image.prepareToDraw()
+    return image
 }
 
 internal fun paintLeafMaps(
@@ -87,39 +250,130 @@ internal fun paintLeafMaps(
     check()
     val lace = paintLace(shape, venation, box, check)
     check()
-    return LeafMaps(
-        box = box,
-        lace = lace,
-        tone = imageBitmapOf(tone, width, height),
-        sapA = imageBitmapOf(sapA, width, height),
-        sapB = imageBitmapOf(sapB, width, height),
-    )
+    val maps =
+        LeafMaps(
+            box = box,
+            lace = lace,
+            tone = imageBitmapOf(tone, width, height),
+            sapA = imageBitmapOf(sapA, width, height),
+            sapB = imageBitmapOf(sapB, width, height),
+        )
+    // Readied for the GPU on the bake's thread, or the first frame that draws them waits for it.
+    for (map in listOf(maps.lace, maps.tone, maps.sapA, maps.sapB)) map.prepareToDraw()
+    return maps
 }
 
-// How far each section has been read, as the warmer colour of its cells.
+internal fun goldOf(cells: LeafCells, cell: Int, read: FloatArray): Float {
+    val section = cells.section[cell]
+    if (section < 0) return 1f
+    val done = read[section]
+    val lean = (if (done >= 1f) .2f else 0f) - if (done <= 0f) .2f else 0f
+    return smooth(-.14f, .14f, done - cells.depth[cell] + lean)
+}
+
 internal fun paintLeafGold(
     box: LeafBox,
     venation: Venation,
     read: FloatArray,
-): ImageBitmap {
-    val cells = venation.cells
-    val width = box.pixelsAcross(GoldScale)
-    val height = box.pixelsDown(GoldScale)
-    val gold = IntArray(width * height) { Opaque }
-    for (cell in 0 until cells.count) {
-        val section = cells.section[cell]
-        val value =
-            if (section < 0) {
-                1f
-            } else {
-                val done = read[section]
-                val lean = (if (done >= 1f) .2f else 0f) - if (done <= 0f) .2f else 0f
-                smooth(-.14f, .14f, done - cells.depth[cell] + lean)
+): ImageBitmap = LeafGold(box, venation.cells).paint(read, FloatArray(venation.cells.count))
+
+// The coarse map of how gold the leaf is, and each cell's gold read back off it, so that its soft
+// edges are the cells' too. Which pixels a cell paints and reads never changes, so a new share
+// read costs one pass over each.
+internal class LeafGold(box: LeafBox, private val cells: LeafCells) {
+    private val width = box.pixelsAcross(GoldScale)
+    private val height = box.pixelsDown(GoldScale)
+    private val owner = IntArray(width * height) { -1 }
+    private val colours = IntArray(width * height)
+    private val byCell = IntArray(cells.count)
+    // Cell i reads the pixels from starts[i] until starts[i + 1], each by its weight.
+    private val starts = IntArray(cells.count + 1)
+    private var pixels = IntArray(cells.count * 8)
+    private var weights = FloatArray(cells.count * 8)
+    private var size = 0
+
+    init {
+        for (cell in 0 until cells.count) {
+            eachPixel(cells, cell, box, GoldScale, width, height) { owner[it] = cell }
+            val from = size
+            var whole = 0f
+            fun take(column: Int, row: Int, weight: Float) {
+                val pixel = row * width + column
+                for (i in from until size) {
+                    if (pixels[i] == pixel) {
+                        weights[i] += weight
+                        return
+                    }
+                }
+                if (size == pixels.size) {
+                    pixels = pixels.copyOf(size * 2)
+                    weights = weights.copyOf(size * 2)
+                }
+                pixels[size] = pixel
+                weights[size++] = weight
             }
-        val colour = rgb(value, 0f, 0f)
-        eachPixel(cells, cell, box, GoldScale, width, height) { gold[it] = colour }
+            // Between the four pixels around the place.
+            fun sample(x: Float, y: Float, area: Float) {
+                val u = ((x - box.x) * GoldScale - .5f).coerceIn(0f, width - 1f)
+                val v = ((y - box.y) * GoldScale - .5f).coerceIn(0f, height - 1f)
+                val left = u.toInt()
+                val top = v.toInt()
+                val right = min(left + 1, width - 1)
+                val bottom = min(top + 1, height - 1)
+                whole += area
+                take(left, top, area * (1f - (u - left)) * (1f - (v - top)))
+                take(right, top, area * (u - left) * (1f - (v - top)))
+                take(left, bottom, area * (1f - (u - left)) * (v - top))
+                take(right, bottom, area * (u - left) * (v - top))
+            }
+            eachPlace(cells, cell) { x, y, area -> sample(x, y, area) }
+            if (whole <= 0f) sample(cells.centres[2 * cell], cells.centres[2 * cell + 1], 1f)
+            for (i in from until size) weights[i] /= whole
+            starts[cell + 1] = size
+        }
     }
-    return imageBitmapOf(gold, width, height)
+
+    // A new bitmap each time, as a shader keeps the one it was given. Writes each cell's [gold].
+    fun paint(read: FloatArray, gold: FloatArray): ImageBitmap {
+        for (cell in 0 until cells.count) byCell[cell] = byteOf(goldOf(cells, cell, read))
+        for (i in owner.indices) {
+            val cell = owner[i]
+            colours[i] = Opaque or ((if (cell < 0) 0 else byCell[cell]) shl 16)
+        }
+        for (cell in 0 until cells.count) {
+            var sum = 0f
+            for (i in starts[cell] until starts[cell + 1]) {
+                sum += weights[i] * (colours[pixels[i]] shr 16 and 255)
+            }
+            gold[cell] = sum / 255f
+        }
+        return imageBitmapOf(colours, width, height)
+    }
+}
+
+// Three places in each of the cell's triangles, each leaning towards one of its corners and
+// carrying the triangle's area.
+internal inline fun eachPlace(
+    cells: LeafCells,
+    cell: Int,
+    place: (x: Float, y: Float, area: Float) -> Unit,
+) {
+    val from = cells.starts[cell]
+    val to = cells.starts[cell + 1]
+    val cx = cells.centres[2 * cell]
+    val cy = cells.centres[2 * cell + 1]
+    var last = to - 1
+    for (i in from until to) {
+        val ax = cells.corners[2 * last]
+        val ay = cells.corners[2 * last + 1]
+        val bx = cells.corners[2 * i]
+        val by = cells.corners[2 * i + 1]
+        last = i
+        val area = abs((ax - cx) * (by - cy) - (bx - cx) * (ay - cy))
+        place((4f * cx + ax + bx) / 6f, (4f * cy + ay + by) / 6f, area)
+        place((cx + 4f * ax + bx) / 6f, (cy + 4f * ay + by) / 6f, area)
+        place((cx + ax + 4f * bx) / 6f, (cy + ay + 4f * by) / 6f, area)
+    }
 }
 
 private fun byteOf(value: Float): Int = (value.coerceIn(0f, 1f) * 255f).roundToInt()
@@ -189,6 +443,38 @@ private fun paintLace(
 ): ImageBitmap {
     val width = box.pixelsAcross(LaceScale)
     val height = box.pixelsDown(LaceScale)
+    val pixels = drawLaceLines(shape, venation, box, check)
+    paintSwell(shape, box, pixels, width, height, check)
+    return imageBitmapOf(pixels, width, height)
+}
+
+private fun paintLaceMask(
+    shape: LeafVeinsShape,
+    venation: Venation,
+    box: LeafBox,
+    check: () -> Unit,
+): ImageBitmap {
+    check()
+    val pixels = drawLaceLines(shape, venation, box, check)
+    for (i in pixels.indices) {
+        // The two lines over one another, as strong as the shader makes them on a bare cell.
+        val fine = (pixels[i] shr 16 and 255) / 255f * .8f
+        val main = (pixels[i] shr 8 and 255) / 255f * .88f
+        pixels[i] = (byteOf(1f - (1f - fine) * (1f - main)) shl 24) or 0xFFFFFF
+    }
+    return imageBitmapOf(pixels, box.pixelsAcross(LaceScale), box.pixelsDown(LaceScale)).also {
+        it.prepareToDraw()
+    }
+}
+
+private fun drawLaceLines(
+    shape: LeafVeinsShape,
+    venation: Venation,
+    box: LeafBox,
+    check: () -> Unit,
+): IntArray {
+    val width = box.pixelsAcross(LaceScale)
+    val height = box.pixelsDown(LaceScale)
     val image = ImageBitmap(width, height)
     val canvas = Canvas(image)
     canvas.drawRect(
@@ -202,11 +488,21 @@ private fun paintLace(
     canvas.translate(-box.x, -box.y)
 
     val lace = venation.lace
-    val bins = (0 until lace.count).groupBy { (lace.widths[it] * 12f).roundToInt() }
-    for ((bin, edges) in bins) {
-        val points = FloatArray(edges.size * 4)
-        edges.forEachIndexed { i, edge ->
-            lace.ends.copyInto(points, i * 4, edge * 4, edge * 4 + 4)
+    val binOf = IntArray(lace.count) { (lace.widths[it] * 12f).roundToInt() }
+    var widest = 0
+    for (bin in binOf) widest = max(widest, bin)
+    val inBin = IntArray(widest + 1)
+    val bins = IntArray(widest + 1)
+    var used = 0
+    for (bin in binOf) if (inBin[bin]++ == 0) bins[used++] = bin
+    for (b in 0 until used) {
+        val bin = bins[b]
+        val points = FloatArray(inBin[bin] * 4)
+        var filled = 0
+        for (edge in 0 until lace.count) {
+            if (binOf[edge] != bin) continue
+            lace.ends.copyInto(points, filled, edge * 4, edge * 4 + 4)
+            filled += 4
         }
         val wide = bin / 12f
         val red = byteOf(.50f + wide * .45f)
@@ -261,10 +557,7 @@ private fun paintLace(
     }
     check()
 
-    val pixels = IntArray(width * height)
-    image.readPixels(pixels)
-    paintSwell(shape, box, pixels, width, height, check)
-    return imageBitmapOf(pixels, width, height)
+    return IntArray(width * height).also { image.readPixels(it) }
 }
 
 // Into the blue: how far down the stretch between two side veins each pixel lies, which the shader
@@ -277,10 +570,7 @@ private fun paintSwell(
     height: Int,
     check: () -> Unit,
 ) {
-    val sides =
-        List(2) { q ->
-            shape.veins.filterIndexed { i, _ -> i % 2 == q }.map { it.t }.toFloatArray()
-        }
+    val sides = sideRows(shape)
     for (row in 0 until height) {
         if (row % 128 == 0) check()
         val v = (row + .5f) / LaceScale + box.y - shape.top
@@ -288,20 +578,27 @@ private fun paintSwell(
         for (column in 0 until width) {
             val dx = (column + .5f) / LaceScale + box.x - middle
             val t = v - shape.sweep(min(abs(dx), shape.half))
-            var above = -40f
-            var below = shape.length
-            for (vein in sides[if (dx < 0f) 0 else 1]) {
-                if (t >= vein) {
-                    above = vein
-                } else {
-                    below = vein
-                    break
-                }
-            }
-            val u = ((t - above) / (below - above)).coerceIn(0f, 1f)
-            val swell = cos(PI.toFloat() * u) * smooth(0f, .05f, u)
+            val swell = swellAt(sides[if (dx < 0f) 0 else 1], shape.length, t)
             val at = row * width + column
             pixels[at] = (pixels[at] and 0xFF.inv()) or Opaque or byteOf(.5f + .5f * swell)
         }
     }
+}
+
+internal fun sideRows(shape: LeafVeinsShape): Array<FloatArray> =
+    Array(2) { q -> shape.veins.filterIndexed { i, _ -> i % 2 == q }.map { it.t }.toFloatArray() }
+
+internal fun swellAt(rows: FloatArray, length: Float, t: Float): Float {
+    var above = -40f
+    var below = length
+    for (vein in rows) {
+        if (t >= vein) {
+            above = vein
+        } else {
+            below = vein
+            break
+        }
+    }
+    val u = ((t - above) / (below - above)).coerceIn(0f, 1f)
+    return cos(PI.toFloat() * u) * smooth(0f, .05f, u)
 }

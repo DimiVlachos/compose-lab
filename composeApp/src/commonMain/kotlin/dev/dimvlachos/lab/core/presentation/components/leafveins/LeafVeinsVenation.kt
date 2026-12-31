@@ -292,6 +292,67 @@ private class Flow(
 
 private class Major(val major: LeafMajor, val first: Int, val nodes: Int)
 
+// The nodes from [from] on, in squares of [reach], so that looking for one within reach reads
+// nine squares and not every node.
+private class NodeBins(
+    private val x: DoubleArray,
+    private val y: DoubleArray,
+    from: Int,
+    private val reach: Double,
+) {
+    private var left = Double.MAX_VALUE
+    private var top = Double.MAX_VALUE
+    private val across: Int
+    private val down: Int
+    private val starts: IntArray
+    private val nodes = IntArray(x.size - from)
+
+    init {
+        var right = -Double.MAX_VALUE
+        var bottom = -Double.MAX_VALUE
+        for (i in from until x.size) {
+            left = min(left, x[i])
+            right = max(right, x[i])
+            top = min(top, y[i])
+            bottom = max(bottom, y[i])
+        }
+        across = ((right - left) / reach).toInt() + 1
+        down = ((bottom - top) / reach).toInt() + 1
+        starts = IntArray(across * down + 1)
+        for (i in from until x.size) starts[bin(i) + 1]++
+        for (b in 1 until starts.size) starts[b] += starts[b - 1]
+        val filled = starts.copyOf()
+        for (i in from until x.size) nodes[filled[bin(i)]++] = i
+    }
+
+    private fun bin(i: Int): Int =
+        ((y[i] - top) / reach).toInt() * across + ((x[i] - left) / reach).toInt()
+
+    // The nearest node of the squares round (px, py), the first of equals, or -1. A node within
+    // reach is always among them.
+    fun nearest(px: Double, py: Double): Int {
+        val column = floor((px - left) / reach).toInt()
+        val row = floor((py - top) / reach).toInt()
+        var least = 1e9
+        var found = -1
+        for (r in max(0, row - 1)..min(down - 1, row + 1)) {
+            for (c in max(0, column - 1)..min(across - 1, column + 1)) {
+                for (at in starts[r * across + c] until starts[r * across + c + 1]) {
+                    val i = nodes[at]
+                    val dx = x[i] - px
+                    val dy = y[i] - py
+                    val d = dx * dx + dy * dy
+                    if (d < least || (d == least && i < found)) {
+                        least = d
+                        found = i
+                    }
+                }
+            }
+        }
+        return found
+    }
+}
+
 private fun seeds(shape: LeafVeinsShape, spacing: Float, random: LeafRandom): DoubleArray {
     var xy = DoubleArray(4096)
     var size = 0
@@ -422,20 +483,8 @@ internal fun growLeafVeins(shape: LeafVeinsShape, check: () -> Unit = {}): Venat
     }
     for ((a, b) in joins) ways.add(a, b, 1.0)
 
-    fun nearest(x: Double, y: Double): Int {
-        var least = 1e9
-        var found = nt
-        for (i in nt until nodes) {
-            val dx = nx[i] - x
-            val dy = ny[i] - y
-            val d = dx * dx + dy * dy
-            if (d < least) {
-                least = d
-                found = i
-            }
-        }
-        return found
-    }
+    val reach = spacing * .8
+    val near = NodeBins(nx, ny, nt, reach)
 
     check()
     var edgeNodes = IntArray(nt * 5)
@@ -475,11 +524,13 @@ internal fun growLeafVeins(shape: LeafVeinsShape, check: () -> Unit = {}): Venat
                 margin += (ny[i] + (ny[o] - ny[i]) * low).toFloat()
             }
         }
-        val k = nearest(nx[i], ny[i])
-        val d = hypot(nx[k] - nx[i], ny[k] - ny[i])
-        if (d < spacing * .8) {
-            ways.add(i, k, d + .2)
-            edge(i, k)
+        val k = near.nearest(nx[i], ny[i])
+        if (k >= 0) {
+            val d = hypot(nx[k] - nx[i], ny[k] - ny[i])
+            if (d < reach) {
+                ways.add(i, k, d + .2)
+                edge(i, k)
+            }
         }
     }
 
@@ -570,16 +621,29 @@ private fun cells(
     var count = 0
     var size = 0
     var widest = 1f
+    var most = 0
+    for (i in 0 until n) most = max(most, first[i + 1] - first[i])
+    val angles = DoubleArray(most)
+    val sorted = IntArray(most)
     for (i in 0 until n) {
         val around = first[i + 1] - first[i]
         if (around < 3) continue
         val px = xy[2 * i]
         val py = xy[2 * i + 1]
-        val sorted =
-            round.copyOfRange(first[i], first[i + 1]).sortedBy {
-                atan2(triangles.centres[2 * it + 1] - py, triangles.centres[2 * it] - px)
+        for (k in 0 until around) {
+            val t = round[first[i] + k]
+            val angle = atan2(triangles.centres[2 * t + 1] - py, triangles.centres[2 * t] - px)
+            var j = k
+            while (j > 0 && angles[j - 1].compareTo(angle) > 0) {
+                angles[j] = angles[j - 1]
+                sorted[j] = sorted[j - 1]
+                j--
             }
-        for (t in sorted) {
+            angles[j] = angle
+            sorted[j] = t
+        }
+        for (k in 0 until around) {
+            val t = sorted[k]
             corners[size++] = triangles.centres[2 * t].toFloat()
             corners[size++] = triangles.centres[2 * t + 1].toFloat()
         }

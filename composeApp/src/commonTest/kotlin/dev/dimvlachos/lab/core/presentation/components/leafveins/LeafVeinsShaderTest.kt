@@ -32,9 +32,9 @@ private fun holds(x: FloatArray, y: FloatArray, px: Float, py: Float): Boolean {
 private class BladeBench {
     val shape = leafShapes(listOf(LeafSize(Width.toFloat(), Height.toFloat()))).single()
     val bake = bakeLeaf(shape)
-    val gold = paintLeafGold(bake.maps.box, bake.venation, Unread)
+    val gold = paintLeafGold(bake.box, bake.venation, Unread)
     val shader = assertNotNull(compilePixelShader(LeafVeinsShaderSource), "the shader compiles")
-    val blade = LeafBlade(shape, bake.maps, shader)
+    val blade = LeafBlade(shape, bake.maps!!, shader)
 
     fun frame(
         p: Float,
@@ -126,7 +126,7 @@ class LeafVeinsShaderTest {
 
     @Test
     fun theMapsAreOpaque() {
-        val maps = bench.bake.maps
+        val maps = bench.bake.maps!!
         for (map in listOf(maps.lace, maps.tone, maps.sapA, maps.sapB, bench.gold)) {
             val pixels = IntArray(map.width * map.height)
             map.readPixels(pixels)
