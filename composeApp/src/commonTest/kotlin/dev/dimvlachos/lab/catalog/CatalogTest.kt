@@ -22,6 +22,7 @@ import dev.dimvlachos.lab.resources.demo_fog_bathroom
 import dev.dimvlachos.lab.resources.demo_fog_reflection
 import dev.dimvlachos.lab.resources.demo_frenchpress
 import dev.dimvlachos.lab.resources.demo_frostcard
+import dev.dimvlachos.lab.resources.demo_geode
 import dev.dimvlachos.lab.resources.demo_graveundo
 import dev.dimvlachos.lab.resources.demo_jackolantern
 import dev.dimvlachos.lab.resources.demo_keyhook
@@ -133,6 +134,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "geode.album",
             ),
             Catalog.demos.map { it.id },
         )
@@ -194,6 +196,7 @@ class CatalogTest {
                 Res.string.demo_singingglasses,
                 Res.string.demo_snowfootprints,
                 Res.string.demo_pianoroll,
+                Res.string.demo_geode,
             ),
             Catalog.demos.map { it.title },
         )
@@ -307,6 +310,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "geode.album",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

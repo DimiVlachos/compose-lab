@@ -163,7 +163,7 @@ internal suspend fun loadGeodePicture(
 ): ImageBitmap? =
     withContext(Dispatchers.Default) {
         try {
-            decode(read(file))
+            decode(read(file)).sent()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

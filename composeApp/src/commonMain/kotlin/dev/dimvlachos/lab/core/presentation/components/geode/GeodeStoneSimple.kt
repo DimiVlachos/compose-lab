@@ -30,6 +30,7 @@ import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.core.presentation.canvas2d.smoothImageShader
 import dev.dimvlachos.lab.core.presentation.components.perspective.Homography
 import dev.dimvlachos.lab.core.presentation.components.secretmirror.MeshBatch
+import dev.dimvlachos.lab.core.presentation.ui.GeodeColors
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -575,6 +576,11 @@ internal class GeodeSimpleArt {
     val light = thrownLight().sent()
     val vignette = vignette().sent()
     private val shades = HashMap<Float, ImageBitmap>()
+
+    init {
+        shade(GeodeColors.Light.sandDim)
+        shade(GeodeColors.Dark.sandDim)
+    }
 
     fun shade(sandDim: Float): ImageBitmap = shades.getOrPut(sandDim) { shadeAtlas(sandDim).sent() }
 }

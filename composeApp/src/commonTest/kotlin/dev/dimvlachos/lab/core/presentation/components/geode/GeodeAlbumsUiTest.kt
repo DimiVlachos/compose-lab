@@ -4,8 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,9 +27,17 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventInfo
@@ -32,11 +45,14 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
 import dev.dimvlachos.lab.core.presentation.shader.LocalPixelShaders
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -66,6 +82,13 @@ class GeodeAlbumsUiTest {
         val pictures = GeodePictures()
         val back = DirectNavigationEventInput()
         var left = 0
+        var size by mutableStateOf(IntSize.Zero)
+        val owner = Owner()
+    }
+
+    private class Owner : LifecycleOwner {
+        override val lifecycle =
+            LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
     }
 
     private fun ComposeUiTest.albums(
@@ -76,6 +99,7 @@ class GeodeAlbumsUiTest {
         unlock: suspend () -> Boolean = { true },
     ): Stage {
         val stage = Stage()
+        stage.size = IntSize(width, height)
         setContent {
             val owner = rememberNavigationEventDispatcherOwner(parent = null)
             DisposableEffect(owner) {
@@ -86,13 +110,14 @@ class GeodeAlbumsUiTest {
                 LocalNavigationEventDispatcherOwner provides owner,
                 LocalDensity provides Density(1f, fontScale),
                 LocalPixelShaders provides shaders,
+                LocalLifecycleOwner provides stage.owner,
             ) {
                 NavigationBackHandler(
                     state = rememberNavigationEventState(NavigationEventInfo.None),
                     onBackCompleted = { stage.left++ },
                 )
                 LabTheme {
-                    Box(Modifier.size(width.dp, height.dp).testTag("stage")) {
+                    Box(Modifier.size(stage.size.width.dp, stage.size.height.dp).testTag("stage")) {
                         stage.state = rememberGeodeState(photos, unlock)
                         GeodeAlbums(
                             stage.state,
@@ -100,6 +125,7 @@ class GeodeAlbumsUiTest {
                             "Creek bed",
                             photos,
                             pictures = stage.pictures,
+                            sounds = SilentSoundPlayer,
                         )
                     }
                 }
@@ -120,7 +146,7 @@ class GeodeAlbumsUiTest {
                 .config[SemanticsActions.CustomActions]
         assertEquals(listOf("Open private album"), actions.map { it.label })
         runOnIdle { actions.single().action() }
-        waitUntil(timeoutMillis = Wait) { stage.state.opened && stage.state.photos != null }
+        waitUntil(timeoutMillis = Wait) { stage.state.opened && stage.state.photosReady }
         waitForIdle()
     }
 
@@ -288,9 +314,110 @@ class GeodeAlbumsUiTest {
         runOnIdle { stage.state.openByClick() }
         waitUntil(timeoutMillis = Wait) {
             mainClock.advanceTimeByFrame()
-            stage.state.open >= 1f && stage.state.photos != null
+            stage.state.open >= 1f && stage.state.photosReady
         }
 
         assertTrue(middle() != closed)
+    }
+
+    @Test
+    fun theSimpleVersionOpensWithNoAtlas() = runComposeUiTest {
+        val stage = albums()
+
+        openByAction(stage)
+
+        assertNull(stage.state.photos)
+    }
+
+    @Test
+    fun turningTheStageShutsItAtOnce() = runComposeUiTest {
+        val stage = albums()
+        openByAction(stage)
+        mainClock.autoAdvance = false
+
+        runOnIdle { stage.size = IntSize(744, 360) }
+        repeat(2) { mainClock.advanceTimeByFrame() }
+
+        assertEquals(GeodePhase.Closed, stage.state.phase)
+        assertEquals(0f, stage.state.open)
+        mainClock.autoAdvance = true
+        openByAction(stage)
+        runOnIdle { stage.size = IntSize(700, 340) }
+        waitForIdle()
+        assertEquals(GeodePhase.Open, stage.state.phase)
+    }
+
+    @Test
+    fun aLineSaidAgainIsHeardAgainAndForgottenWithTheApp() = runComposeUiTest {
+        val stage = albums()
+        // Each announcement has to change a region that was empty.
+        fun region() = onNodeWithText(Pebble).fetchSemanticsNode().id
+
+        onNodeWithContentDescription(Pebble).performClick()
+        waitForIdle()
+        val first = region()
+        onNodeWithContentDescription(Pebble).performClick()
+        waitForIdle()
+        assertNotEquals(first, region())
+
+        runOnIdle { stage.owner.lifecycle.currentState = Lifecycle.State.STARTED }
+        waitForIdle()
+
+        onNodeWithText(Pebble).assertDoesNotExist()
+    }
+
+    @Test
+    fun theKeysOpenTheStoneLiftAPhotoAndPutItBack() = runComposeUiTest {
+        val stage = albums()
+        fun press(on: String, key: Key) {
+            onNodeWithContentDescription(on).performKeyInput { pressKey(key) }
+            waitForIdle()
+        }
+
+        onNodeWithContentDescription(Pebble).requestFocus()
+        press(Pebble, Key.Enter)
+        waitUntil(timeoutMillis = Wait) { stage.state.opened && stage.state.photosReady }
+        waitForIdle()
+
+        onNodeWithContentDescription(FirstPhoto).requestFocus()
+        press(FirstPhoto, Key.Spacebar)
+        assertEquals(GeodePhase.Lifted, stage.state.phase)
+        onNodeWithContentDescription(FirstPhoto).assertIsFocused()
+
+        press(FirstPhoto, Key.Enter)
+        assertEquals(GeodePhase.Open, stage.state.phase)
+        onNodeWithContentDescription(FirstPhoto).assertIsFocused()
+    }
+
+    @Test
+    fun theSwitcherGetsNoPictureUntilAShutStoneHasBeenDrawn() = runComposeUiTest {
+        val owner = Owner()
+        lateinit var state: GeodeState
+        var kept = false
+        setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                state = rememberGeodeState(photos) { true }
+                val now = keptOutOfRecents(state)
+                SideEffect { kept = now }
+            }
+        }
+        waitForIdle()
+        assertFalse(kept)
+
+        runOnIdle { state.openByClick() }
+        waitForIdle()
+        assertTrue(kept)
+
+        // Leaving the front shuts the stone before any frame of it shut is drawn.
+        runOnIdle {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            state.pause()
+        }
+        waitForIdle()
+        assertTrue(kept)
+
+        runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        waitForIdle()
+        assertFalse(kept)
     }
 }

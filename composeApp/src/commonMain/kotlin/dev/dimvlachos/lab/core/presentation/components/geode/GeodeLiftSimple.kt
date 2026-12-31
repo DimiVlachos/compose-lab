@@ -14,7 +14,7 @@ import dev.dimvlachos.lab.core.presentation.canvas2d.smoothImageShader
 import kotlin.math.PI
 import kotlin.math.atan2
 
-private const val OutlinePoints = 160
+private const val OutlinePoints = 240
 private const val Texels = 300f
 private const val Across = 336f
 private const val Down = 474f

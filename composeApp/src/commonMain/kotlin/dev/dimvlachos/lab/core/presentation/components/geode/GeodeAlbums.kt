@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -22,12 +23,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,23 +43,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUp
@@ -64,6 +80,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -95,11 +112,17 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.TiltTracker
 import dev.dimvlachos.lab.core.platform.TurnRates
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
+import dev.dimvlachos.lab.core.platform.playVaried
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.shader.LocalPixelShaders
+import dev.dimvlachos.lab.core.presentation.shader.PixelShader
 import dev.dimvlachos.lab.core.presentation.shader.rememberPixelShader
 import dev.dimvlachos.lab.core.presentation.ui.GeodeColors
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
@@ -147,10 +170,34 @@ internal class GeodePictures {
     var maps by mutableStateOf<GeodeMaps?>(null)
     var simple by mutableStateOf<GeodeSimpleMaps?>(null)
     var covers by mutableStateOf<List<ImageBitmap?>>(emptyList())
+    var seam by mutableStateOf<GeodeSeamArt?>(null)
 }
 
 private const val EdgeRoom = 40f
 private const val SheetRadius = 14f
+
+internal val GeodeSounds =
+    setOf(
+        Sound.GeodeTick,
+        Sound.GeodeKnock,
+        Sound.GeodeCrack,
+        Sound.GeodeShut,
+        Sound.GeodeThud,
+        Sound.GeodeLift,
+        Sound.GeodeDrop,
+    )
+
+// The two heard over and over change a little each time.
+private fun SoundPlayer.play(sound: GeodeSound) =
+    when (sound) {
+        GeodeSound.Tick -> playVaried(Sound.GeodeTick)
+        GeodeSound.Knock -> playVaried(Sound.GeodeKnock)
+        GeodeSound.Crack -> play(Sound.GeodeCrack)
+        GeodeSound.Shut -> play(Sound.GeodeShut)
+        GeodeSound.Thud -> play(Sound.GeodeThud)
+        GeodeSound.Lift -> play(Sound.GeodeLift)
+        GeodeSound.Drop -> play(Sound.GeodeDrop)
+    }
 
 @Composable
 internal fun rememberGeodeState(
@@ -169,10 +216,7 @@ internal fun rememberGeodeState(
     }
 }
 
-/**
- * A photo app's albums, one of which is a plain pebble: a thumb drawn along its hairline splits it
- * into a geode with ten private photos in its crystals. unlock is where a real check goes.
- */
+// unlock is where a real check goes.
 @Composable
 internal fun GeodeAlbums(
     albums: List<GeodeAlbum>,
@@ -192,8 +236,8 @@ internal fun GeodeAlbums(
     photos: List<GeodePhoto>,
     modifier: Modifier = Modifier,
     pictures: GeodePictures = remember { GeodePictures() },
+    sounds: SoundPlayer = rememberSoundPlayer(GeodeSounds),
     onTouch: () -> Unit = {},
-    onSound: (GeodeSound) -> Unit = {},
 ) {
     require(albums.size == GeodeCells - 1) { "The pebble takes the sixth place" }
     require(photos.size == GeodeShape.crystals.size) { "Every crystal holds a photo" }
@@ -207,24 +251,32 @@ internal fun GeodeAlbums(
     val shaded = stoneShader != null && liftShader != null
     LoadPictures(pictures, albums, shaded, inspection)
 
+    // Two live regions take turns, so that a line said again still changes one of them.
     var said by remember { mutableStateOf("") }
-    Listen(state, pebble, photos, onSound) { said = it }
+    var turn by remember { mutableStateOf(false) }
+    Listen(state, pebble, photos, sounds) {
+        said = it
+        turn = !turn
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { said = "" }
     Run(state, onTouch)
+    HideFromRecents(state)
 
-    val fonts =
-        FontFamily(
-            Font(Res.font.instrument_sans_medium, weight = FontWeight.Medium),
-            Font(Res.font.instrument_sans_bold, weight = FontWeight.Bold),
-        )
+    val medium = Font(Res.font.instrument_sans_medium, weight = FontWeight.Medium)
+    val bold = Font(Res.font.instrument_sans_bold, weight = FontWeight.Bold)
+    val fonts = remember(medium, bold) { FontFamily(medium, bold) }
     BoxWithConstraints(modifier.background(colors.background)) {
         val width = constraints.maxWidth / dp
         val height = constraints.maxHeight / dp
         val layout = remember(width, height, dp) { geodeAlbumsLayout(width, height, dp) }
         // Read while composing: a read inside the effect wouldn't run it again.
         val ready = (shaded && pictures.maps != null) || pictures.simple != null
+        val atlas = shaded && pictures.maps != null
         SideEffect {
+            if (state.stage(layout.wide)) said = ""
             state.layout = layout.stone
             state.dp = dp
+            state.drawsAtlas = atlas
             state.ready = ready
         }
         val touched by rememberUpdatedState(onTouch)
@@ -275,16 +327,18 @@ internal fun GeodeAlbums(
             Stone(state, layout, pictures, colors, stoneShader, liftShader)
             Header(state, layout, colors, fonts, onTouch)
             Caption(state, layout, photos, fonts)
-            Nodes(state, layout, pebble, photos, onTouch)
+            Nodes(state, layout, pebble, photos, colors, onTouch)
             KeepOff(state, layout)
             // Not a text composable: that would compose and measure again in the middle of the
             // stone's move.
-            Box(
-                Modifier.size(1.dp).semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    text = AnnotatedString(said)
-                },
-            )
+            for (second in listOf(false, true)) {
+                Box(
+                    Modifier.size(1.dp).semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        text = AnnotatedString(if (turn == second) said else "")
+                    },
+                )
+            }
         }
     }
 }
@@ -299,6 +353,7 @@ private fun LoadPictures(
     inspection: Boolean,
 ) {
     suspend fun load() {
+        if (pictures.seam == null) pictures.seam = loadGeodeSeamArt()
         if (pictures.covers.isEmpty()) {
             pictures.covers = albums.map { loadGeodePicture(it.cover) }
         }
@@ -319,7 +374,7 @@ private fun Listen(
     state: GeodeState,
     pebble: String,
     photos: List<GeodePhoto>,
-    onSound: (GeodeSound) -> Unit,
+    sounds: SoundPlayer,
     say: (String) -> Unit,
 ) {
     val tapped by rememberUpdatedState(stringResource(Res.string.geode_pebble, pebble))
@@ -328,13 +383,13 @@ private fun Listen(
     val putBack by rememberUpdatedState(stringResource(Res.string.geode_said_put_back))
     val photoLines = photos.map { stringResource(Res.string.geode_photo, it.name, it.date) }
     val lines by rememberUpdatedState(photoLines)
-    val sound by rememberUpdatedState(onSound)
+    val player by rememberUpdatedState(sounds)
     val said by rememberUpdatedState(say)
     val haptics = LocalHapticFeedback.current
     DisposableEffect(state, haptics) {
         val listener: (GeodeEvent) -> Unit = { event ->
             when (event) {
-                is GeodeEvent.Sound -> sound(event.sound)
+                is GeodeEvent.Sound -> player.play(event.sound)
                 GeodeEvent.Haptic -> haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 is GeodeEvent.Spoken ->
                     said(
@@ -438,6 +493,21 @@ private fun Albums(
     // Under the opened stone there is nothing to read.
     val hidden = if (state.opened) Modifier.clearAndSetSemantics {} else Modifier
     Box(Modifier.fillMaxSize().then(hidden)) {
+        AlbumSheet(state, layout, albums, pebble, pictures, colors, fonts)
+    }
+}
+
+@Composable
+private fun AlbumSheet(
+    state: GeodeState,
+    layout: GeodeAlbumsLayout,
+    albums: List<GeodeAlbum>,
+    pebble: String,
+    pictures: GeodePictures,
+    colors: GeodeColors,
+    fonts: FontFamily,
+) {
+    Box(Modifier.fillMaxSize()) {
         // The open stone covers every cell, so none is drawn under it.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (state.open >= 1f) 0f else 1f }) {
             layout.cells.forEachIndexed { i, cell ->
@@ -491,7 +561,7 @@ private fun style(
     fonts: FontFamily,
     weight: FontWeight,
     size: Float,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
 ) = TextStyle(color = color, fontFamily = fonts, fontWeight = weight, fontSize = size.sp)
 
 // Text that gives way before it leaves its box, so large system type stays on the stage.
@@ -549,7 +619,7 @@ private fun Tabs(colors: GeodeColors, fonts: FontFamily, modifier: Modifier) {
 }
 
 // The prototype's strokes, from the middle of the icon across and 10 dp under its top.
-private fun DrawScope.tabIcon(index: Int, color: androidx.compose.ui.graphics.Color) {
+private fun DrawScope.tabIcon(index: Int, color: Color) {
     val path = Path()
     fun box(x: Float, y: Float, w: Float, h: Float, r: Float) =
         path.addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(r)))
@@ -595,8 +665,8 @@ private fun Stone(
     layout: GeodeAlbumsLayout,
     pictures: GeodePictures,
     colors: GeodeColors,
-    stoneShader: dev.dimvlachos.lab.core.presentation.shader.PixelShader?,
-    liftShader: dev.dimvlachos.lab.core.presentation.shader.PixelShader?,
+    stoneShader: PixelShader?,
+    liftShader: PixelShader?,
 ) {
     val maps = pictures.maps
     val simple = pictures.simple
@@ -609,8 +679,18 @@ private fun Stone(
             }
         }
     val plain = remember(simple) { simple?.let { GeodeStoneSimple(it) to GeodeLiftSimple(it) } }
-    val seam = remember { GeodeSeam() }
+    val seam = remember(pictures.seam) { GeodeSeam(pictures.seam) }
     val layer = rememberGraphicsLayer()
+    val sheet = remember(layout) { geodePose(1f, layout.stone).tile }
+    DisposableEffect(state, shaded, plain) {
+        val forget: () -> Unit = {
+            shaded?.first?.forget()
+            shaded?.second?.forget()
+            plain?.second?.forget()
+        }
+        state.onForget = forget
+        onDispose { if (state.onForget === forget) state.onForget = {} }
+    }
     Canvas(Modifier.fillMaxSize()) {
         val pose = geodePose(state.open, layout.stone, state.rock)
         val selected = state.selected
@@ -643,10 +723,13 @@ private fun Stone(
         }
         if (out) {
             val at = geodeLift(pose, selected, lift, layout.photo, density)
-            if (shaded != null && maps != null && photos != null) {
-                with(shaded.second) { drawLift(at, photos, state.full, state.light) }
-            } else if (plain != null) {
-                with(plain.second) { drawLift(at, state.full, state.light) }
+            // On a low stage the photo's shadow would reach past the sheet, onto the app.
+            clipRect(sheet.left, sheet.top, sheet.right, sheet.bottom) {
+                if (shaded != null && maps != null && photos != null) {
+                    with(shaded.second) { drawLift(at, photos, state.full, state.light) }
+                } else if (plain != null) {
+                    with(plain.second) { drawLift(at, state.full, state.light) }
+                }
             }
         }
     }
@@ -669,7 +752,7 @@ private fun DrawScope.flatPebble(pose: GeodePose) {
     rotate(pose.tilt * 57.29578f, pose.center) {
         drawPath(stone, GeodeColors.Pebble)
         drawLine(
-            androidx.compose.ui.graphics.Color.Black.copy(alpha = .3f),
+            Color.Black.copy(alpha = .3f),
             pose.center - Offset(pose.unit, 0f),
             pose.center + Offset(pose.unit, 0f),
             1.2f * density,
@@ -696,6 +779,7 @@ private fun Header(
     val shut = stringResource(Res.string.geode_count, GeodeCells)
     val private = stringResource(Res.string.geode_private, GeodeShape.crystals.size)
     val small = style(fonts, FontWeight.Medium, 13f, colors.muted)
+    fun rolled() = state.rolled()
     Box(
         Modifier.absoluteOffset(18.dp, (top + 38f).dp)
             .size(across.dp, 20.dp)
@@ -707,21 +791,32 @@ private fun Header(
             shut,
             small,
             Modifier.fillMaxSize().graphicsLayer {
-                val rolled = smoothStep(.1f, .9f, state.open)
-                translationY = -size.height * minOf(1f, rolled * 2f)
+                translationY = -size.height * minOf(1f, rolled() * 2f)
             },
         )
         Fitted(
             private,
             small,
             Modifier.fillMaxSize().graphicsLayer {
-                val rolled = smoothStep(.1f, .9f, state.open)
-                translationY = size.height * (1f - maxOf(0f, rolled * 2f - 1f))
+                translationY = size.height * (1f - maxOf(0f, rolled() * 2f - 1f))
             },
         )
     }
     val button =
         if (layout.wide) Offset(17f + 19f, top + 84f) else Offset(layout.titleWidth - 36f, 64f)
+    HeaderButton(state, button, colors, onTouch)
+}
+
+// Nothing in the header may change before the unlock has said yes, so not the opening alone.
+private fun GeodeState.rolled() = if (unlocked) smoothStep(.1f, .9f, open) else 0f
+
+@Composable
+private fun HeaderButton(
+    state: GeodeState,
+    button: Offset,
+    colors: GeodeColors,
+    onTouch: () -> Unit,
+) {
     val close = stringResource(Res.string.geode_close)
     val add = stringResource(Res.string.geode_new_album)
     val focus = remember { FocusRequester() }
@@ -753,7 +848,7 @@ private fun Header(
     ) {
         Canvas(Modifier.size(38.dp)) {
             drawCircle(colors.chip)
-            rotate(smoothStep(.1f, .9f, state.open) * 135f) {
+            rotate(state.rolled() * 135f) {
                 val arm = 7.dp.toPx()
                 val width = 2.dp.toPx()
                 val across2 = Offset(arm, 0f)
@@ -772,14 +867,15 @@ private fun Caption(
     photos: List<GeodePhoto>,
     fonts: FontFamily,
 ) {
-    val photo = photos.getOrNull(state.selected) ?: return
+    // Kept after the photo is back, out of sight: taking it down would hold up the last frames.
+    val last = remember { intArrayOf(-1) }
+    if (state.selected >= 0) last[0] = state.selected
+    val photo = photos.getOrNull(last[0]) ?: return
     val box = layout.caption
     Column(
         // The photo's own node says both lines.
         Modifier.area(box).clipToBounds().clearAndSetSemantics {},
-        verticalArrangement =
-            if (layout.wide) androidx.compose.foundation.layout.Arrangement.Center
-            else androidx.compose.foundation.layout.Arrangement.Top,
+        verticalArrangement = if (layout.wide) Arrangement.Center else Arrangement.Top,
     ) {
         val align = if (layout.wide) TextAlign.Start else TextAlign.Center
         val slide =
@@ -812,10 +908,36 @@ private fun Nodes(
     layout: GeodeAlbumsLayout,
     pebble: String,
     photos: List<GeodePhoto>,
+    colors: GeodeColors,
     onTouch: () -> Unit,
 ) {
-    val dp = LocalDensity.current.density
-    val cell = layout.cells[GeodePebbleCell]
+    val crystals = remember { List(GeodeShape.crystals.size) { FocusRequester() } }
+    // The crystal the keys lifted, whose focus goes with the photo and comes back with it.
+    val keyed = remember { mutableIntStateOf(-1) }
+    PebbleNode(state, layout.cells[GeodePebbleCell], pebble, colors, onTouch)
+    LiftedNode(state, layout, photos, crystals, keyed, onTouch)
+    Crystals(
+        state,
+        layout,
+        photos,
+        crystals,
+        onKey = {
+            onTouch()
+            keyed.intValue = it
+            state.show(it)
+        },
+        onTouch = onTouch,
+    )
+}
+
+@Composable
+private fun PebbleNode(
+    state: GeodeState,
+    cell: Rect,
+    pebble: String,
+    colors: GeodeColors,
+    onTouch: () -> Unit,
+) {
     val label = stringResource(Res.string.geode_pebble, pebble)
     val open = stringResource(Res.string.geode_open)
     val focus = remember { FocusRequester() }
@@ -828,74 +950,172 @@ private fun Nodes(
             runCatching { focus.requestFocus() }
         }
     }
-    if (!state.opened) {
+    if (state.opened) return
+    Box(
+        Modifier.area(cell)
+            .keepSystemGesturesOff()
+            .pressedByKeys(colors.accent, SheetRadius, focus) {
+                onTouch()
+                state.openByClick()
+            }
+            .semantics {
+                contentDescription = label
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(open) {
+                            onTouch()
+                            state.openByClick()
+                            true
+                        },
+                    )
+                onClick {
+                    onTouch()
+                    state.knock()
+                    true
+                }
+            },
+    )
+}
+
+@Composable
+private fun LiftedNode(
+    state: GeodeState,
+    layout: GeodeAlbumsLayout,
+    photos: List<GeodePhoto>,
+    crystals: List<FocusRequester>,
+    keyed: MutableIntState,
+    onTouch: () -> Unit,
+) {
+    val dp = LocalDensity.current.density
+    val focus = remember { FocusRequester() }
+    val putBack = stringResource(Res.string.geode_put_back)
+    val lines = photos.map { stringResource(Res.string.geode_photo, it.name, it.date) }
+    val out by
+        remember(state) {
+            derivedStateOf { state.opened && state.lifted && state.selected >= 0 }
+        }
+    if (out) {
         Box(
-            Modifier.area(cell)
-                .keepSystemGesturesOff()
-                .focusRequester(focus)
-                .focusable()
+            Modifier.area(layout.photo * (1f / dp))
+                .pressedByKeys(GeodeColors.Caption, SheetRadius, focus) {
+                    onTouch()
+                    state.putBack()
+                }
                 .semantics {
-                    contentDescription = label
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(open) {
-                                onTouch()
-                                state.openByClick()
-                                true
-                            },
-                        )
-                    onClick {
+                    role = Role.Button
+                    contentDescription = lines.getOrElse(state.selected) { "" }
+                    onClick(putBack) {
                         onTouch()
-                        state.knock()
+                        state.putBack()
                         true
                     }
                 },
         )
-        return
     }
-    val pushing = state.gesture == GeodeGesture.Push || state.gesture == GeodeGesture.Grab
-    if (pushing) Box(Modifier.area(layout.area).keepSystemGesturesOff())
-    val selected = state.selected
-    if (state.lifted && selected >= 0) {
-        val line =
-            stringResource(Res.string.geode_photo, photos[selected].name, photos[selected].date)
-        val putBack = stringResource(Res.string.geode_put_back)
-        Box(
-            Modifier.area(layout.photo * (1f / dp)).semantics {
-                role = Role.Button
-                contentDescription = line
-                onClick(putBack) {
-                    onTouch()
-                    state.putBack()
-                    true
-                }
-            },
-        )
-        return
+    LaunchedEffect(out) {
+        val key = keyed.intValue
+        if (key < 0) return@LaunchedEffect
+        if (out) {
+            runCatching { focus.requestFocus() }
+        } else {
+            if (state.opened) runCatching { crystals[key].requestFocus() }
+            keyed.intValue = -1
+        }
     }
-    val pose = geodePose(1f, layout.stone)
+}
+
+// Composed once, while the stone is shut too: ten nodes changed in the frame a move starts or ends
+// are a late frame on a slow phone. Until it is open there is nothing in them to reach.
+@Composable
+private fun Crystals(
+    state: GeodeState,
+    layout: GeodeAlbumsLayout,
+    photos: List<GeodePhoto>,
+    requesters: List<FocusRequester>,
+    onKey: (Int) -> Unit,
+    onTouch: () -> Unit,
+) {
+    val dp = LocalDensity.current.density
+    val pose = remember(layout) { geodePose(1f, layout.stone) }
+    fun reachable() = state.opened && !(state.lifted && state.selected >= 0)
     GeodeShape.crystals.forEachIndexed { i, crystal ->
         val at = pose.toScreen(crystal.center) / dp
         val half = maxOf(22f, pose.unit * .15f / dp)
         val line = stringResource(Res.string.geode_photo, photos[i].name, photos[i].date)
         Box(
-            Modifier.area(Rect(at.x - half, at.y - half, at.x + half, at.y + half)).semantics {
-                role = Role.Button
-                contentDescription = line
-                onClick {
-                    onTouch()
-                    state.show(i)
-                    true
-                }
-            },
+            Modifier.area(Rect(at.x - half, at.y - half, at.x + half, at.y + half))
+                .focusProperties { canFocus = reachable() }
+                .pressedByKeys(GeodeColors.Caption, half, requesters[i]) { onKey(i) }
+                .semantics {
+                    if (!reachable()) return@semantics
+                    role = Role.Button
+                    contentDescription = line
+                    onClick {
+                        onTouch()
+                        state.show(i)
+                        true
+                    }
+                },
         )
     }
+}
+
+// Enter and space press a focused node, and a ring shows where the keys are. Not clickable, which
+// would take the pointer from the stone.
+@Composable
+private fun Modifier.pressedByKeys(
+    ring: Color,
+    corner: Float,
+    requester: FocusRequester,
+    press: () -> Unit,
+): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    var held by remember { mutableStateOf(false) }
+    val keys = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    return drawBehind {
+            if (focused && keys) {
+                val out = 2.dp.toPx()
+                drawRoundRect(
+                    ring,
+                    Offset(-out, -out),
+                    Size(size.width + 2 * out, size.height + 2 * out),
+                    CornerRadius(corner.dp.toPx() + out),
+                    style = Stroke(2.dp.toPx()),
+                )
+            }
+        }
+        .focusRequester(requester)
+        .onFocusChanged {
+            focused = it.isFocused
+            if (!it.isFocused) held = false
+        }
+        .onKeyEvent {
+            if (it.key != Key.Enter && it.key != Key.NumPadEnter && it.key != Key.Spacebar) {
+                return@onKeyEvent false
+            }
+            // On the way up: a press moves the focus on, where the same key must not press too.
+            if (it.type == KeyEventType.KeyDown) {
+                held = true
+            } else if (it.type == KeyEventType.KeyUp && held) {
+                held = false
+                press()
+            }
+            true
+        }
+        .focusable()
 }
 
 @Composable
 private fun GeodeAlbumsPreview(dark: Boolean) {
     LabTheme(darkTheme = dark) {
-        GeodeAlbums(PreviewAlbums, "Creek bed", PreviewPhotos, unlock = { true })
+        GeodeAlbums(
+            rememberGeodeState(PreviewPhotos) { true },
+            PreviewAlbums,
+            "Creek bed",
+            PreviewPhotos,
+            // The host that renders previews has no SoundPool.
+            sounds = SilentSoundPlayer,
+        )
     }
 }
 
@@ -922,7 +1142,7 @@ private fun GeodeAlbumsWidePreview() = GeodeAlbumsPreview(dark = true)
 @Preview(widthDp = 411, heightDp = 844)
 @Composable
 private fun GeodeAlbumsPlainPreview() {
-    androidx.compose.runtime.CompositionLocalProvider(LocalPixelShaders provides false) {
+    CompositionLocalProvider(LocalPixelShaders provides false) {
         GeodeAlbumsPreview(dark = false)
     }
 }

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Geode locked album** (`geode`): a private album behind a plain creek pebble among a photo app's covers. Draw a thumb along its hairline and the seam lights, the stone splits on a hinge into two geode halves, and ten photos sit inside its crystals; drag to move the light, tap a crystal to lift it into a flat photo, push a half to close it. Shaders on Android 13 and later and on iOS, pre-lit pictures on older Android, synthesized sounds, actions and announcements for screen readers. The unlock is simulated. Its demo is six albums of made-up photos.
+
 ### Changed
 
 - **Snow footprints** (`snowfootprints`): its demo also taps the brush, which sweeps the whole trail by itself, then stops sharing and shares again, so the clip shows the snow filling every print. The trail is no longer put back on screen before the clip ends.

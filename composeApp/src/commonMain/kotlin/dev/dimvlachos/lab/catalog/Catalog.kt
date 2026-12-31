@@ -17,6 +17,7 @@ import dev.dimvlachos.lab.fogdemo.FogDemos
 import dev.dimvlachos.lab.frenchpressdemo.FrenchPressDemos
 import dev.dimvlachos.lab.frostcarddemo.FrostCardDemos
 import dev.dimvlachos.lab.gallerydemo.GalleryDemos
+import dev.dimvlachos.lab.geodedemo.GeodeDemos
 import dev.dimvlachos.lab.graveundodemo.GraveUndoDemos
 import dev.dimvlachos.lab.jackolanterndemo.JackOLanternDemos
 import dev.dimvlachos.lab.keyhookdemo.KeyHookDemos
@@ -123,7 +124,8 @@ internal object Catalog {
                     PinholeRoomDemos.all +
                     SingingGlassesDemos.all +
                     SnowFootprintsDemos.all +
-                    PianoRollDemos.all)
+                    PianoRollDemos.all +
+                    GeodeDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

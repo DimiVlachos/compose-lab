@@ -2619,6 +2619,58 @@ def pianoroll_clips(rate):
             for name, (clip, peak) in clips.items()}
 
 
+# ---------- Geode ----------
+
+def geode_env(n, rate, gain, rise, end):
+    """The prototype's gain ramp: exponential from near silence up to gain over rise, and back by end."""
+    floor = 0.0001
+    top, last = max(1, seconds(rise, rate)), max(2, seconds(end, rate))
+    return [floor * (gain / floor) ** (i / top) if i < top else
+            gain * (floor / gain) ** (min(1.0, (i - top) / max(1, last - top))) for i in range(n)]
+
+
+def geode_hiss(rng, rate, dur, freq, gain, q, at):
+    n = seconds(dur, rate)
+    return mul(bandpass(noise(n, rng), freq, q, rate), geode_env(n, rate, gain, dur * at, dur))
+
+
+def geode_tone(rate, freq, dur, gain, attack=0.006):
+    n = seconds(dur, rate)
+    return mul([math.sin(2 * math.pi * freq * i / rate) for i in range(n)], geode_env(n, rate, gain, attack, dur))
+
+
+def geode_parts(rate, parts):
+    """Each part placed at its own start, in seconds."""
+    track = [0.0] * max(seconds(start, rate) + len(signal) for start, signal in parts)
+    for start, signal in parts:
+        place(track, signal, seconds(start, rate))
+    return track
+
+
+def geode_clips(rng, rate):
+    """The stone's sounds, from the prototype's snd(): a tick as the seam is traced, a knock for a tap, the
+    crack with its five chimes, the close, the thud of the halves meeting, and a photo out and back."""
+    hiss = lambda *args: geode_hiss(rng, rate, *args)
+    tone = lambda *args: geode_tone(rate, *args)
+    chimes = [(0.38 + i * 0.09, tone(f, 1.1, 0.006, 0.03)) for i, f in enumerate([1568, 2093, 2637, 3136, 2349])]
+    clips = {
+        "geode_tick": (hiss(0.03, 2600, 0.012, 3, 0.2), 0.12),
+        "geode_knock": (geode_parts(rate, [(0, hiss(0.04, 700, 0.05, 2, 0.1)), (0, tone(180, 0.07, 0.03))]), 0.3),
+        "geode_crack": (geode_parts(rate, [
+            (0, hiss(0.05, 1500, 0.11, 1.4, 0.05)),
+            (0.035, hiss(0.06, 900, 0.08, 1.6, 0.06)),
+            (0.09, hiss(0.05, 2300, 0.04, 2, 0.06)),
+            (0, tone(150, 0.12, 0.05)),
+            (0.1, hiss(0.7, 420, 0.035, 0.8, 0.3)),
+        ] + chimes), 0.42),
+        "geode_shut": (hiss(0.5, 420, 0.03, 0.8, 0.5), 0.2),
+        "geode_thud": (geode_parts(rate, [(0, hiss(0.05, 600, 0.10, 1.2, 0.06)), (0, tone(130, 0.13, 0.07))]), 0.38),
+        "geode_lift": (geode_parts(rate, [(0, tone(1175, 0.8, 0.009, 0.03)), (0.07, tone(1760, 0.8, 0.007, 0.03))]), 0.16),
+        "geode_drop": (geode_parts(rate, [(0, tone(1760, 0.5, 0.006, 0.03)), (0.08, tone(1175, 0.7, 0.008, 0.03))]), 0.16),
+    }
+    return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -2816,6 +2868,9 @@ def main():
     for name, clip in pianoroll_clips(soft).items():
         write(name, clip, soft)
 
+    # At 22050 Hz: the highest thing in them is the top chime at 3.1 kHz.
+    for name, clip in geode_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
 
 if __name__ == "__main__":
     main()

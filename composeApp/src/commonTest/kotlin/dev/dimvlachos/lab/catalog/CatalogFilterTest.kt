@@ -65,7 +65,13 @@ class CatalogFilterTest {
     @Test
     fun aTagsNameFindsItsDemos() = runTest {
         assertEquals(
-            listOf("book.turn", "tour.popup", "cardfile.contacts", "bookshelf.reading"),
+            listOf(
+                "book.turn",
+                "tour.popup",
+                "cardfile.contacts",
+                "bookshelf.reading",
+                "geode.album",
+            ),
             ids(CatalogQuery(text = "3d")),
         )
     }

@@ -1669,4 +1669,6 @@
     <string name="geode_tab_albums">Albums</string>
     <string name="geode_tab_shared">Shared</string>
     <string name="geode_tab_search">Search</string>
+    <string name="demo_geode">Geode locked album</string>
+    <string name="demo_geode_description">An album cover that is a plain pebble: draw a thumb along its hairline and it splits into a geode with private photos inside its crystals; tap one to lift it out and push a half to close it</string>
 </resources>
