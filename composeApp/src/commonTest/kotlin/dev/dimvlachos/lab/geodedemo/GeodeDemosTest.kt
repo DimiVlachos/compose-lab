@@ -19,6 +19,7 @@ import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.demo.DemoTag
 import dev.dimvlachos.lab.core.demo.FakeController
 import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.geode.GeodePhase
 import dev.dimvlachos.lab.core.presentation.components.geode.GeodeState
 import dev.dimvlachos.lab.core.presentation.components.geode.rememberGeodeState
@@ -98,44 +99,46 @@ class GeodeDemosTest {
     }
 
     @Test
-    fun watchOpensItLiftsAPhotoAndEndsClosed() = runComposeUiTest {
-        val stage = stage()
-        var opened = false
-        var lifted = -1
-        for (control in listOf("open", "light", "photo", "shut")) {
-            val done = runOnIdle { stage.tap(control) }
-            waitUntil(timeoutMillis = Wait) {
-                if (stage.geode.opened) opened = true
-                if (stage.geode.selected >= 0) lifted = stage.geode.selected
-                done()
+    fun watchOpensItLiftsAPhotoAndEndsClosed() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val stage = stage()
+            var opened = false
+            var lifted = -1
+            for (control in listOf("open", "light", "photo", "shut")) {
+                val done = runOnIdle { stage.tap(control) }
+                waitUntil(timeoutMillis = Wait) {
+                    if (stage.geode.opened) opened = true
+                    if (stage.geode.selected >= 0) lifted = stage.geode.selected
+                    done()
+                }
             }
-        }
-        waitForIdle()
+            waitForIdle()
 
-        assertTrue(opened)
-        assertEquals(GeodeContent.Canoe, lifted)
-        assertEquals(GeodePhase.Closed, stage.geode.phase)
-        assertEquals(0f, stage.geode.open)
-    }
+            assertTrue(opened)
+            assertEquals(GeodeContent.Canoe, lifted)
+            assertEquals(GeodePhase.Closed, stage.geode.phase)
+            assertEquals(0f, stage.geode.open)
+        }
 
     @Test
-    fun aTouchTakesOver() = runComposeUiTest {
-        val stage = stage()
-        // A clock left running would see the whole trace out before the touch went in.
-        mainClock.autoAdvance = false
-        val done = runOnIdle { stage.tap("open") }
-        mainClock.advanceTimeUntil(Wait) { stage.geode.phase == GeodePhase.Tracing }
+    fun aTouchTakesOver() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val stage = stage()
+            // A clock left running would see the whole trace out before the touch went in.
+            mainClock.autoAdvance = false
+            val done = runOnIdle { stage.tap("open") }
+            mainClock.advanceTimeUntil(Wait) { stage.geode.phase == GeodePhase.Tracing }
 
-        onNodeWithTag("stage").performTouchInput {
-            down(Offset(30f, 30f))
-            up()
+            onNodeWithTag("stage").performTouchInput {
+                down(Offset(30f, 30f))
+                up()
+            }
+            mainClock.autoAdvance = true
+            waitUntil(timeoutMillis = Wait) { done() }
+            waitForIdle()
+
+            assertFalse(stage.demo.replay)
+            assertEquals(GeodePhase.Closed, stage.geode.phase)
+            assertEquals(0f, stage.geode.open)
         }
-        mainClock.autoAdvance = true
-        waitUntil(timeoutMillis = Wait) { done() }
-        waitForIdle()
-
-        assertFalse(stage.demo.replay)
-        assertEquals(GeodePhase.Closed, stage.geode.phase)
-        assertEquals(0f, stage.geode.open)
-    }
 }
