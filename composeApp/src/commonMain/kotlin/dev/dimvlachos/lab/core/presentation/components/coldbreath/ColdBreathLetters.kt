@@ -38,7 +38,7 @@ private const val AtlasWidth = 1000
 internal fun coldBreathFont(): FontFamily =
     FontFamily(Font(Res.font.instrument_sans_bold, FontWeight.Bold))
 
-private fun TextMeasurer.captionLayout(
+internal fun TextMeasurer.captionLayout(
     text: String,
     font: FontFamily,
     size: Float,

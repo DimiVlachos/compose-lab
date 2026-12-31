@@ -105,3 +105,68 @@ half4 main(float2 q) {
     return half4(colour * A + behind * (1.0 - A), A + under * (1.0 - A));
 }
 """
+
+internal object AirUniforms {
+    const val WarmPorch = "warmPorch"
+    const val ColdPorch = "coldPorch"
+    const val Art = "art"
+    const val Film = "film"
+    const val Lamp = "lamp"
+    const val Chill = "chill"
+    const val Time = "time"
+    const val Snow = "snow"
+    const val Flicker = "flicker"
+}
+
+internal const val ColdBreathAirShader =
+    """
+uniform shader warmPorch;
+uniform shader coldPorch;
+uniform float2 art;
+uniform float2 film;
+uniform float2 lamp;
+uniform float chill;
+uniform float time;
+uniform float snow;
+uniform float flicker;
+
+float hash(float2 a) {
+    a = fract(a * float2(123.34, 456.21));
+    a += dot(a, a + 45.32);
+    return fract(a.x * a.y);
+}
+
+half4 main(float2 p) {
+    float2 u = p / film;
+    float water = smoothstep(0.63, 0.645, u.y) * (1.0 - smoothstep(0.69, 0.705, u.y));
+    float2 at = p;
+    at.x += water * 0.0035 * film.x
+        * sin(u.y * 420.0 + time * 1.3 + sin(u.x * 30.0 + time * 0.6) * 1.4);
+    float t = smoothstep(0.0, 1.0, clamp(chill * 1.4 - 0.4 * u.y, 0.0, 1.0));
+    float3 c = mix(float3(warmPorch.eval(at * art).rgb), float3(coldPorch.eval(at * art).rgb), t);
+
+    float d = length((p - lamp) / film.y);
+    c += float3(1.0, 0.62, 0.28) * (0.16 + 0.10 * t) * exp(-d * d * 42.0) * flicker;
+    c += float3(1.0, 0.55, 0.25) * 0.055 * exp(-d * 3.4) * flicker;
+
+    if (snow > 0.001) {
+        float flakes = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float k = float(i);
+            float size = 0.028 + 0.014 * k;
+            float2 q = p / film.y / size
+                + float2(sin(time * 0.35 + k) * 0.8 + k * 3.7, -time * (1.5 - 0.1 * k));
+            float2 id = floor(q);
+            float2 f = fract(q) - 0.5;
+            float2 r = float2(hash(id + k * 9.0), hash(id + 31.0 + k));
+            float there = step(0.62, hash(id + k * 5.0 + 11.0));
+            flakes += there * (1.0 - smoothstep(0.02, 0.085, length(f - (r - 0.5) * 0.7)))
+                * (0.35 + 0.16 * k);
+        }
+        c += float3(0.82, 0.90, 1.0) * flakes * snow * (1.0 - smoothstep(0.70, 0.80, u.y));
+    }
+
+    c *= 1.0 - 0.352 * pow(length((u - 0.5) * float2(1.15, 1.0)), 2.2);
+    return half4(half3(clamp(c, float3(0.0), float3(1.0))), 1.0);
+}
+"""
