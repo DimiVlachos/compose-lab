@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- A figure circled, with the oil risen to its waist. -->
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeLineCap="round"
+      android:strokeWidth="1.5"
+      android:pathData="M12,2c5,0 8,4.5 8,10s-3,10 -8,10s-8,-4.5 -8,-10s3,-10 8,-10" />
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M12,5.5a2.2,2.2 0,1 1,-0.1 0zM9,13c0,-2 1.2,-2.8 3,-2.8s3,0.8 3,2.8z" />
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeLineCap="round"
+      android:strokeWidth="1.5"
+      android:pathData="M5,15.5c2.3,-1.4 4.7,-1.4 7,0s4.7,1.4 7,0" />
+</vector>

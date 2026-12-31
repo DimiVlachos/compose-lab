@@ -11,7 +11,7 @@ internal const val IndicesPerQuad = 6
 // Draws whole pictures as quads of one triangle list. The arrays may be longer than what is in
 // them: past [quads] every triangle is empty.
 // With adds the sprites are laid on as light.
-internal expect class SpritePen(sprite: ImageBitmap, adds: Boolean) {
+internal expect class SpritePen(sprite: ImageBitmap, adds: Boolean = false) {
     fun draw(
         canvas: Canvas,
         corners: FloatArray,
