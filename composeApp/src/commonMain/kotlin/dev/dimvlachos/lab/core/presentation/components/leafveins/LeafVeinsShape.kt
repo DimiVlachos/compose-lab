@@ -103,7 +103,7 @@ internal class LeafVeinsShape(
     var headingSize = plainSize * grown
         private set
 
-    private val band: Float
+    val band: Float
         get() = grown * if (stage.wide) 21f else 25f
 
     private val extents =
