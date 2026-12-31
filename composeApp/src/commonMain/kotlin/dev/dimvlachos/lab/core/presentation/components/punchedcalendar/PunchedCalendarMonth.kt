@@ -60,6 +60,7 @@ internal class PaperDot(val id: Int) {
     var turn = 0f
     var flip = 0f
     var front = false
+    var size = 1f
     var slot = Offset.Zero
 }
 
