@@ -62,6 +62,16 @@ internal class PaperDot(val id: Int) {
     var front = false
     var size = 1f
     var slot = Offset.Zero
+
+    var hole: PunchedHole? = null
+
+    // Where the move under way began, and how far into it the dot is, in seconds.
+    var fromX = 0f
+    var fromY = 0f
+    var fromTurn = 0f
+    var fromFlip = 0f
+    var elapsed = 0f
+    var duration = 0f
 }
 
 internal class PunchedHole(
