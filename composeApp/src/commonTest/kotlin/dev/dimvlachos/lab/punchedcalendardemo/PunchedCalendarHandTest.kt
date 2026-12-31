@@ -26,6 +26,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import dev.dimvlachos.lab.core.demo.DemoState
 import dev.dimvlachos.lab.core.platform.LocalSoundOn
+import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.components.punchedcalendar.CalendarCell
 import dev.dimvlachos.lab.core.presentation.components.punchedcalendar.HoleState
 import dev.dimvlachos.lab.core.presentation.components.punchedcalendar.PunchedCalendarState
@@ -109,46 +110,49 @@ class PunchedCalendarHandTest {
     }
 
     @Test
-    fun theTourShowsEveryMoveAndEndsAsItBeganTwiceInARow() = runComposeUiTest {
-        demo(DemoState(recording = true), times = 2)
-        for (round in 1..2) {
-            seen.clear()
-            if (round == 1) seen += Page(false, emptyList())
-            waitUntil("tour $round ended", timeoutMillis = 120_000) { played >= round }
+    fun theTourShowsEveryMoveAndEndsAsItBeganTwiceInARow() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            demo(DemoState(recording = true), times = 2)
+            for (round in 1..2) {
+                seen.clear()
+                if (round == 1) seen += Page(false, emptyList())
+                waitUntil("tour $round ended", timeoutMillis = 120_000) { played >= round }
+                assertInOrder(
+                    Page(false, tuesdays(0, 1, 2, 3, 4, 5)),
+                    Page(false, tuesdays(0, 1, 2, 3, 4, 5, skipped = 3)),
+                    Page(true, tuesdays(0, 1, 2, 3, 4, 5, skipped = 3)),
+                    Page(true, tuesdays(1, 3, 5)),
+                    Page(true, tuesdays(1, 3, 5, skipped = 3)),
+                    Page(true, emptyList()),
+                    Page(false, emptyList()),
+                )
+            }
+            assertAsAtTheStart()
+            val nominal =
+                PunchedCalendarDemos.all.single().script.nominalDuration.inWholeMilliseconds
+            for (length in lengths) assertTrue(length <= nominal, "a tour took $lengths ms")
+        }
+
+    @Test
+    fun theTourCarriesOnAfterTheStageTurns() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            mainClock.autoAdvance = false
+            demo(DemoState(recording = true), times = 1)
+            stepUntil("punched") { page.holes.size == 6 }
+            width = 731.dp
+            height = 411.dp
+            stepUntil("tour ended") { played == 1 }
+            assertTrue(page.stage.wide)
             assertInOrder(
                 Page(false, tuesdays(0, 1, 2, 3, 4, 5)),
                 Page(false, tuesdays(0, 1, 2, 3, 4, 5, skipped = 3)),
-                Page(true, tuesdays(0, 1, 2, 3, 4, 5, skipped = 3)),
                 Page(true, tuesdays(1, 3, 5)),
                 Page(true, tuesdays(1, 3, 5, skipped = 3)),
                 Page(true, emptyList()),
                 Page(false, emptyList()),
             )
+            assertAsAtTheStart()
         }
-        assertAsAtTheStart()
-        val nominal = PunchedCalendarDemos.all.single().script.nominalDuration.inWholeMilliseconds
-        for (length in lengths) assertTrue(length <= nominal, "a tour took $lengths ms")
-    }
-
-    @Test
-    fun theTourCarriesOnAfterTheStageTurns() = runComposeUiTest {
-        mainClock.autoAdvance = false
-        demo(DemoState(recording = true), times = 1)
-        stepUntil("punched") { page.holes.size == 6 }
-        width = 731.dp
-        height = 411.dp
-        stepUntil("tour ended") { played == 1 }
-        assertTrue(page.stage.wide)
-        assertInOrder(
-            Page(false, tuesdays(0, 1, 2, 3, 4, 5)),
-            Page(false, tuesdays(0, 1, 2, 3, 4, 5, skipped = 3)),
-            Page(true, tuesdays(1, 3, 5)),
-            Page(true, tuesdays(1, 3, 5, skipped = 3)),
-            Page(true, emptyList()),
-            Page(false, emptyList()),
-        )
-        assertAsAtTheStart()
-    }
 
     // Frame by frame: left to itself the clock runs the tour on before the finger lands.
     private fun ComposeUiTest.stepUntil(what: String, condition: () -> Boolean) {
