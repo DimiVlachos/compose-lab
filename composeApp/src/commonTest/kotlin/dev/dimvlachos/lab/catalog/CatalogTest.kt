@@ -38,6 +38,7 @@ import dev.dimvlachos.lab.resources.demo_paper_plane
 import dev.dimvlachos.lab.resources.demo_paperbag
 import dev.dimvlachos.lab.resources.demo_paperfan
 import dev.dimvlachos.lab.resources.demo_pencilcup
+import dev.dimvlachos.lab.resources.demo_peppersghost
 import dev.dimvlachos.lab.resources.demo_photocopier
 import dev.dimvlachos.lab.resources.demo_pianoroll
 import dev.dimvlachos.lab.resources.demo_pigeonhole
@@ -133,6 +134,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "peppersghost.room",
             ),
             Catalog.demos.map { it.id },
         )
@@ -194,6 +196,7 @@ class CatalogTest {
                 Res.string.demo_singingglasses,
                 Res.string.demo_snowfootprints,
                 Res.string.demo_pianoroll,
+                Res.string.demo_peppersghost,
             ),
             Catalog.demos.map { it.title },
         )
@@ -307,6 +310,7 @@ class CatalogTest {
                 "singingglasses.equalizer",
                 "snowfootprints.share",
                 "pianoroll.listen",
+                "peppersghost.room",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

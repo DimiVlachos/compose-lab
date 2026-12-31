@@ -2,10 +2,18 @@ package dev.dimvlachos.lab.core.presentation.components.peppersghost
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -19,8 +27,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -33,7 +44,9 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
 import dev.dimvlachos.lab.core.presentation.SlowUiTest
 import dev.dimvlachos.lab.core.presentation.canvas2d.registerComposeGraphics
 import dev.dimvlachos.lab.core.presentation.shader.LocalPixelShaders
@@ -43,6 +56,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
@@ -89,27 +103,33 @@ private const val Height = 740
 class PeppersGhostUiTest {
     private val state = PeppersGhostState()
     private val pictures = GhostPictures()
+    private val spots = PeppersGhostSpots()
+    private var size by mutableStateOf(DpSize.Zero)
 
     private fun ComposeUiTest.show(
         width: Int = Width,
         height: Int = Height,
         fontScale: Float = 1f,
         shaders: Boolean = false,
+        density: Float = 1f,
     ) {
         registerComposeGraphics()
         mainClock.autoAdvance = false
+        size = DpSize(width.dp, height.dp)
         setContent {
             CompositionLocalProvider(
-                LocalDensity provides Density(1f, fontScale),
+                LocalDensity provides Density(density, fontScale),
                 LocalPixelShaders provides shaders,
             ) {
-                Box(Modifier.requiredSize(width.dp, height.dp).testTag("stage")) {
+                Box(Modifier.requiredSize(size).testTag("stage")) {
                     PeppersGhostProduct(
                         state = state,
                         pictures = pictures,
                         text = Words,
                         colors = PeppersGhostColors.Light,
+                        sounds = SilentSoundPlayer,
                         reducedMotion = false,
+                        spots = spots,
                     )
                 }
             }
@@ -294,6 +314,75 @@ class PeppersGhostUiTest {
             assertEquals(Velvet.Midnight, state.velvet)
         }
 
+    @OptIn(InternalComposeTracingApi::class)
+    @Test
+    fun aVelvetTapRecomposesOnlyTwoSwatchesAndTheName() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            val ran = mutableListOf<String>()
+            var watching = false
+            // The compiler's trace markers name each composable as it runs.
+            Composer.setTracer(
+                object : CompositionTracer {
+                    override fun traceEventStart(
+                        key: Int,
+                        dirty1: Int,
+                        dirty2: Int,
+                        info: String,
+                    ) {
+                        if (watching && info.startsWith("dev.dimvlachos")) {
+                            ran += info.substringBefore(" (").substringAfterLast('.')
+                        }
+                    }
+
+                    override fun traceEventEnd() = Unit
+
+                    override fun isTraceInProgress() = watching
+                },
+            )
+            registerComposeGraphics()
+            mainClock.autoAdvance = false
+            lateinit var room: PeppersGhostState
+            setContent {
+                CompositionLocalProvider(LocalPixelShaders provides false) {
+                    Box(Modifier.requiredSize(Width.dp, Height.dp)) {
+                        room = rememberPeppersGhostState()
+                        PeppersGhostProduct(
+                            state = room,
+                            pictures = pictures,
+                            text = Words,
+                            colors = PeppersGhostColors.Light,
+                            sounds = SilentSoundPlayer,
+                            reducedMotion = false,
+                        )
+                    }
+                }
+            }
+            waitUntil(timeoutMillis = 60_000) {
+                mainClock.advanceTimeByFrame()
+                room.pictured && pictures.baked.chairs.size == Velvet.entries.size
+            }
+            mainClock.advanceTimeBy(600)
+
+            watching = true
+            onNodeWithContentDescription("Rust").performClick()
+            mainClock.advanceTimeBy(1200)
+            watching = false
+
+            assertEquals(Velvet.Rust, room.velvet)
+            assertEquals(listOf("Swatch", "Swatch", "VelvetName"), ran.sorted())
+        }
+
+    @Test
+    fun theDescriptionShowsOnlyWhereTheHeroStaysTall() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            show()
+            onNodeWithText(Words.about).assertIsNotDisplayed()
+            runOnIdle { size = DpSize(300.dp, Height.dp) }
+            mainClock.advanceTimeByFrame()
+            mainClock.advanceTimeByFrame()
+            onNodeWithText(Words.about).assertIsDisplayed()
+        }
+
     @Test
     fun aDragThatStartsOnTheSheetDoesNotLift() =
         runComposeUiTest(testTimeout = SlowUiTest) {
@@ -358,10 +447,77 @@ class PeppersGhostUiTest {
     @Test
     fun aStillFrameIsDrawnByTheShader() =
         runComposeUiTest(testTimeout = SlowUiTest) {
-            show(width = 107, height = 150, shaders = true)
-            assertTrue(pictures.shaderArt() != null)
+            // 107 x 150 pixels: a quarter of a phone's page.
+            show(width = 428, height = 600, shaders = true, density = .25f)
+            runOnIdle { state.goTo(.532f) }
+            settle()
             mainClock.advanceTimeBy(400)
-            onNodeWithTag("stage").assertIsDisplayed()
+            val art = assertNotNull(pictures.shaderArt())
+            val frame = onNodeWithTag("stage").captureToImage().toPixelMap()
+            val reference = GhostReference(art)
+            val layout = assertNotNull(spots.layout)
+            val scene = state.scene()
+            // Under the header, over the sheet and left of the pill.
+            for (y in listOf(20, 30, 40, (layout.height * .25f).toInt() - 8)) {
+                for (x in 10..60 step 10) {
+                    val expected = reference.colour(layout, scene, false, x, y, .25f)
+                    val actual = frame[x, y]
+                    listOf(actual.red, actual.green, actual.blue).forEachIndexed { c, value ->
+                        assertEquals(expected[c] / 1f, value * 255, 4f, "channel $c at $x, $y")
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun nothingCoversTheFootOfAWideHeroSoItLifts() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            show(width = 780, height = 270)
+            drag(Offset(100f, 262f), Offset(100f, 100f))
+            assertTrue(state.p > 0f, "${state.p}")
+        }
+
+    private fun ComposeUiTest.ringBeside(bounds: Rect): Color {
+        val frame = onNodeWithTag("stage").captureToImage().toPixelMap()
+        return frame[bounds.left.toInt() - 3, bounds.center.y.toInt()]
+    }
+
+    // Loose enough for the pill's own shadow, which falls over its ring.
+    private fun assertColour(expected: Color, actual: Color) {
+        assertEquals(expected.red, actual.red, .05f, "$actual")
+        assertEquals(expected.green, actual.green, .05f, "$actual")
+        assertEquals(expected.blue, actual.blue, .05f, "$actual")
+    }
+
+    @Test
+    fun theKeyboardsFocusIsDrawnRoundThePillAndTheChair() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            show()
+            // No tap: a finger would put the focus out of sight.
+            runOnIdle { state.goTo(1f) }
+            settle()
+            val ring = PeppersGhostColors.Light.lamp
+            pill().requestFocus()
+            // A key that does nothing, to say a keyboard is in use.
+            pill().performKeyInput { pressKey(Key.ShiftLeft) }
+            mainClock.advanceTimeByFrame()
+            assertColour(ring, ringBeside(pill().fetchSemanticsNode().boundsInRoot))
+            chair().requestFocus()
+            mainClock.advanceTimeByFrame()
+            assertColour(ring, ringBeside(chair().fetchSemanticsNode().boundsInRoot))
+        }
+
+    @Test
+    fun turningTheScreenKeepsTheFocus() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            show()
+            pill().requestFocus()
+            mainClock.advanceTimeByFrame()
+            pill().assertIsFocused()
+            runOnIdle { size = DpSize(780.dp, 270.dp) }
+            mainClock.advanceTimeByFrame()
+            mainClock.advanceTimeByFrame()
+            pill().assertIsFocused()
         }
 
     private fun contrast(a: Color, b: Color): Float {

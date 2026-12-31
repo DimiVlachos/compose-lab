@@ -8,9 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,6 +42,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -60,6 +65,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -70,7 +76,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -93,6 +103,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -102,6 +114,9 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
 import dev.dimvlachos.lab.core.presentation.ui.PeppersGhostColors
@@ -146,6 +161,7 @@ import dev.dimvlachos.lab.resources.peppersghost_velvets
 import dev.dimvlachos.lab.resources.young_serif_regular
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.Font
@@ -237,7 +253,8 @@ private const val CountMark = 987654
 @Composable
 internal fun rememberPeppersGhostState(): PeppersGhostState {
     var velvet by rememberSaveable { mutableStateOf(Velvet.Moss) }
-    val state = remember { PeppersGhostState(velvet) }
+    // Read here unobserved, or the first pick would recompose whoever asked for the state.
+    val state = remember { PeppersGhostState(Snapshot.withoutReadObservation { velvet }) }
     LaunchedEffect(state) { snapshotFlow { state.velvet }.collect { velvet = it } }
     return state
 }
@@ -255,6 +272,32 @@ private fun peppersGhostFonts(): Fonts =
             ),
     )
 
+internal val PeppersGhostSounds =
+    setOf(
+        Sound.GhostGrab,
+        Sound.GhostTing,
+        Sound.GhostTingLow,
+        Sound.GhostSet,
+        Sound.GhostFlat,
+        Sound.GhostThud,
+        Sound.GhostBrush,
+        Sound.GhostSlide,
+    )
+
+// The chair's speed, in metres a second, at which its slide is loudest.
+private const val LoudestSlide = 1.36f
+private const val QuietSlide = .02f
+
+// Where the page has put what a tour's finger goes to, in its own dp.
+@Stable
+internal class PeppersGhostSpots {
+    var layout: GhostLayout? = null
+    var origin = Offset.Zero
+    val swatches = mutableMapOf<Velvet, Offset>()
+
+    fun swatch(velvet: Velvet): Offset? = swatches[velvet]?.let { it - origin }
+}
+
 private const val Touch = 48
 private const val SheetCorner = 20
 private const val DescribedAbove = 1.42f
@@ -266,43 +309,51 @@ internal fun PeppersGhostProduct(
     pictures: GhostPictures,
     text: PeppersGhostText,
     colors: PeppersGhostColors,
+    sounds: SoundPlayer,
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     reducedMotion: Boolean = rememberReducedMotion(),
     onTouch: () -> Unit = {},
+    spots: PeppersGhostSpots? = null,
 ) {
+    val density = LocalDensity.current.density
     SideEffect { state.reducedMotion = reducedMotion }
     var said by remember { mutableStateOf("") }
     // Only a change is read out: a space, which isn't spoken, tells a repeat apart.
     val say: (String) -> Unit = { said = if (it == said) "$it\u00A0" else it }
     // A preview is a still of the state it was given.
-    if (!LocalInspectionMode.current) FrameLoop(state, text, say)
-    BackSwingsDown(state)
+    if (!LocalInspectionMode.current) FrameLoop(state, text, sounds, say)
+    val touched by rememberUpdatedState(onTouch)
+    BackSwingsDown(state, onTouch = { touched() })
     var inCart by rememberSaveable { mutableIntStateOf(0) }
     var saved by rememberSaveable { mutableStateOf(false) }
     val fonts = peppersGhostFonts()
-    val touched by rememberUpdatedState(onTouch)
 
     @Composable
-    fun sheet(described: Boolean, narrow: Boolean, modifier: Modifier) {
+    fun sheet(roomForAbout: Float, narrow: Boolean, modifier: Modifier) {
         Sheet(
             state = state,
             text = text,
             colors = colors,
             fonts = fonts,
-            described = described,
+            roomForAbout = roomForAbout,
             narrow = narrow,
             inCart = inCart,
             bottomInset = bottomInset,
+            onSwatchPlaced = { velvet, centre -> spots?.swatches?.put(velvet, centre / density) },
             onPick = {
                 touched()
-                if (it != state.velvet) say(text.velvetPicked[it.ordinal])
+                if (it != state.velvet) {
+                    say(text.velvetPicked[it.ordinal])
+                    sounds.play(Sound.GhostBrush)
+                }
                 state.pick(it)
             },
             onAdd = {
                 touched()
                 inCart++
                 say(text.added)
+                sounds.play(Sound.GhostSet)
             },
             modifier = modifier,
         )
@@ -310,6 +361,7 @@ internal fun PeppersGhostProduct(
 
     @Composable
     fun hero(layout: GhostLayout) {
+        SideEffect { spots?.layout = layout }
         Hero(
             state = state,
             pictures = pictures,
@@ -317,6 +369,7 @@ internal fun PeppersGhostProduct(
             text = text,
             colors = colors,
             fonts = fonts,
+            sounds = sounds,
             saved = saved,
             onSave = {
                 touched()
@@ -327,25 +380,27 @@ internal fun PeppersGhostProduct(
         )
     }
 
-    SubcomposeLayout(modifier.background(colors.background)) { constraints ->
+    SubcomposeLayout(
+        modifier.background(colors.background).onGloballyPositioned {
+            spots?.origin = it.positionInRoot() / density
+        },
+    ) { constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
+        // One call site each, whatever the shape, so turning the screen keeps what they hold: the
+        // compiled shader, the scroll and the focus.
+        fun heroOf(layout: GhostLayout) = subcompose("hero") { hero(layout) }.first()
+        fun sheetOf(roomForAbout: Float, narrow: Boolean) =
+            subcompose("sheet") {
+                    sheet(roomForAbout, narrow, Modifier.verticalScroll(rememberScrollState()))
+                }
+                .first()
         if (isWideStage(width.toDp(), height.toDp())) {
             val layout = wideGhostLayout(width.toDp().value, height.toDp().value)
             val heroWidth = layout.width.dp.roundToPx()
-            val stage =
-                subcompose("hero") { hero(layout) }
-                    .first()
-                    .measure(Constraints.fixed(heroWidth, height))
+            val stage = heroOf(layout).measure(Constraints.fixed(heroWidth, height))
             val side =
-                subcompose("sheet") {
-                        sheet(
-                            described = false,
-                            narrow = (width - heroWidth).toDp() < NarrowSheet,
-                            Modifier.verticalScroll(rememberScrollState()),
-                        )
-                    }
-                    .first()
+                sheetOf(roomForAbout = 0f, narrow = (width - heroWidth).toDp() < NarrowSheet)
                     .measure(Constraints.fixed(width - heroWidth, height))
             layout(width, height) {
                 stage.place(0, 0)
@@ -354,36 +409,15 @@ internal fun PeppersGhostProduct(
         } else {
             val overlap = SheetOverlap.dp.roundToPx()
             // The description is shown only where the hero stays tall without it.
-            val plain =
-                subcompose("measure") {
-                        sheet(
-                            described = false,
-                            narrow = false,
-                            Modifier.clearAndSetSemantics {},
-                        )
-                    }
-                    .first()
-                    .measure(Constraints(minWidth = width, maxWidth = width))
-            val described = height - plain.height + overlap > width * DescribedAbove
+            val roomForAbout = height + overlap - width * DescribedAbove
             // A large font makes the sheet taller, until the hero is at its least; then it scrolls.
             val least = minHeroHeight(width.toDp().value).dp.roundToPx()
             val tallest = (height - least + overlap).coerceIn(0, height)
             val bottom =
-                subcompose("sheet") {
-                        sheet(
-                            described,
-                            narrow = false,
-                            Modifier.verticalScroll(rememberScrollState()),
-                        )
-                    }
-                    .first()
-                    .measure(Constraints(width, width, 0, tallest))
+                sheetOf(roomForAbout, narrow = false).measure(Constraints(width, width, 0, tallest))
             val heroHeight = height - bottom.height + overlap
             val layout = tallGhostLayout(width.toDp().value, heroHeight.toDp().value)
-            val stage =
-                subcompose("hero") { hero(layout) }
-                    .first()
-                    .measure(Constraints.fixed(width, heroHeight))
+            val stage = heroOf(layout).measure(Constraints.fixed(width, heroHeight))
             layout(width, height) {
                 stage.place(0, 0)
                 bottom.place(0, height - bottom.height)
@@ -404,31 +438,51 @@ internal fun PeppersGhostProduct(
 private fun FrameLoop(
     state: PeppersGhostState,
     text: PeppersGhostText,
+    sounds: SoundPlayer,
     say: (String) -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val words by rememberUpdatedState(text)
     val speak by rememberUpdatedState(say)
-    LaunchedEffect(state, lifecycle) {
+    LaunchedEffect(state, lifecycle, sounds) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            var last = 0L
-            while (true) {
-                if (state.idle) {
-                    snapshotFlow { state.idle }.first { !it }
-                    last = 0L
-                }
-                withFrameNanos { now ->
-                    val seconds = if (last == 0L) 0f else (now - last) / 1e9f
-                    last = now
-                    state.advance(seconds) { event ->
-                        when (event) {
-                            GhostEvent.Stood -> speak(words.saidGhost)
-                            GhostEvent.Lit -> speak(words.saidLit)
-                            GhostEvent.Flat -> speak(words.saidBack)
-                            GhostEvent.Unstood -> Unit
+            val slide = sounds.loop(Sound.GhostSlide, volume = 0f)
+            try {
+                var last = 0L
+                while (true) {
+                    if (state.idle) {
+                        slide.setVolume(0f)
+                        snapshotFlow { state.idle }.first { !it }
+                        last = 0L
+                    }
+                    withFrameNanos { now ->
+                        val seconds = if (last == 0L) 0f else (now - last) / 1e9f
+                        last = now
+                        state.advance(seconds) { event ->
+                            when (event) {
+                                GhostEvent.Stood -> {
+                                    sounds.play(Sound.GhostTing)
+                                    speak(words.saidGhost)
+                                }
+                                GhostEvent.Unstood -> sounds.play(Sound.GhostTingLow)
+                                GhostEvent.Lit -> {
+                                    sounds.play(Sound.GhostSet)
+                                    speak(words.saidLit)
+                                }
+                                GhostEvent.Flat -> {
+                                    sounds.play(Sound.GhostFlat)
+                                    speak(words.saidBack)
+                                }
+                            }
                         }
+                        val speed = state.slideSpeed
+                        slide.setVolume(
+                            if (speed > QuietSlide) min(1f, speed / LoudestSlide) else 0f,
+                        )
                     }
                 }
+            } finally {
+                slide.stop()
             }
         }
     }
@@ -436,14 +490,17 @@ private fun FrameLoop(
 
 // Back swings the photo down first, along with the gesture where the system reports it.
 @Composable
-private fun BackSwingsDown(state: PeppersGhostState) {
+private fun BackSwingsDown(state: PeppersGhostState, onTouch: () -> Unit) {
     val lifted by remember(state) { derivedStateOf { state.lifted } }
     val back = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(
         state = back,
         isBackEnabled = lifted,
         onBackCancelled = { state.backCancelled() },
-        onBackCompleted = { state.backCompleted() },
+        onBackCompleted = {
+            onTouch()
+            state.backCompleted()
+        },
     )
     LaunchedEffect(state, back) {
         snapshotFlow {
@@ -452,7 +509,10 @@ private fun BackSwingsDown(state: PeppersGhostState) {
                 ?.progress
         }
             .filterNotNull()
-            .collect { state.backProgress(it) }
+            .collect {
+                onTouch()
+                state.backProgress(it)
+            }
     }
 }
 
@@ -476,7 +536,7 @@ private fun pillWidth(layout: GhostLayout, p: Float, resting: Float): Float =
     if (layout.pillRests) PillRest else mix(resting, PillRest, smoothStep(.015f, .16f, p))
 
 private fun onChair(state: PeppersGhostState, layout: GhostLayout, at: Offset): Boolean {
-    if (lampOf(state.p) <= .3f) return false
+    if (!state.chairSolid) return false
     val box = layout.chairBox(state.place)
     return at.x > box.left && at.x < box.right && at.y > box.top - 6 && at.y < box.bottom + 8
 }
@@ -487,14 +547,16 @@ private suspend fun PointerInputScope.heroGestures(
     layout: () -> GhostLayout,
     pill: () -> Float,
     onTouch: () -> Unit,
+    onGrab: () -> Unit,
     onPlaced: (ChairSpot) -> Unit,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown()
         val hero = layout()
         val start = down.position / density
-        // The header and the sheet's edge are not the photo.
-        if (down.isConsumed || start.y < HeaderHeight || start.y > hero.height - SheetOverlap) {
+        // The header and, where it lies over the photo, the sheet's edge are not the photo.
+        val covered = if (hero.wide) 0f else SheetOverlap
+        if (down.isConsumed || start.y < HeaderHeight || start.y > hero.height - covered) {
             return@awaitEachGesture
         }
         onTouch()
@@ -508,7 +570,9 @@ private suspend fun PointerInputScope.heroGestures(
         var finished = false
         try {
             while (true) {
-                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                // A cancelled touch arrives as a finger-up that is already consumed.
+                if (change == null || change.isConsumed) break
                 val point = change.position / density
                 if (!change.pressed) {
                     finished = true
@@ -517,7 +581,10 @@ private suspend fun PointerInputScope.heroGestures(
                             val spot = state.releaseChair()
                             if (moved) onPlaced(spot)
                         }
-                        !moved && grip -> state.tapLift()
+                        !moved && grip -> {
+                            onGrab()
+                            state.tapLift()
+                        }
                         else -> state.releaseLift(change.uptimeMillis)
                     }
                     change.consume()
@@ -528,6 +595,7 @@ private suspend fun PointerInputScope.heroGestures(
                     if (hypot(away.x, away.y) < Slop) continue
                     moved = true
                     at = state.p
+                    onGrab()
                 }
                 if (chair) {
                     val foot = point + anchor
@@ -552,6 +620,7 @@ private fun Hero(
     text: PeppersGhostText,
     colors: PeppersGhostColors,
     fonts: Fonts,
+    sounds: SoundPlayer,
     saved: Boolean,
     onSave: (Boolean) -> Unit,
     onTouch: () -> Unit,
@@ -561,6 +630,8 @@ private fun Hero(
     val words by rememberUpdatedState(text)
     val touched by rememberUpdatedState(onTouch)
     val say by rememberUpdatedState(onSay)
+    val player by rememberUpdatedState(sounds)
+    val grab = { player.play(Sound.GhostGrab) }
     val measurer = rememberTextMeasurer()
     val label = TextStyle(fontFamily = fonts.sans, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
     val density = LocalDensity.current
@@ -579,7 +650,9 @@ private fun Hero(
                 layout = { current },
                 pill = { pillWidth(current, state.p, width) },
                 onTouch = { touched() },
+                onGrab = grab,
                 onPlaced = {
+                    player.play(Sound.GhostThud)
                     say(
                         when (it) {
                             ChairSpot.Back -> words.saidPlacedBack
@@ -592,9 +665,9 @@ private fun Hero(
         },
     ) {
         GhostHero(state, pictures, layout, colors.dark, Modifier.fillMaxSize())
-        Chair(state, layout, text, onTouch, onSay)
+        Chair(state, layout, text, colors, onTouch, onSay)
         Header(state, text, colors, fonts, saved, onSave)
-        Pill(state, layout, text, colors, label, resting, onTouch)
+        Pill(state, layout, text, colors, label, resting, onTouch, grab)
     }
 }
 
@@ -675,11 +748,13 @@ private fun Pill(
     label: TextStyle,
     resting: Float,
     onTouch: () -> Unit,
+    onGrab: () -> Unit,
 ) {
     val raised by remember(state) { derivedStateOf { state.raised } }
     val lamp = remember { pathOf(Lamp) }
     val rays = remember { pathOf(Rays) }
     val shape = RoundedCornerShape(26.dp)
+    val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier.layout { measurable, _ ->
                 val width = pillWidth(layout, state.p, resting).dp.roundToPx()
@@ -692,6 +767,7 @@ private fun Pill(
                 }
             }
             .keepSystemGesturesOff()
+            .focusRing(interaction, colors.lamp, corner = PillRest / 2)
             .shadow(6.dp, shape)
             .background(colors.pill)
             .onKeyEvent {
@@ -703,19 +779,23 @@ private fun Pill(
                     Key.DirectionLeft -> state.stepLight(up = false)
                     Key.Enter,
                     Key.NumPadEnter,
-                    Key.Spacebar -> state.toggle()
+                    Key.Spacebar -> {
+                        onGrab()
+                        state.toggle()
+                    }
                     else -> return@onKeyEvent false
                 }
                 onTouch()
                 true
             }
-            .focusable()
+            .focusable(interactionSource = interaction)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 toggleableState = ToggleableState(raised)
                 contentDescription = if (raised) text.putBack else text.see
                 onClick {
                     onTouch()
+                    onGrab()
                     state.toggle()
                     true
                 }
@@ -776,6 +856,7 @@ private fun Chair(
     state: PeppersGhostState,
     layout: GhostLayout,
     text: PeppersGhostText,
+    colors: PeppersGhostColors,
     onTouch: () -> Unit,
     onSay: (String) -> Unit,
 ) {
@@ -787,6 +868,7 @@ private fun Chair(
         onSay(text.saidPlaced)
         return true
     }
+    val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier.layout { measurable, _ ->
                 val box = layout.chairBox(state.place)
@@ -807,7 +889,8 @@ private fun Chair(
                     else -> false
                 }
             }
-            .focusable()
+            .focusRing(interaction, colors.lamp, corner = 14f)
+            .focusable(interactionSource = interaction)
             .semantics {
                 contentDescription = text.chair
                 customActions =
@@ -819,6 +902,29 @@ private fun Chair(
                     )
             },
     )
+}
+
+// No indication is drawn on a press, so the keyboard's focus is drawn here.
+@Composable
+private fun Modifier.focusRing(
+    interaction: InteractionSource,
+    color: Color,
+    corner: Float,
+): Modifier {
+    val focused by interaction.collectIsFocusedAsState()
+    val input = LocalInputModeManager.current
+    return drawBehind {
+        if (!focused || input.inputMode != InputMode.Keyboard) return@drawBehind
+        val line = 2.dp.toPx()
+        val out = 2.dp.toPx() + line / 2
+        drawRoundRect(
+            color,
+            Offset(-out, -out),
+            Size(size.width + 2 * out, size.height + 2 * out),
+            CornerRadius(corner.dp.toPx() + out),
+            Stroke(line),
+        )
+    }
 }
 
 private const val StepBack = .12f
@@ -838,10 +944,11 @@ private fun Sheet(
     text: PeppersGhostText,
     colors: PeppersGhostColors,
     fonts: Fonts,
-    described: Boolean,
+    roomForAbout: Float,
     narrow: Boolean,
     inCart: Int,
     bottomInset: Dp,
+    onSwatchPlaced: (Velvet, Offset) -> Unit,
     onPick: (Velvet) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier,
@@ -854,55 +961,74 @@ private fun Sheet(
             color = colors.ink,
         )
     val side = if (narrow) 12.dp else 20.dp
-    Column(
-        Modifier.clip(RoundedCornerShape(topStart = SheetCorner.dp, topEnd = SheetCorner.dp))
-            .background(colors.background)
-            // Hit testing stops here, so a drag on the sheet's edge never lifts the photo under it.
-            .pointerInput(Unit) {}
-            .then(modifier)
-            .padding(
-                start = side,
-                top = if (narrow) 12.dp else 18.dp,
-                end = side,
-                bottom = maxOf(if (narrow) 12.dp else 28.dp, bottomInset + 12.dp),
-            ),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text.name, modifier = Modifier.weight(1f), style = title)
-            Text(text.price, style = title, maxLines = 1)
-        }
-        Hint(state, text, colors, fonts)
-        if (described) {
+    val above = if (narrow) 12.dp else 18.dp
+    val below = maxOf(if (narrow) 12.dp else 28.dp, bottomInset + 12.dp)
+    // A column, but for the description: it is measured after the rest, and left out where they
+    // already stand [roomForAbout] pixels tall.
+    Layout(
+        content = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text.name, modifier = Modifier.weight(1f), style = title)
+                Text(text.price, style = title, maxLines = 1)
+            }
+            Hint(state, text, colors, fonts)
             Text(
                 text.about,
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.layoutId(About).padding(top = 10.dp),
                 style = body(fonts, 14f, 20f),
                 color = colors.muted,
             )
+            Swatches(state, text, colors, fonts, narrow, onSwatchPlaced, onPick)
+            Box(
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 50.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.cta)
+                    .clickable(role = Role.Button, onClick = onAdd)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    when (inCart) {
+                        0 -> text.add
+                        1 -> text.inCart
+                        else -> text.inCartMore(inCart)
+                    },
+                    style = body(fonts, 15.5f, 20f, bold = true),
+                    color = colors.onCta,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        },
+        modifier =
+            Modifier.clip(RoundedCornerShape(topStart = SheetCorner.dp, topEnd = SheetCorner.dp))
+                .background(colors.background)
+                // Hit testing stops here, so a drag on the sheet's edge never lifts the photo
+                // under it.
+                .pointerInput(Unit) {}
+                .then(modifier)
+                .padding(start = side, top = above, end = side, bottom = below),
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val rest = measurables.map { if (it.layoutId == About) null else it.measure(loose) }
+        val plain = rest.sumOf { it?.height ?: 0 } + above.roundToPx() + below.roundToPx()
+        val shown = measurables.mapIndexedNotNull { i, measurable ->
+            rest[i] ?: if (plain < roomForAbout) measurable.measure(loose) else null
         }
-        Swatches(state, text, colors, fonts, narrow, onPick)
-        Box(
-            Modifier.fillMaxWidth()
-                .heightIn(min = 50.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.cta)
-                .clickable(role = Role.Button, onClick = onAdd)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center,
+        layout(
+            constraints.constrainWidth(shown.maxOf { it.width }),
+            constraints.constrainHeight(shown.sumOf { it.height }),
         ) {
-            Text(
-                when (inCart) {
-                    0 -> text.add
-                    1 -> text.inCart
-                    else -> text.inCartMore(inCart)
-                },
-                style = body(fonts, 15.5f, 20f, bold = true),
-                color = colors.onCta,
-                textAlign = TextAlign.Center,
-            )
+            var y = 0
+            for (child in shown) {
+                child.place(0, y)
+                y += child.height
+            }
         }
     }
 }
+
+private const val About = "about"
 
 // Three lines that roll up as the photo lifts.
 @Composable
@@ -956,6 +1082,7 @@ private fun Swatches(
     colors: PeppersGhostColors,
     fonts: Fonts,
     narrow: Boolean,
+    onPlaced: (Velvet, Offset) -> Unit,
     onPick: (Velvet) -> Unit,
 ) {
     // The name drops under the swatches where the sheet is too narrow to hold both.
@@ -970,46 +1097,72 @@ private fun Swatches(
             horizontalArrangement = Arrangement.spacedBy(if (narrow) 0.dp else 4.dp),
         ) {
             for (velvet in Velvet.entries) {
-                val selected = state.velvet == velvet
-                val ring by
-                    animateFloatAsState(if (selected) 1f else 0f, tween(durationMillis = 300))
-                Box(
-                    Modifier.size(Touch.dp)
-                        .selectable(selected = selected, role = Role.RadioButton) { onPick(velvet) }
-                        .semantics { contentDescription = text.velvets[velvet.ordinal] }
-                        .drawBehind {
-                            val dp = 1.dp.toPx()
-                            drawCircle(
-                                Brush.radialGradient(
-                                    0f to velvet.swatch[0],
-                                    .52f to velvet.swatch[1],
-                                    1f to velvet.swatch[2],
-                                    center =
-                                        Offset(8 * dp + 32 * dp * .34f, 8 * dp + 32 * dp * .28f),
-                                    radius = 32 * dp * .98f,
-                                ),
-                                radius = 16 * dp,
-                            )
-                            if (ring > 0f) {
-                                drawCircle(
-                                    colors.ink,
-                                    radius = (20.5f * dp - .9f * dp) * mix(.74f, 1f, ring),
-                                    alpha = ring,
-                                    style = Stroke(1.8f * dp),
-                                )
-                            }
-                        },
-                )
+                Swatch(state, velvet, text.velvets[velvet.ordinal], colors.ink, onPlaced, onPick)
             }
         }
-        Text(
-            text.velvets[state.velvet.ordinal],
-            modifier = Modifier.padding(horizontal = 7.dp).clearAndSetSemantics {},
-            style = body(fonts, 13.5f, 20f),
-            color = colors.ink,
-            maxLines = 1,
-        )
+        VelvetName(state, text, colors, fonts)
     }
+}
+
+// Each swatch, and the name, watches the one thing it shows, so a pick recomposes no more.
+@Composable
+private fun Swatch(
+    state: PeppersGhostState,
+    velvet: Velvet,
+    name: String,
+    ink: Color,
+    onPlaced: (Velvet, Offset) -> Unit,
+    onPick: (Velvet) -> Unit,
+) {
+    val selected by remember(state, velvet) { derivedStateOf { state.velvet == velvet } }
+    val ring by animateFloatAsState(if (selected) 1f else 0f, tween(durationMillis = 300))
+    Box(
+        Modifier.size(Touch.dp)
+            .selectable(selected = selected, role = Role.RadioButton) { onPick(velvet) }
+            .semantics { contentDescription = name }
+            .onGloballyPositioned {
+                val half = Offset(it.size.width / 2f, it.size.height / 2f)
+                onPlaced(velvet, it.positionInRoot() + half)
+            }
+            .drawBehind {
+                val dp = 1.dp.toPx()
+                drawCircle(
+                    Brush.radialGradient(
+                        0f to velvet.swatch[0],
+                        .52f to velvet.swatch[1],
+                        1f to velvet.swatch[2],
+                        center = Offset(8 * dp + 32 * dp * .34f, 8 * dp + 32 * dp * .28f),
+                        radius = 32 * dp * .98f,
+                    ),
+                    radius = 16 * dp,
+                )
+                if (ring > 0f) {
+                    drawCircle(
+                        ink,
+                        radius = (20.5f * dp - .9f * dp) * mix(.74f, 1f, ring),
+                        alpha = ring,
+                        style = Stroke(1.8f * dp),
+                    )
+                }
+            },
+    )
+}
+
+@Composable
+private fun VelvetName(
+    state: PeppersGhostState,
+    text: PeppersGhostText,
+    colors: PeppersGhostColors,
+    fonts: Fonts,
+) {
+    val name by remember(state, text) { derivedStateOf { text.velvets[state.velvet.ordinal] } }
+    Text(
+        name,
+        modifier = Modifier.padding(horizontal = 7.dp).clearAndSetSemantics {},
+        style = body(fonts, 13.5f, 20f),
+        color = colors.ink,
+        maxLines = 1,
+    )
 }
 
 private fun Modifier.widen(by: Dp): Modifier = layout { measurable, constraints ->
@@ -1039,6 +1192,7 @@ private fun PeppersGhostPreview(p: Float, colors: PeppersGhostColors) {
         pictures = pictures,
         text = peppersGhostText(),
         colors = colors,
+        sounds = SilentSoundPlayer,
         reducedMotion = true,
     )
 }

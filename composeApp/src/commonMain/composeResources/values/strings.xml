@@ -1652,6 +1652,8 @@
     <string name="pianoroll_ended">End of the article</string>
     <string name="pianoroll_closed_at">Back in the article, at: %1$s</string>
     <string name="pianoroll_closed">Back in the article</string>
+    <string name="demo_peppersghost">Pepper’s ghost</string>
+    <string name="demo_peppersghost_description">Lift a product photo to stand the chair in your room</string>
     <string name="peppersghost_brand">Tansy &amp; Rook</string>
     <string name="peppersghost_name">Juniper armchair</string>
     <string name="peppersghost_price">$1,180</string>
