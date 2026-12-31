@@ -78,6 +78,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses) | `singingglasses` | `singingglasses.equalizer` | An equalizer as five crystal glasses in front of the song’s cover: the water is each band’s gain, a finger round the rims makes them sing, and a preset pours the water from glass to glass |
 | [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints) | `snowfootprints` | `snowfootprints.share` | A live location shared for an hour on a town under snow: your friend's boot prints press in as they walk to you and slowly fill, and brushing the trail clear buys more time |
 | [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll) | `pianoroll` | `pianoroll.listen` | An article read aloud as a player-piano roll: the words run up the paper and drop through a brass bar as punched holes with lamplight behind them while the phone's voice says them; drag back and the letters return |
+| [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass) | `vanishingglass` | `vanishingglass.erase` | A photo eraser: circle a stranger and they drain to clear glass, then drag oil up over the glass and they are gone from the picture |
 | [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath) | `coldbreath` | `coldbreath.captions` | Live captions made by the people on screen: pull the video down into a cold evening and their breath gathers into the words they say, then sinks into a caption line |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
@@ -142,6 +143,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Singing glasses equalizer](#singing-glasses-equalizer-corepresentationcomponentssingingglasses)
 - [Snow footprints live location](#snow-footprints-live-location-corepresentationcomponentssnowfootprints)
 - [Piano roll listen](#piano-roll-listen-corepresentationcomponentspianoroll)
+- [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass)
 - [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
@@ -1602,6 +1604,25 @@ The demo, `pianoroll.listen`, is an American magazine story about a cafe piano. 
 ```kotlin
 val roll = remember { PianoRollState(RollScore.estimated(paragraphs)) }
 PianoRollListen(roll, RollHead(kicker, title, byline), paragraphs)
+```
+
+## Vanishing glass (`core/presentation/components/vanishingglass/`)
+
+![](docs/media/vanishingglass.erase.gif)
+
+A photo eraser built on a schoolroom experiment: a glass rod stood in oil that bends light as glass does cannot be seen. Circle a stranger in a beach photo and their color drains out until a figure of clear glass stands there; drag up to pour oil into the picture, and whatever it covers is gone. Pull the oil down and the glass is back; tap it and the color returns.
+
+- **The removal is staged.** The figures' masks, the finished glass and the photo without them ship with the demo as pictures: nothing is segmented or inpainted on the phone, and Save is a stand-in that writes nothing. A real app would start inpainting at the circle and hold the oil at rest until it is ready.
+- **No shader.** A frame is a few pictures and masks, with curved paths only in a band along the oil's surface.
+- **Buttons, keys and screen readers.** Three chips turn each object to glass, pour and bring it back, the handle on the oil is a slider, Undo takes back a step, and each change is announced.
+- **Back.** While glass stands, a back swipe lowers the oil and brings the color back with the finger.
+- **Reduced motion.** Each step lands at once.
+
+The demo, `vanishingglass.erase`, opens on the photo. Its tour circles the passer-by, pours the oil to the waist and then past the head, pulls it down again and taps the glass, ending where it began.
+
+```kotlin
+val editor = remember { VanishingGlassState() }
+VanishingGlassEraser(editor)
 ```
 
 ## Cold breath captions (`core/presentation/components/coldbreath/`)

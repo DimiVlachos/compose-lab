@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **Vanishing glass remove object** (`vanishingglass`): a photo eraser. Circle a stranger, an umbrella or a trash can and its color drains out into a figure of clear glass; drag up and oil fills the picture, and what it covers is gone, glass and oil bending light alike. Pull the oil down and the glass is back, tap it and the color returns. Chips and a slider for screen readers and keys, Undo, a back gesture that drives the oil, synthesized sounds and reduced motion. The photo, its masks and the clean plate ship with the demo; Save is a stand-in.
 - **Cold breath captions** (`coldbreath`): live captions made by the people in the video. Pull the film down and the evening on a porch turns cold from the top, until each word leaves the speaker's mouth as vapour, gathers into its own letters and settles into a caption line; push back up and it thins away. CC, play and a scrubber do the same by button, with a painted scene, synthesized voices and announcements for screen readers, and no vapour under reduced motion. Android 13+ and iOS draw it with shaders, older Android with plain drawing. Its demo is an invented show about first snow.
 
 ### Changed

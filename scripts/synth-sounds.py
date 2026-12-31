@@ -2619,6 +2619,45 @@ def pianoroll_clips(rate):
             for name, (clip, peak) in clips.items()}
 
 
+# ---------- Vanishing glass ----------
+# A photo editor: a figure drains to glass with a falling hiss and two high pings, its colour comes
+# back on a rising one, two notes each for a saved copy and for what is gone, and oil that is heard
+# only while it moves.
+
+
+def vanishingglass_clips(rng, rate):
+    """The editor's clips, from the prototype's snd('drain'|'color'|'set'|'gone') and its flow."""
+    def hiss(f0, f1, gain, dur):
+        return lantern_air(rng, rate, "bandpass", f0, f1, gain, dur * 0.4, dur, 0.8)
+
+    def tone(f, dur, gain, delay=0.0):
+        return web_tone(seconds(delay + dur + 0.03, rate), rate, delay, f, f, dur, gain)
+
+    raw = {
+        "vanishingglass_drain": mix(
+            hiss(1900, 500, 0.022, 1.1), tone(1568, 1.5, 0.013, 0.75), tone(2637, 1.1, 0.006, 0.78)),
+        "vanishingglass_color": hiss(500, 1500, 0.02, 1.0),
+        "vanishingglass_set": mix(tone(660, 0.5, 0.018), tone(988, 0.7, 0.014, 0.1)),
+        "vanishingglass_gone": mix(tone(330, 0.7, 0.02), tone(495, 0.8, 0.012, 0.05)),
+    }
+    clips = {name: soft_room(soft_tilt(clip, rate, 4200), rate, 0.08) for name, clip in raw.items()}
+    # One scale for all of them, so they keep the prototype's levels against each other.
+    k = 0.3 / max(abs(v) for clip in clips.values() for v in clip)
+    out = {name: soft_finish(clip, rate, k * max(abs(v) for v in clip), 0.002, 0.02)
+           for name, clip in clips.items()}
+    # The flow at its loudest, which the app turns down with the oil's speed. A loop has no room and
+    # no faded ends: its end is cross-faded into its start instead. The prototype's Q of 3 is in dB.
+    n, x = seconds(1.6, rate), seconds(0.3, rate)
+    flow = scale(lantern_filter(noise(n + x, rng), "lowpass", 360, 360, 10 ** (3 / 20), 1.6, rate), 0.05 * k)
+    loop = flow[:n]
+    for i in range(x):
+        w = i / x
+        loop[i] = flow[n + i] * (1 - w) + loop[i] * w
+    out["vanishingglass_flow"] = loop
+    print("vanishingglass peaks", {name: round(max(abs(v) for v in clip), 3) for name, clip in out.items()})
+    return out
+
+
 # ---------- Cold breath captions ----------
 
 def coldbreath_murmur(rate, pitch, formants):
@@ -2876,6 +2915,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest partial, the top note's third, sits at 2.4 kHz.
     for name, clip in pianoroll_clips(soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest ping is at 2.6 kHz and the flow is under 500 Hz.
+    for name, clip in vanishingglass_clips(random.Random(1222), soft).items():
         write(name, clip, soft)
     # At 22050 Hz: the highest band, the breath's, starts at 2.1 kHz.
     for name, clip in coldbreath_clips(random.Random(1231), soft).items():
