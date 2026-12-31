@@ -17,11 +17,14 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp as mixColor
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import dev.dimvlachos.lab.core.presentation.canvas2d.PixelSurface
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.core.presentation.components.secretmirror.MeshBatch
+import dev.dimvlachos.lab.core.presentation.ui.SunPrintColors
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
@@ -657,3 +660,130 @@ internal class SunPrintSimplePainter(private val noise: NoiseTile) {
         )
     }
 }
+
+// The sheet and its coat, flat, for the frames in which a new size has nothing baked.
+internal fun DrawScope.flatPaper(look: PaperLook) {
+    val w = look.width
+    val h = look.height
+    val roll = if (look.awake) h else min(h, look.lay * (h + 150f))
+    if (roll <= 0f) return
+    val dim = if (look.dark) .86f else 1f
+    clipRect(0f, 0f, w, roll) {
+        drawRect(Color(.957f * dim, .950f * dim, .915f * dim), size = Size(w, h))
+        val top = max(CoatInset, look.front)
+        if (top < h - CoatInset) {
+            drawRect(
+                Color(.875f * dim, .885f * dim, .600f * dim),
+                Offset(CoatInset, top),
+                Size(w - 2 * CoatInset, h - CoatInset - top),
+            )
+        }
+    }
+}
+
+internal fun DrawScope.simpleSky(look: SkyLook, colors: SunPrintColors) {
+    val head = look.height
+    val sun = Offset(look.sunX, look.sunY)
+    val low =
+        mixColor(
+            colors.skyLow,
+            mixColor(colors.skyDay, colors.skyDusk, smooth(.55f, 1f, look.sun)),
+            smooth(0f, .45f, look.sun),
+        )
+    val high = mixColor(colors.skyHighDawn, colors.skyHighDay, smooth(0f, .5f, look.sun))
+    clipRect(-look.beside, -look.above, look.width + look.beside, head) {
+        val whole = Offset(-look.beside, -look.above)
+        val size = Size(look.width + 2 * look.beside, head + look.above)
+        drawRect(colors.background, whole, size)
+        val shown = smooth(0f, .05f, look.open)
+        if (shown > 0f) {
+            drawRect(high, whole, size, alpha = shown)
+            val across = look.width * .62f
+            withTransform(
+                {
+                    translate(look.sunX, head)
+                    scale(across / head, .75f, Offset.Zero)
+                },
+            ) {
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(low.copy(alpha = .8f * shown), low.copy(alpha = 0f)),
+                        center = Offset.Zero,
+                        radius = head * 1.4f,
+                    ),
+                    head * 1.4f,
+                    Offset.Zero,
+                )
+            }
+            val glow = colors.glowStrength * shown
+            val far = look.radius + 140f
+            drawCircle(
+                Brush.radialGradient(
+                    look.radius / far to colors.glow.copy(alpha = .9f * glow),
+                    (look.radius + 26f) / far to colors.glow.copy(alpha = .43f * glow),
+                    (look.radius + 70f) / far to colors.glow.copy(alpha = .14f * glow),
+                    1f to colors.glow.copy(alpha = 0f),
+                    center = sun,
+                    radius = far,
+                ),
+                far,
+                sun,
+            )
+            for (i in 0..SkyDots) {
+                val n = i / SkyDots.toFloat()
+                drawCircle(
+                    colors.dots,
+                    1.3f,
+                    Offset(
+                        lerp(look.trackLeft, look.trackRight, n),
+                        look.arcY - look.arcRise * sin(n * PI.toFloat()),
+                    ),
+                    alpha = (if (n < look.sun) .62f else .34f) * (1f - look.card) * shown,
+                )
+            }
+        }
+        val reach = look.open * look.width * 1.45f
+        if (look.open > 0f && look.open < 1f) {
+            val far = maxOf(reach + 1f, 72f)
+            drawRect(
+                Brush.radialGradient(
+                    (reach - 70f).coerceAtLeast(0f) / far to colors.background.copy(alpha = 0f),
+                    (reach + 1f).coerceAtLeast(1f) / far to colors.background,
+                    center = sun,
+                    radius = far,
+                ),
+                whole,
+                size,
+            )
+        }
+    }
+    drawCircle(mixColor(colors.disc, colors.sun, look.open), look.radius, sun)
+    if (look.open > 0f) {
+        drawCircle(
+            Brush.radialGradient(
+                listOf(Color.White.copy(alpha = .22f * look.open), Color.White.copy(alpha = 0f)),
+                center = sun,
+                radius = look.radius,
+            ),
+            look.radius,
+            sun,
+        )
+    }
+    val left = -look.beside
+    val wide = look.width + 2 * look.beside
+    drawRect(colors.headLine, Offset(left, head - 1f), Size(wide, 1f), alpha = 1f - look.open)
+    val shade = .17f * look.open * (1f - look.card)
+    if (shade > 0f) {
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Color.Black.copy(alpha = shade), Color.Transparent),
+                startY = head,
+                endY = head + 16f,
+            ),
+            Offset(left, head),
+            Size(wide, 16f),
+        )
+    }
+}
+
+private const val SkyDots = 26

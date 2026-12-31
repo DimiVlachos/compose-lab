@@ -6,7 +6,7 @@ internal val TestMessages =
     listOf(
         PrintMessage("o1", "June", false, "Made it up to Harlow Gorge before the rain"),
         PrintMessage("o2", "You", true, "Jealous. Bring me back something green"),
-        PrintMessage("fern", "June", false, null, PrintPicture.Fern),
+        PrintMessage("fern", "June", false, "Pressed fern", PrintPicture.Fern),
         PrintMessage("m3", "June", false, "Pressed it in your field guide"),
         PrintMessage("quote", "You", true, "It’s beautiful. Keep one small thing"),
         PrintMessage("wall", "June", false, "Okay, that is going on my wall"),

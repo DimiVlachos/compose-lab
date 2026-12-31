@@ -288,7 +288,10 @@ internal class SunPrintState(messages: List<PrintMessage>) {
     val busy: Boolean
         get() =
             touch != null ||
-                listOf(picking, laying, sun, rinse, drying, card, pulled).any { it.moving } ||
+                listOf(picking, sun, rinse, drying, card).any { it.moving } ||
+                // A back gesture holds these where it has them.
+                (laying.moving && !backHoldsLaying) ||
+                (pulled.moving && !backHoldsPull) ||
                 chase ||
                 nudge > 0f ||
                 noticeFor > 0f ||
@@ -574,7 +577,20 @@ internal class SunPrintState(messages: List<PrintMessage>) {
         }
     }
 
-    // Actions.
+    fun scrollBy(dy: Float) {
+        scrollSpeed = 0f
+        scroll = (scroll - dy).coerceIn(0f, overflow)
+        changed()
+    }
+
+    fun reveal(m: SunPrintItem) {
+        val stage = stage ?: return
+        if (phase != SunPrintPhase.Chat && phase != SunPrintPhase.Select) return
+        val top = m.row + scroll - m.size.height / 2f
+        val above = top - stage.head - 8f
+        val below = top + m.size.height - (stage.height - stage.bar - 8f)
+        if (above < 0f) scrollBy(above) else if (below > 0f) scrollBy(below)
+    }
 
     fun openPicker() {
         if (phase != SunPrintPhase.Chat) return
