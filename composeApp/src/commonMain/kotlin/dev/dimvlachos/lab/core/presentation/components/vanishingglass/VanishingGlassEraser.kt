@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,8 +111,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundLoop
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
+import dev.dimvlachos.lab.core.platform.rememberSoundPlayer
 import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.core.presentation.ui.VanishingGlassColors
 import dev.dimvlachos.lab.core.presentation.ui.VanishingGlassPhotoInk
@@ -136,6 +143,7 @@ import dev.dimvlachos.lab.resources.vanishingglass_passerby_in_line
 import dev.dimvlachos.lab.resources.vanishingglass_photo
 import dev.dimvlachos.lab.resources.vanishingglass_pour_action
 import dev.dimvlachos.lab.resources.vanishingglass_said_and
+import dev.dimvlachos.lab.resources.vanishingglass_said_back
 import dev.dimvlachos.lab.resources.vanishingglass_said_color
 import dev.dimvlachos.lab.resources.vanishingglass_said_glass
 import dev.dimvlachos.lab.resources.vanishingglass_said_miss
@@ -156,34 +164,42 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The photo editor: a circle drains a figure to glass, oil poured over it takes it out of the
- * photo. [onTouch] is told of every touch, button and back gesture.
- */
+internal val VanishingGlassSounds =
+    setOf(
+        Sound.VanishingGlassDrain,
+        Sound.VanishingGlassColor,
+        Sound.VanishingGlassSet,
+        Sound.VanishingGlassGone,
+        Sound.VanishingGlassFlow,
+    )
+
 @Composable
 internal fun VanishingGlassEraser(
     state: VanishingGlassState,
     modifier: Modifier = Modifier,
+    sounds: SoundPlayer = rememberSoundPlayer(VanishingGlassSounds),
     onTouch: () -> Unit = {},
+    load: suspend () -> VanishingGlassImages = ::loadVanishingGlassImages,
 ) {
     val latestTouch = rememberUpdatedState(onTouch)
     val colors = if (LabTheme.isDark) VanishingGlassColors.Dark else VanishingGlassColors.Light
     val reduced = rememberReducedMotion()
     SideEffect { state.reducedMotion = reduced }
 
-    Images(state)
-    FrameLoop(state)
+    Images(state, load)
+    FrameLoop(state, sounds)
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.cancelAll() }
     BackTakesTheGlass(state, latestTouch.value)
 
     val said = remember(state) { mutableStateOf("") }
-    Speech(state) { said.value = it }
+    Events(state, sounds) { said.value = it }
 
     val type = editorType()
     BoxWithConstraints(modifier.background(colors.background)) {
@@ -191,8 +207,12 @@ internal fun VanishingGlassEraser(
         EditorLayout(
             wide,
             header = { Header(state, colors, type, latestTouch.value) },
+            photoPlaced = { state.photoAt = it },
             photo = { Photo(state, reduced, latestTouch.value) },
-            hint = { Hint(state.hint, colors, type, reduced) },
+            hint = {
+                val hint by trailing(state, HintLag) { hint }
+                Hint(hint, colors, type, reduced)
+            },
             chips = { Chips(state, colors, type, latestTouch.value) },
             edges = { Edges(state, wide) },
         )
@@ -205,8 +225,34 @@ internal fun VanishingGlassEraser(
     }
 }
 
+// How many frames each part follows the editor by. A gesture's first and last frames change several
+// at once, and composing them all there costs a late frame on a slow phone.
+private const val ChipLag = 1
+private const val HintLag = 4
+private const val HeaderLag = 5
+private const val EdgesLag = 6
+private const val BackLag = 7
+
 @Composable
-private fun Images(state: VanishingGlassState) {
+private fun <T> trailing(
+    state: VanishingGlassState,
+    frames: Int,
+    value: VanishingGlassState.() -> T,
+): State<T> {
+    val shown =
+        remember(state) { mutableStateOf(Snapshot.withoutReadObservation { state.value() }) }
+    LaunchedEffect(shown) {
+        snapshotFlow { state.value() }
+            .collectLatest {
+                repeat(frames) { withFrameNanos {} }
+                shown.value = it
+            }
+    }
+    return shown
+}
+
+@Composable
+private fun Images(state: VanishingGlassState, load: suspend () -> VanishingGlassImages) {
     if (LocalInspectionMode.current) {
         // A preview draws one frame, so the pictures are read in it: reading does not suspend.
         remember(state) {
@@ -216,30 +262,46 @@ private fun Images(state: VanishingGlassState) {
         }
     } else {
         LaunchedEffect(state) {
-            if (state.images == null) state.show(loadVanishingGlassImages())
+            if (state.images == null) state.show(load())
         }
     }
 }
 
 @Composable
-private fun FrameLoop(state: VanishingGlassState) {
+private fun FrameLoop(state: VanishingGlassState, sounds: SoundPlayer) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(state, lifecycle) {
+    LaunchedEffect(state, lifecycle, sounds) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var last = 0L
-            while (true) {
-                // At rest the loop sleeps, until a touch or a button wakes it.
-                if (state.settled) {
-                    val seen = state.wake
-                    snapshotFlow { state.wake }.first { it != seen }
-                    last = 0L
+            // The oil is heard only while it moves.
+            var flow: SoundLoop? = null
+            try {
+                while (true) {
+                    // At rest the loop sleeps, until a touch or a button wakes it.
+                    if (state.settled) {
+                        flow?.stop()
+                        flow = null
+                        val seen = state.wake
+                        snapshotFlow { state.wake }.first { it != seen }
+                        last = 0L
+                    }
+                    withFrameNanos { now ->
+                        // The first frame moves nothing; a stall can't blow the spring up.
+                        val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
+                        last = now
+                        state.step(dt)
+                    }
+                    if (state.flow > 0f) {
+                        val playing = flow ?: sounds.loop(Sound.VanishingGlassFlow, 0f)
+                        playing.setVolume(state.flow)
+                        flow = playing
+                    } else {
+                        flow?.stop()
+                        flow = null
+                    }
                 }
-                withFrameNanos { now ->
-                    // The first frame moves nothing; a stall can't blow the spring up.
-                    val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
-                    last = now
-                    state.step(dt)
-                }
+            } finally {
+                flow?.stop()
             }
         }
     }
@@ -249,9 +311,10 @@ private fun FrameLoop(state: VanishingGlassState) {
 private fun BackTakesTheGlass(state: VanishingGlassState, onTouch: () -> Unit) {
     val latestTouch = rememberUpdatedState(onTouch)
     val back = rememberNavigationEventState(NavigationEventInfo.None)
+    val takesBack by trailing(state, BackLag) { takesBack }
     NavigationBackHandler(
         state = back,
-        isBackEnabled = state.takesBack,
+        isBackEnabled = takesBack,
         onBackCancelled = { state.backCancelled() },
         onBackCompleted = {
             latestTouch.value()
@@ -273,7 +336,7 @@ private fun BackTakesTheGlass(state: VanishingGlassState, onTouch: () -> Unit) {
 }
 
 @Composable
-private fun Speech(state: VanishingGlassState, say: (String) -> Unit) {
+private fun Events(state: VanishingGlassState, sounds: SoundPlayer, say: (String) -> Unit) {
     val names =
         listOf(
             stringResource(Res.string.vanishingglass_passerby_in_line),
@@ -287,28 +350,41 @@ private fun Speech(state: VanishingGlassState, say: (String) -> Unit) {
     val and = stringResource(Res.string.vanishingglass_said_and, "%a", "%b")
     val miss = stringResource(Res.string.vanishingglass_said_miss)
     val saved = stringResource(Res.string.vanishingglass_said_saved)
+    val restored = stringResource(Res.string.vanishingglass_said_back, "%s")
+    fun list(things: List<GlassObject>) =
+        things
+            .map { names[it.ordinal] }
+            .reduce { list, next -> and.replace("%a", list).replace("%b", next) }
     val words =
         rememberUpdatedState<(GlassEvent) -> String> { event ->
             when (event) {
                 is GlassEvent.Drained -> glass.replace("%s", names[event.thing.ordinal])
                 is GlassEvent.Coloured -> color.replace("%s", names[event.thing.ordinal])
-                is GlassEvent.Landed ->
-                    removed.replace(
-                        "%s",
-                        event.things
-                            .map { names[it.ordinal] }
-                            .reduce { list, next -> and.replace("%a", list).replace("%b", next) },
-                    )
+                is GlassEvent.Landed -> removed.replace("%s", list(event.things))
+                is GlassEvent.Restored -> restored.replace("%s", list(event.things))
                 GlassEvent.Missed -> miss
                 GlassEvent.Saved -> saved
             }
         }
     val latestSay = rememberUpdatedState(say)
-    DisposableEffect(state) {
-        state.onEvent = { latestSay.value(words.value(it)) }
+    DisposableEffect(state, sounds) {
+        state.onEvent = { event ->
+            event.sound()?.let { sounds.play(it) }
+            latestSay.value(words.value(event))
+        }
         onDispose { state.onEvent = null }
     }
 }
+
+private fun GlassEvent.sound(): Sound? =
+    when (this) {
+        is GlassEvent.Drained -> Sound.VanishingGlassDrain
+        is GlassEvent.Coloured -> Sound.VanishingGlassColor
+        is GlassEvent.Landed -> Sound.VanishingGlassGone
+        GlassEvent.Saved -> Sound.VanishingGlassSet
+        is GlassEvent.Restored,
+        GlassEvent.Missed -> null
+    }
 
 private class EditorType(
     val title: TextStyle,
@@ -355,6 +431,7 @@ private enum class Slot {
 private fun EditorLayout(
     wide: Boolean,
     header: @Composable () -> Unit,
+    photoPlaced: (Offset) -> Unit,
     photo: @Composable () -> Unit,
     hint: @Composable () -> Unit,
     chips: @Composable () -> Unit,
@@ -420,6 +497,7 @@ private fun EditorLayout(
             )
         val edge = measure(Slot.Edges, Constraints.fixed(width, photoHeight))
 
+        photoPlaced(Offset(photoX.toDp().value, photoY.toDp().value))
         layout(width, height) {
             picture.place(photoX - margin, photoY - margin)
             edge.place(0, photoY)
@@ -440,6 +518,8 @@ private fun Header(
     type: EditorType,
     onTouch: () -> Unit,
 ) {
+    val buttons by trailing(state, HeaderLag) { Triple(canUndo, canSave, isSaved) }
+    val (canUndo, canSave, isSaved) = buttons
     Row(
         Modifier.heightIn(min = 48.dp).padding(start = 18.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -454,18 +534,18 @@ private fun Header(
             Modifier.testTag("vg-undo")
                 .size(46.dp)
                 .clip(CircleShape)
-                .clickable(enabled = state.canUndo, role = Role.Button) {
+                .clickable(enabled = canUndo, role = Role.Button) {
                     onTouch()
                     state.undo()
                 }
                 .semantics { contentDescription = undo },
             contentAlignment = Alignment.Center,
         ) {
-            UndoIcon(colors.ink.copy(alpha = if (state.canUndo) 1f else .32f))
+            UndoIcon(colors.ink.copy(alpha = if (canUndo) 1f else .32f))
         }
         Box(
             Modifier.testTag("vg-save").defaultMinSize(minHeight = 46.dp).clickable(
-                enabled = state.canSave,
+                enabled = canSave,
                 role = Role.Button,
             ) {
                 onTouch()
@@ -475,19 +555,19 @@ private fun Header(
         ) {
             Box(
                 Modifier.clip(CircleShape)
-                    .background(if (state.canSave) colors.button else colors.chip)
+                    .background(if (canSave) colors.button else colors.chip)
                     .defaultMinSize(minWidth = 70.dp)
                     .padding(horizontal = 16.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
                     stringResource(
-                        if (state.isSaved) Res.string.vanishingglass_saved
+                        if (isSaved) Res.string.vanishingglass_saved
                         else Res.string.vanishingglass_save,
                     ),
                     style =
                         type.save.copy(
-                            color = if (state.canSave) colors.buttonInk else colors.muted,
+                            color = if (canSave) colors.buttonInk else colors.muted,
                         ),
                 )
             }
@@ -564,10 +644,11 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.touches(
         val pointer = down.id.value
         fun x(at: Offset) = at.x / density - PhotoTouchMargin.value
         fun y(at: Offset) = at.y / density - PhotoTouchMargin.value
+        // Told first: a tour's finger lets go, and this one can take its place.
+        onTouch()
         if (!state.down(x(down.position), y(down.position), pointer, down.uptimeMillis)) {
             return@awaitEachGesture
         }
-        onTouch()
         down.consume()
         var lifted = false
         try {
@@ -597,6 +678,7 @@ private fun Ink(state: VanishingGlassState) {
     val path = remember { Path() }
     Canvas(Modifier.fillMaxSize()) {
         state.frame
+        state.ink
         val loop = state.loop
         val morph = state.morph
         var alpha = 1f
@@ -830,7 +912,7 @@ private fun Chip(
     onTouch: () -> Unit,
     modifier: Modifier,
 ) {
-    val stage = state.stage(i)
+    val stage by trailing(state, ChipLag + i) { stage(i) }
     val turn = stringResource(Res.string.vanishingglass_turn_action)
     val pour = stringResource(Res.string.vanishingglass_pour_action)
     val color = stringResource(Res.string.vanishingglass_color_action)
@@ -881,29 +963,43 @@ private fun Chip(
         Thumbnail(state, i)
         Column {
             BasicText(name, style = type.name.copy(color = colors.ink))
-            Box {
-                Room { GlassStage.entries.forEach { StageWords(it, colors, type) } }
-                StageWords(stage, colors, type)
-            }
+            StageLine(stage, colors, type)
+        }
+    }
+}
+
+// Every wording is laid out from the start and only its layer's alpha changes: three chips measured
+// again in one frame are a late frame on a slow phone.
+@Composable
+private fun StageLine(
+    stage: GlassStage,
+    colors: VanishingGlassColors,
+    type: EditorType,
+) {
+    Box {
+        GlassStage.entries.forEach {
+            val shown = it == stage
+            BasicText(
+                words(it),
+                Modifier.graphicsLayer { alpha = if (shown) 1f else 0f }
+                    .then(if (shown) Modifier else Modifier.clearAndSetSemantics {}),
+                style =
+                    if (it == GlassStage.InPhoto) type.state.copy(color = colors.muted)
+                    else type.state.copy(color = colors.gold, fontWeight = FontWeight.Bold),
+            )
         }
     }
 }
 
 @Composable
-private fun StageWords(stage: GlassStage, colors: VanishingGlassColors, type: EditorType) {
-    BasicText(
-        stringResource(
-            when (stage) {
-                GlassStage.InPhoto -> Res.string.vanishingglass_in_photo
-                GlassStage.Glass -> Res.string.vanishingglass_glass
-                GlassStage.Gone -> Res.string.vanishingglass_gone
-            },
-        ),
-        style =
-            if (stage == GlassStage.InPhoto) type.state.copy(color = colors.muted)
-            else type.state.copy(color = colors.gold, fontWeight = FontWeight.Bold),
+private fun words(stage: GlassStage): String =
+    stringResource(
+        when (stage) {
+            GlassStage.InPhoto -> Res.string.vanishingglass_in_photo
+            GlassStage.Glass -> Res.string.vanishingglass_glass
+            GlassStage.Gone -> Res.string.vanishingglass_gone
+        },
     )
-}
 
 // The object as it is in the photo, with a little room round it.
 @Composable
@@ -952,8 +1048,12 @@ internal fun edgeSpan(
 // Keeps the system's back swipe off the strips of the screen's edges where a circle starts.
 @Composable
 private fun Edges(state: VanishingGlassState, wide: Boolean) {
+    val circled by
+        trailing(state, EdgesLag) {
+            GlassObject.entries.filter { stage(it.ordinal) != GlassStage.InPhoto }
+        }
     val images = state.images ?: return
-    val inPhoto = { thing: GlassObject -> state.stage(thing.ordinal) == GlassStage.InPhoto }
+    val inPhoto = { thing: GlassObject -> thing !in circled }
     // On a wide stage the photo's right side is nowhere near the screen's.
     val spans =
         listOfNotNull(
@@ -1031,5 +1131,6 @@ private fun VanishingGlassPreview(
     level: Float = OilOff,
 ) {
     val state = remember { VanishingGlassState().apply { pose(colours, level) } }
-    LabTheme(darkTheme = dark) { VanishingGlassEraser(state) }
+    // The host that renders previews has no SoundPool.
+    LabTheme(darkTheme = dark) { VanishingGlassEraser(state, sounds = SilentSoundPlayer) }
 }

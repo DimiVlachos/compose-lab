@@ -1682,6 +1682,9 @@
     <string name="vanishingglass_said_color">The %1$s has its color back.</string>
     <string name="vanishingglass_said_removed">Removed the %1$s.</string>
     <string name="vanishingglass_said_and">%1$s and %2$s</string>
+    <string name="vanishingglass_said_back">Brought back the %1$s.</string>
     <string name="vanishingglass_said_miss">Nothing to erase there. Circle the passer-by, the umbrella or the trash can.</string>
     <string name="vanishingglass_said_saved">Saved a copy.</string>
+    <string name="demo_vanishingglass">Vanishing glass</string>
+    <string name="demo_vanishingglass_description">Circle a stranger, then pour in oil until the glass is gone</string>
 </resources>

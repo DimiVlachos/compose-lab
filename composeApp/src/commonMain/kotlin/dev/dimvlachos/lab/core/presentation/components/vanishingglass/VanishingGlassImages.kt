@@ -76,7 +76,13 @@ internal class VanishingGlassImages(
 )
 
 internal suspend fun loadVanishingGlassImages(): VanishingGlassImages =
-    withContext(Dispatchers.Default) { readVanishingGlassImages() }
+    withContext(Dispatchers.Default) { readVanishingGlassImages().also { it.sendToTheGpu() } }
+
+// Now, not on the frame that first draws each picture.
+private fun VanishingGlassImages.sendToTheGpu() {
+    val pictures = listOf(photo, clean, glass, light) + covers + shadows + specks + drips + pigments
+    pictures.forEach { it.prepareToDraw() }
+}
 
 // On the caller's own thread, for a preview, which has only one frame.
 internal suspend fun readVanishingGlassImages(): VanishingGlassImages {

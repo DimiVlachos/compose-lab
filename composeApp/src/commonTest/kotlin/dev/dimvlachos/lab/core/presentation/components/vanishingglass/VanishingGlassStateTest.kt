@@ -264,6 +264,46 @@ class VanishingGlassStateTest {
     }
 
     @Test
+    fun bringingBackSaysWhatComesBackWithIt() = edit {
+        glass(PasserBy)
+        state.turnToGlass(Umbrella)
+        state.pour(true)
+        settle()
+        val both = GlassEvent.Restored(listOf(GlassObject.PasserBy, GlassObject.Umbrella))
+        events.clear()
+
+        state.toggle(Umbrella)
+
+        assertEquals(listOf<GlassEvent>(both), events)
+
+        settle()
+        state.pour(true)
+        settle()
+        state.turnToGlass(TrashCan)
+        settle()
+        events.clear()
+
+        state.toggle(PasserBy)
+
+        assertEquals(listOf<GlassEvent>(both), events)
+    }
+
+    @Test
+    fun aGrowingCircleRedrawsTheLineAlone() = edit {
+        assertTrue(state.down(100f, 100f, 7, millis))
+        state.move(130f, 100f, 7, millis)
+        val frame = state.frame
+        val ink = state.ink
+        val wake = state.wake
+
+        state.move(160f, 130f, 7, millis)
+
+        assertTrue(state.ink > ink)
+        assertEquals(frame, state.frame)
+        assertEquals(wake, state.wake)
+    }
+
+    @Test
     fun theSliderMovesTheOilBetweenRestAndFull() = edit {
         state.setGoal(.5f)
         assertEquals(OilOff, state.target, "nothing to pour on")

@@ -45,6 +45,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
 
 @OptIn(ExperimentalTestApi::class)
 class VanishingGlassEraserUiTest {
@@ -55,12 +56,15 @@ class VanishingGlassEraserUiTest {
         var touches = 0
     }
 
-    private fun ComposeUiTest.show(
+    private suspend fun ComposeUiTest.show(
         width: Dp = 427.dp,
         height: Dp = 812.dp,
         fontScale: Float = 1f,
     ): Screen {
         val screen = Screen()
+        // Read before the content: the test's unconfined dispatcher would hand them over off the
+        // UI thread, where the composition can miss them.
+        screen.state.show(loadVanishingGlassImages())
         setContent {
             val owner = rememberNavigationEventDispatcherOwner(parent = null)
             DisposableEffect(owner) {
@@ -83,7 +87,6 @@ class VanishingGlassEraserUiTest {
                 }
             }
         }
-        waitUntil(timeoutMillis = 30_000) { screen.state.ready }
         settle(screen)
         return screen
     }
@@ -165,6 +168,44 @@ class VanishingGlassEraserUiTest {
         assertChip(0, "Gone")
         assertEquals("Removed the passer-by.", said())
         assertEquals(emptyList(), custom(0))
+    }
+
+    @Test
+    fun bringingBackWhatIsGoneIsSaid() = runComposeUiTest {
+        val screen = show()
+        press(screen, "vg-chip-0")
+        press(screen, "vg-chip-0")
+        assertChip(0, "Gone")
+
+        press(screen, "vg-chip-0")
+
+        assertChip(0, "Glass")
+        assertEquals("Brought back the passer-by.", said())
+    }
+
+    @Test
+    fun theChipsWakeWhenThePicturesArriveLater() = runComposeUiTest {
+        val images = loadVanishingGlassImages()
+        val state = VanishingGlassState()
+        setContent {
+            LabTheme(darkTheme = false) {
+                Box(Modifier.size(427.dp, 812.dp)) {
+                    VanishingGlassEraser(state, load = { awaitCancellation() })
+                }
+            }
+        }
+        waitForIdle()
+        assertNull(state.images)
+        Chips.forEach { onNodeWithTag(it).assertIsNotEnabled() }
+
+        runOnUiThread { state.show(images) }
+        waitForIdle()
+
+        Chips.forEach { onNodeWithTag(it).assertIsEnabled() }
+        onNodeWithTag("vg-chip-0").performClick()
+        waitUntil(timeoutMillis = 30_000) { state.settled }
+        waitForIdle()
+        assertChip(0, "Glass")
     }
 
     @Test

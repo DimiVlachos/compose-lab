@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -34,6 +35,8 @@ internal sealed interface GlassEvent {
     data class Coloured(val thing: GlassObject) : GlassEvent
 
     data class Landed(val things: List<GlassObject>) : GlassEvent
+
+    data class Restored(val things: List<GlassObject>) : GlassEvent
 
     data object Missed : GlassEvent
 
@@ -113,6 +116,10 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
     var frame by mutableIntStateOf(0)
         private set
 
+    // Bumped as the finger's circle grows, apart from [frame]: the photo under it has not changed.
+    var ink by mutableIntStateOf(0)
+        private set
+
     // Bumped by every touch and button, to wake a sleeping loop.
     var wake by mutableIntStateOf(0)
         private set
@@ -130,9 +137,6 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
         private set
 
     var isSaved by mutableStateOf(false)
-        private set
-
-    var pouring by mutableStateOf(false)
         private set
 
     // Whether a back gesture takes the glass away rather than leaving: glass stands and the oil is
@@ -167,8 +171,34 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
         publish()
     }
 
+    val photoWidth: Float
+        get() = width
+
     val photoHeight: Float
         get() = height
+
+    // Where the photo's corner is in the editor, in dp: a tour's finger is drawn there.
+    var photoAt = Offset.Zero
+
+    // Everything as the photo was taken: no glass, nothing removed, no oil.
+    val asShot: Boolean
+        get() =
+            oil <= OilOff + .001f && things.all { !it.glass && it.colour == 0f && it.fade == 0f }
+
+    // Back to that, over time: the oil drains and the colours return.
+    fun restore() {
+        cancelAll()
+        for (thing in things) {
+            thing.glass = false
+            thing.batch = 0
+        }
+        goal = OilOff
+        undoing = false
+        saved = false
+        landed = false
+        missFor = 0f
+        changed()
+    }
 
     fun size(width: Float, height: Float) {
         if (width == this.width && height == this.height) return
@@ -349,7 +379,6 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
         val gone = removed()
         isSaved = saved
         canSave = gone.isNotEmpty() && !saved && up().all { it in gone }
-        pouring = goal == 1f
         takesBack = ready && anyUp() && !full
         for (i in things.indices) {
             stages[i].value =
@@ -383,8 +412,7 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
         if (thing.glass) return
         undoing = false
         // The oil is over the top and the finished photo is clean, so what is gone can stay gone
-        // and
-        // a new pour starts below.
+        // and a new pour starts below.
         if (anyUp() && full) finishPour()
         thing.glass = true
         thing.batch = 0
@@ -444,26 +472,36 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
         val thing = things[i]
         when {
             !thing.glass -> toGlass(i)
-            thing.batch > 0 -> recall(thing.batch)
+            thing.batch > 0 -> sayRestored(recall(thing.batch))
+            // Under a full pour the chip says Gone too: the oil drains off all that stands.
+            full -> {
+                aim(false)
+                sayRestored(up())
+            }
             else -> aim(goal != 1f)
         }
         changed()
     }
 
+    private fun sayRestored(back: List<Int>) {
+        onEvent?.invoke(GlassEvent.Restored(back.map { GlassObject.entries[it] }))
+    }
+
     // Brings an earlier removal back under the oil, ready to be poured off.
-    private fun recall(batch: Int) {
+    private fun recall(batch: Int): List<Int> {
         if (anyUp() && full) finishPour()
         val alone = !anyUp()
-        for (thing in things) {
-            if (thing.batch != batch) continue
-            thing.batch = 0
-            if (alone) thing.fade = 0f
+        val back = things.indices.filter { things[it].batch == batch }
+        for (i in back) {
+            things[i].batch = 0
+            if (alone) things[i].fade = 0f
         }
         if (alone) {
             oil = 1f
             speed = 0f
         }
         aim(false)
+        return back
     }
 
     fun undo() {
@@ -537,8 +575,8 @@ internal class VanishingGlassState(var reducedMotion: Boolean = false) : GlassSc
             if (hypot((u - round.points[last]) * .75f, v - round.points[last + 1]) > .004f) {
                 round.points += u
                 round.points += v
+                ink++
             }
-            changed()
             return
         }
         val held = drag
