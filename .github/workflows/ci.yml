@@ -16,15 +16,15 @@ permissions:
   contents: read
 
 jobs:
-  # The shared tests on the JVM, drawing with the same Skia as iOS, split over three machines.
+  # The shared tests on the JVM, drawing with the same Skia as iOS, split over five machines.
   jvm-tests:
-    name: Shared tests (JVM, ${{ matrix.shard }} of 3)
+    name: Shared tests (JVM, ${{ matrix.shard }} of 5)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3, 4]
 
     steps:
       - name: Checkout Repository
@@ -42,7 +42,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Shared tests (JVM)
-        run: ./gradlew :composeApp:jvmTest -PtestShards=3 -PtestShard=${{ matrix.shard }} --stacktrace
+        run: ./gradlew :composeApp:jvmTest -PtestShards=5 -PtestShard=${{ matrix.shard }} --stacktrace
 
       - name: Upload Reports
         if: failure()

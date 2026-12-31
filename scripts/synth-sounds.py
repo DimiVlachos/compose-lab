@@ -2619,6 +2619,155 @@ def pianoroll_clips(rate):
             for name, (clip, peak) in clips.items()}
 
 
+# ---------- Vanishing glass ----------
+# A photo editor: a figure drains to glass with a falling hiss and two high pings, its colour comes
+# back on a rising one, two notes each for a saved copy and for what is gone, and oil that is heard
+# only while it moves.
+
+
+def vanishingglass_clips(rng, rate):
+    """The editor's clips, from the prototype's snd('drain'|'color'|'set'|'gone') and its flow."""
+    def hiss(f0, f1, gain, dur):
+        return lantern_air(rng, rate, "bandpass", f0, f1, gain, dur * 0.4, dur, 0.8)
+
+    def tone(f, dur, gain, delay=0.0):
+        return web_tone(seconds(delay + dur + 0.03, rate), rate, delay, f, f, dur, gain)
+
+    raw = {
+        "vanishingglass_drain": mix(
+            hiss(1900, 500, 0.022, 1.1), tone(1568, 1.5, 0.013, 0.75), tone(2637, 1.1, 0.006, 0.78)),
+        "vanishingglass_color": hiss(500, 1500, 0.02, 1.0),
+        "vanishingglass_set": mix(tone(660, 0.5, 0.018), tone(988, 0.7, 0.014, 0.1)),
+        "vanishingglass_gone": mix(tone(330, 0.7, 0.02), tone(495, 0.8, 0.012, 0.05)),
+    }
+    clips = {name: soft_room(soft_tilt(clip, rate, 4200), rate, 0.08) for name, clip in raw.items()}
+    # One scale for all of them, so they keep the prototype's levels against each other.
+    k = 0.3 / max(abs(v) for clip in clips.values() for v in clip)
+    out = {name: soft_finish(clip, rate, k * max(abs(v) for v in clip), 0.002, 0.02)
+           for name, clip in clips.items()}
+    # The flow at its loudest, which the app turns down with the oil's speed. A loop has no room and
+    # no faded ends: its end is cross-faded into its start instead. The prototype's Q of 3 is in dB.
+    n, x = seconds(1.6, rate), seconds(0.3, rate)
+    flow = scale(lantern_filter(noise(n + x, rng), "lowpass", 360, 360, 10 ** (3 / 20), 1.6, rate), 0.05 * k)
+    loop = flow[:n]
+    for i in range(x):
+        w = i / x
+        loop[i] = flow[n + i] * (1 - w) + loop[i] * w
+    out["vanishingglass_flow"] = loop
+    print("vanishingglass peaks", {name: round(max(abs(v) for v in clip), 3) for name, clip in out.items()})
+    return out
+
+
+# ---------- Cold breath captions ----------
+
+def coldbreath_murmur(rate, pitch, formants):
+    """One syllable of the prototype's murmur(): a falling saw through two formants and a low-pass."""
+    dur = 0.23
+    n = seconds(dur + 0.02, rate)
+    saw, phase = [], 0.0
+    for i in range(n):
+        f = pitch * (1.03 + (0.94 - 1.03) * min(1.0, i / (dur * rate)))
+        phase = (phase + f / rate) % 1.0
+        saw.append(2.0 * phase - 1.0)
+    swell = []
+    for i in range(n):
+        t = i / rate
+        up = dur * 0.3
+        swell.append(t / up if t < up else max(0.0, (dur - t) / (dur - up)))
+    voice = mix(*[scale(bandpass(saw, centre, q, rate), gain) for centre, q, gain in formants])
+    return lowpass_q(mul(voice, scale(swell, 0.05)), 1400, 10 ** (1 / 20), rate)
+
+
+def lowpass_q(signal, cutoff, q, rate):
+    """RBJ biquad low-pass, as WebAudio's."""
+    w = 2 * math.pi * cutoff / rate
+    alpha = math.sin(w) / (2 * q)
+    b1 = 1 - math.cos(w)
+    a0, a1, a2 = 1 + alpha, -2 * math.cos(w), 1 - alpha
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for x in signal:
+        y = (b1 / 2 * x + b1 * x1 + b1 / 2 * x2 - a1 * y1 - a2 * y2) / a0
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
+    return out
+
+
+def coldbreath_hiss(rng, rate, f0, f1, dur, gain, q=0.8):
+    """The prototype's hiss(): noise through a gliding band-pass, up to gain at 40% and down again."""
+    n = seconds(dur, rate)
+    up, env = dur * 0.4, []
+    for i in range(n):
+        t = i / rate
+        if t < up:
+            env.append(0.0001 * (gain / 0.0001) ** (t / up))
+        else:
+            env.append(gain * (0.0001 / gain) ** ((t - up) / (dur - up)))
+    return mul(sweep_bandpass(noise(n, rng), f0, f1, q, dur, rate), env)
+
+
+def coldbreath_clips(rng, rate):
+    """The two voices, three vowels each, a breath, and the air turning cold and warm."""
+    clips = {}
+    for who, pitch, f1, spread, f2 in [("her", 196, 480, 220, 1250), ("him", 112, 380, 160, 950)]:
+        for i in range(3):
+            formants = [(f1 + spread * (i + 0.5) / 3, 5, 0.8), (f2, 7, 0.16)]
+            clips[f"coldbreath_{who}_{i + 1}"] = coldbreath_murmur(rate, pitch, formants)
+    clips["coldbreath_breath"] = coldbreath_hiss(rng, rate, 2100, 1300, 0.32, 0.006)
+    clips["coldbreath_cold"] = coldbreath_hiss(rng, rate, 420, 1500, 1.5, 0.014, 1.4)
+    clips["coldbreath_warm"] = coldbreath_hiss(rng, rate, 1100, 320, 1.3, 0.012, 1.2)
+    # One gain for all nine, so they stay as loud against each other as the prototype has them.
+    k = 0.3 / max(abs(x) for name, clip in clips.items() if "_h" in name for x in clip)
+    return {name: fade(scale(clip, k), rate) for name, clip in clips.items()}
+# ---------- Leaf veins outline ----------
+# The prototype's tone() and its rustle: a sine at each vein, two for opening and a low one for
+# landing, and crackle through a band-pass, high for the green leaf and low for the dry one.
+
+
+def leafveins_tone(rate, f, dur, gain, delay=0.0):
+    """Rising to gain in 15 ms and dying away exponentially by dur."""
+    out = []
+    for i in range(seconds(delay + dur + 0.02, rate)):
+        t = i / rate - delay
+        if t < 0 or t >= dur:
+            env = 0.0
+        elif t < 0.015:
+            env = 0.0001 * (gain / 0.0001) ** (t / 0.015)
+        else:
+            env = gain * (0.0001 / gain) ** ((t - 0.015) / (dur - 0.015))
+        out.append(math.sin(2 * math.pi * f * t) * env)
+    return out
+
+
+def leafveins_rustle(rng, rate, freq):
+    """The prototype's noise, swelling on rare crackles, band-passed at freq; its two ends cross-faded
+    so it loops cleanly."""
+    n = seconds(2.0, rate)
+    x = seconds(0.25, rate)
+    level, raw = 0.0, []
+    for _ in range(n + x):
+        level = level * 0.97 + (rng.random() * 2 if rng.random() < 0.004 else 0.12)
+        raw.append(rng.uniform(-1.0, 1.0) * min(1.0, level * 0.3))
+    raw = bandpass(raw, freq, 0.6, rate)
+    loop = raw[:n]
+    for i in range(x):
+        w = i / x
+        loop[i] = raw[n + i] * (1 - w) + loop[i] * w
+    return normalise(loop, 0.4)
+
+
+def leafveins_clips(rng, rate):
+    """The tones are at 440 Hz, and the app reaches each vein's pitch by rate. They keep the
+    prototype's levels against each other, the landing the loudest at 0.5."""
+    tones = {
+        "leafveins_vein": mix(leafveins_tone(rate, 440, 0.5, 0.018), leafveins_tone(rate, 440 * 2.01, 0.22, 0.006)),
+        "leafveins_open": mix(leafveins_tone(rate, 440, 0.9, 0.022), leafveins_tone(rate, 660, 0.8, 0.012, 0.09)),
+        "leafveins_land": leafveins_tone(rate, 165, 0.3, 0.03),
+    }
+    k = 0.5 / max(abs(v) for v in tones["leafveins_land"])
+    clips = {name: scale(clip, k) for name, clip in tones.items()}
+    clips["leafveins_rustle_bright"] = leafveins_rustle(rng, rate, 3000)
+    clips["leafveins_rustle_dull"] = leafveins_rustle(rng, rate, 900)
+    return clips
 def sunprint_hiss(rng, rate, duration, f0, f1, gain):
     """The prototype's hiss: noise through a band-pass gliding from f0 to f1, swelling to gain at 0.4 of the way."""
     n = seconds(duration, rate)
@@ -2860,6 +3009,15 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest partial, the top note's third, sits at 2.4 kHz.
     for name, clip in pianoroll_clips(soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest ping is at 2.6 kHz and the flow is under 500 Hz.
+    for name, clip in vanishingglass_clips(random.Random(1222), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the breath's, starts at 2.1 kHz.
+    for name, clip in coldbreath_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the bright rustle's, sits around 3 kHz.
+    for name, clip in leafveins_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
     # At 22050 Hz: the highest band, the pick's, sits under 2 kHz.
     for name, (rate, clip) in sunprint_clips(random.Random(1231), soft).items():
