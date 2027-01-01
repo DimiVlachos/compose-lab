@@ -49,6 +49,7 @@ private val WideShelfClearances = floatArrayOf(58f, 46f)
 internal class FridgeDoorLayout(val width: Float, val height: Float) {
     val wide = isWideStage(width.dp, height.dp)
     val doorWidth = width - RevealStrip
+    val eyeAcross = width * EyeAcross
     val jarScale: Float
     val shelves: FloatArray
     val column: Float
@@ -75,11 +76,10 @@ internal class FridgeDoorLayout(val width: Float, val height: Float) {
     fun screenX(radius: Float, angle: Float, depth: Float = 0f, shift: Float = 0f): Float {
         val sin = sin(radians(angle))
         val cos = cos(radians(angle))
-        val eye = width * EyeAcross
         val away = width * EyeAway
         val x = width + shift - radius * cos - depth * sin
         val nearer = radius * sin - depth * cos
-        return eye + (x - eye) * away / (away - nearer)
+        return eyeAcross + (x - eyeAcross) * away / (away - nearer)
     }
 
     fun angleFor(radius: Float, x: Float): Float {
@@ -147,7 +147,7 @@ internal class FridgeDoorLayout(val width: Float, val height: Float) {
             vx = 0f,
             vy = 1f,
             vz = 0f,
-            cx = width * EyeAcross * density,
+            cx = eyeAcross * density,
             cy = height * EyeDown * density,
             perspective = width * EyeAway * density,
             out = out,
