@@ -41,6 +41,7 @@ private class Glazing(part: GlassPart) {
             },
         )
     val look = GlassLook()
+    val simple = RibbedGlassSimple()
     var values = FloatArray(0)
     var next = FloatArray(0)
 }
@@ -67,7 +68,19 @@ internal class RibbedGlassPainter(
         backdrop(Rect(0f, 0f, layout.width, layout.height))
         val door = state.door
         if (door > 0f) drawRect(colors.scrim, alpha = Scrim * door.coerceIn(0f, 1f))
-        if (glass == null) return
+        if (glass == null) {
+            val prints = prints(state, layout, photos)
+            val through: DrawScope.() -> Unit = {
+                backdrop(Rect(0f, 0f, layout.width, layout.height))
+                words?.invoke(this)
+            }
+            if (door > .001f) {
+                drawSimple(GlassPart.Door, state, layout, colors, prints, appear, through)
+            }
+            drawSimple(GlassPart.TopBar, state, layout, colors, prints, appear, through)
+            drawSimple(GlassPart.TabBar, state, layout, colors, prints, appear, through)
+            return
+        }
         if (door > .001f) {
             drawPane(GlassPart.Door, state, layout, colors) { region ->
                 backdrop(region)
@@ -76,6 +89,52 @@ internal class RibbedGlassPainter(
         }
         drawPane(GlassPart.TopBar, state, layout, colors, backdrop)
         drawPane(GlassPart.TabBar, state, layout, colors, backdrop)
+    }
+
+    private fun DrawScope.drawSimple(
+        part: GlassPart,
+        state: RibbedGlassState,
+        layout: RibbedGlassLayout,
+        colors: RibbedGlassColors,
+        prints: List<GlassPrint>,
+        appear: Float,
+        through: DrawScope.() -> Unit,
+    ) {
+        val glazing = glazings[part.ordinal]
+        fill(glazing.pane, part, state, layout)
+        with(glazing.simple) {
+            draw(part, glazing.pane, layout.width, colors, prints, appear, through)
+        }
+    }
+
+    private fun prints(
+        state: RibbedGlassState,
+        layout: RibbedGlassLayout,
+        photos: List<ImageBitmap>?,
+    ): List<GlassPrint> {
+        if (photos == null) return emptyList()
+        val prints = ArrayList<GlassPrint>()
+        eachShown(state, layout) { place, at ->
+            prints += GlassPrint(photos[place.photo], at, place.crop)
+        }
+        return prints
+    }
+
+    // The photos of the pages in sight, where they are now.
+    private inline fun eachShown(
+        state: RibbedGlassState,
+        layout: RibbedGlassLayout,
+        each: (PhotoPlace, Rect) -> Unit,
+    ) {
+        val span = layout.width + GlassPageGap
+        for (tab in GlassTab.entries) {
+            val x = (tab.ordinal - state.page) * span
+            if (abs(x) >= span) continue
+            val up = state.scroll(tab)
+            for (place in layout.pages[tab.ordinal].photos) {
+                each(place, place.rect.translate(x, -up))
+            }
+        }
     }
 
     fun DrawScope.drawPages(
@@ -89,15 +148,8 @@ internal class RibbedGlassPainter(
     ) {
         drawRect(colors.app, size = stage)
         if (photos == null || appear <= 0f) return
-        val span = layout.width + GlassPageGap
-        for (tab in GlassTab.entries) {
-            val x = (tab.ordinal - state.page) * span
-            if (abs(x) >= span) continue
-            val up = state.scroll(tab)
-            for (place in layout.pages[tab.ordinal].photos) {
-                val at = place.rect.translate(x, -up)
-                if (at.overlaps(clip)) drawPhoto(photos[place.photo], at, place.crop, appear)
-            }
+        eachShown(state, layout) { place, at ->
+            if (at.overlaps(clip)) drawPhoto(photos[place.photo], at, place.crop, appear)
         }
     }
 

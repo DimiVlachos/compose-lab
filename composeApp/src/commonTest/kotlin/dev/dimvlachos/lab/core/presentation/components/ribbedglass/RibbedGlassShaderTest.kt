@@ -84,14 +84,14 @@ private fun RibbedGlassState.openedDoor() = apply {
     settle()
 }
 
-private fun linear(c: Float) = if (c <= .04045f) c / 12.92f else ((c + .055f) / 1.055f).pow(2.4f)
+internal fun linear(c: Float) = if (c <= .04045f) c / 12.92f else ((c + .055f) / 1.055f).pow(2.4f)
 
-private fun luminance(c: Color) =
+internal fun luminance(c: Color) =
     .2126f * linear(c.red) + .7152f * linear(c.green) + .0722f * linear(c.blue)
 
-private fun contrast(a: Float, b: Float) = (max(a, b) + .05f) / (min(a, b) + .05f)
+internal fun contrast(a: Float, b: Float) = (max(a, b) + .05f) / (min(a, b) + .05f)
 
-private fun Rect.holds(x: Int, y: Int) = contains(Offset(x + .5f, y + .5f))
+internal fun Rect.holds(x: Int, y: Int) = contains(Offset(x + .5f, y + .5f))
 
 @OptIn(ExperimentalTestApi::class)
 class RibbedGlassShaderTest {
