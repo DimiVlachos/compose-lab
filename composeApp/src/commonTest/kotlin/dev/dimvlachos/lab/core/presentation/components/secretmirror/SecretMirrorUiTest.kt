@@ -47,6 +47,9 @@ private const val Travel = "Travel Card, 736 dollars and 80 cents owed"
 
 private val Secrets = listOf("4,218", "18,940", "736", "$62", "$31", "$118", "dollars")
 
+// A lambda prints as its address and hash, whose digits can spell a balance.
+private val Address = Regex("(0x|@)[0-9a-f]+")
+
 private val Accounts =
     listOf(
         account("Everyday Checking", "4,218.36", "4,218 dollars and 36 cents", "−$62"),
@@ -137,6 +140,7 @@ class SecretMirrorUiTest {
             onAllNodes(SemanticsMatcher("any node") { true }, useUnmergedTree = true)
                 .fetchSemanticsNodes()
                 .joinToString("\n") { node -> node.config.joinToString { "${it.value}" } }
+                .replace(Address, "")
         return Secrets.filter { it in said }.toSet()
     }
 
