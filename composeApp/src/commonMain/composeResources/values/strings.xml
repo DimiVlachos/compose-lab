@@ -1963,4 +1963,6 @@
     <string name="fridgedoor_item">%1$s, %2$s</string>
     <string name="fridgedoor_said_open">Menu open</string>
     <string name="fridgedoor_said_closed">Menu closed. %1$s</string>
+    <string name="waterglass_swap">Swap direction. Now %1$s to %2$s</string>
+    <string name="waterglass_route">%1$s to %2$s.</string>
 </resources>

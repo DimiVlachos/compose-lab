@@ -13,6 +13,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import dev.dimvlachos.lab.core.presentation.components.waterglass.Place
 import dev.dimvlachos.lab.core.presentation.components.waterglass.WaterGlassPainter
+import dev.dimvlachos.lab.core.presentation.components.waterglass.WaterGlassRoute
+import dev.dimvlachos.lab.core.presentation.components.waterglass.WaterGlassState
 import dev.dimvlachos.lab.core.presentation.components.waterglass.bakeWaterGlass
 import dev.dimvlachos.lab.core.presentation.components.waterglass.glassPlan
 import dev.dimvlachos.lab.core.presentation.components.waterglass.layoutRow
@@ -99,3 +101,20 @@ private fun MostDarkPreview() = PosedGlass(.75f, dark = true)
 @Preview(widthDp = 411, heightDp = 315)
 @Composable
 private fun SloshingPreview() = PosedGlass(.5f, dark = false, tilt = .13f)
+
+@Preview(widthDp = 360, heightDp = 300)
+@Composable
+private fun RoutePreview() {
+    LabTheme(darkTheme = false) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            WaterGlassRoute(
+                remember { WaterGlassState() },
+                Place("Boston", "BOS Logan"),
+                Place("Denver", "DEN Intl"),
+                glassPlan(maxWidth.value, 803f),
+                wide = false,
+                Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
