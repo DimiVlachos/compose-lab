@@ -27,6 +27,7 @@ import dev.dimvlachos.lab.resources.demo_geode
 import dev.dimvlachos.lab.resources.demo_graveundo
 import dev.dimvlachos.lab.resources.demo_jackolantern
 import dev.dimvlachos.lab.resources.demo_keyhook
+import dev.dimvlachos.lab.resources.demo_knittedwool
 import dev.dimvlachos.lab.resources.demo_leafveins
 import dev.dimvlachos.lab.resources.demo_locket
 import dev.dimvlachos.lab.resources.demo_magnet_filter
@@ -149,6 +150,7 @@ class CatalogTest {
                 "punchedcalendar.repeat",
                 "geode.album",
                 "ribbedglass.bars",
+                "knittedwool.controls",
             ),
             Catalog.demos.map { it.id },
         )
@@ -218,6 +220,7 @@ class CatalogTest {
                 Res.string.demo_punchedcalendar,
                 Res.string.demo_geode,
                 Res.string.demo_ribbedglass,
+                Res.string.demo_knittedwool,
             ),
             Catalog.demos.map { it.title },
         )
@@ -339,6 +342,7 @@ class CatalogTest {
                 "punchedcalendar.repeat",
                 "geode.album",
                 "ribbedglass.bars",
+                "knittedwool.controls",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

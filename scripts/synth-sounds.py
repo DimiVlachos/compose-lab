@@ -2973,6 +2973,26 @@ def ribbedglass_clips(rng, rate):
     return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
 
 
+def knittedwool_clips(rng, rate):
+    """The wool's sounds, from the prototype's snd(): a soft press, a few needle clicks, and a longer run of
+    them for a whole room knitting."""
+    hiss = lambda dur, freq, gain, q=0.9: geode_hiss(rng, rate, dur, freq, gain, q, 0.25)
+
+    def needles(count):
+        parts = []
+        for i in range(count):
+            parts.append((i * 0.075, hiss(0.035, 2300 + (i % 2) * 500, 0.012, 5)))
+            parts.append((i * 0.075, hiss(0.07, 700, 0.012)))
+        return geode_parts(rate, parts)
+
+    clips = {
+        "knittedwool_press": (hiss(0.16, 320, 0.035), 0.2),
+        "knittedwool_needles": (needles(3), 0.18),
+        "knittedwool_wave": (needles(11), 0.22),
+    }
+    return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3192,6 +3212,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest thing in them is the tick's partial at 3.4 kHz.
     for name, clip in ribbedglass_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the second needle's, sits at 2.8 kHz.
+    for name, clip in knittedwool_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

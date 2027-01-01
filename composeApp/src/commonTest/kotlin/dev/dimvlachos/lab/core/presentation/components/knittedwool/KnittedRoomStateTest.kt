@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val Frame = 1f / 60f
@@ -254,6 +255,29 @@ class KnittedRoomStateTest {
         sounds.clear()
         tap(KnitTarget.Night)
         assertEquals(listOf(KnitSound.Press, KnitSound.Wave), sounds)
+    }
+
+    @Test
+    fun aResetKnitsTheRoomBackToHowItOpens() {
+        val opening = state.reading
+        tap(KnitTarget.Night)
+        tap(KnitTarget.Raise)
+        tap(KnitTarget.Music)
+        run(8f)
+        val (x, y) = centre(KnitTarget.Lower)
+        state.press(x, y, 3)
+
+        state.reset()
+
+        assertEquals(KnitScene.Day, state.scene)
+        assertEquals(opening, state.reading)
+        assertNull(state.news)
+        assertTrue(state.press(x, y, 4), "the press was let go")
+        state.cancel(4)
+        run(8f)
+        assertTrue(state.idle)
+        state.choose(KnitScene.Night)
+        assertEquals(64, state.reading.degrees, "Night's own heating is back too")
     }
 
     @Test

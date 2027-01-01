@@ -1935,4 +1935,6 @@
     <string name="knittedwool_degrees">%1$d degrees</string>
     <string name="knittedwool_percent_spoken">%1$d percent</string>
     <string name="knittedwool_said_scene">%1$s. Heating %2$d degrees, lamps %3$d percent</string>
+    <string name="demo_knittedwool">Knitted wool controls</string>
+    <string name="demo_knittedwool_description">Room controls knitted in wool that stretches under your finger</string>
 </resources>

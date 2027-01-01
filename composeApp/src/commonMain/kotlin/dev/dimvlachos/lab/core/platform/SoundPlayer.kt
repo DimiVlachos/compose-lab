@@ -320,7 +320,12 @@ internal enum class Sound(val file: String) {
     GeodeDrop("geode_drop"),
     RibbedGlassTick("ribbedglass_tick"),
     RibbedGlassSlide("ribbedglass_slide"),
-    RibbedGlassMelt("ribbedglass_melt");
+    RibbedGlassMelt("ribbedglass_melt"),
+
+    // Knitted wool controls.
+    KnittedWoolPress("knittedwool_press"),
+    KnittedWoolNeedles("knittedwool_needles"),
+    KnittedWoolWave("knittedwool_wave");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

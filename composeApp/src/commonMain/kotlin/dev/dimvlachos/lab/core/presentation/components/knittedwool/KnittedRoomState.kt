@@ -74,13 +74,8 @@ private class Press(
     var lastX = Float.NaN
 }
 
-internal class KnittedRoomState(private val onSound: (KnitSound) -> Unit = {}) {
-    private val settings =
-        listOf(
-            RoomSettings(68, .35f, music = true, fireplace = false),
-            RoomSettings(71, .6f, music = true, fireplace = true),
-            RoomSettings(64, .1f, music = false, fireplace = false),
-        )
+internal class KnittedRoomState(var onSound: (KnitSound) -> Unit = {}) {
+    private var settings = openingSettings()
     private val current: RoomSettings
         get() = settings[scene.ordinal]
 
@@ -172,6 +167,20 @@ internal class KnittedRoomState(private val onSound: (KnitSound) -> Unit = {}) {
         lightShiftY = 0f
         awake = false
         frame++
+    }
+
+    fun reset() {
+        cancel()
+        settings = openingSettings()
+        scene = KnitScene.Day
+        knobs[0] = if (current.music) 1f else 0f
+        knobs[1] = if (current.fireplace) 1f else 0f
+        knobSprings.forEachIndexed { i, spring -> spring.snap(knobs[i]) }
+        thumbSpring.snap(current.lamps)
+        read()
+        news = null
+        layout?.let { knit(delayOf = wave(it.columns / 2f, it.rows.toFloat(), pace = .01f)) }
+        wake()
     }
 
     fun press(x: Float, y: Float, pointer: Long = 0): Boolean {
@@ -267,9 +276,7 @@ internal class KnittedRoomState(private val onSound: (KnitSound) -> Unit = {}) {
             val patch = layout.target(KnitTarget.entries[KnitTarget.Day.ordinal + to.ordinal])
             val column = (fromX ?: (patch.left + patch.width / 2)) / layout.stitchWidth
             val row = (fromY ?: (patch.top + patch.height / 2)) / layout.stitchHeight
-            knit { c, r ->
-                hypot(c - column, (r - row) * KnitAspect) * .017f + (c * 7 + r * 13) % 5 * .006f
-            }
+            knit(delayOf = wave(column, row, pace = .017f))
         }
         news = KnitNews(to, current.degrees, percent)
         wake()
@@ -443,6 +450,17 @@ internal class KnittedRoomState(private val onSound: (KnitSound) -> Unit = {}) {
         if (silent || differing <= 3) return
         onSound(if (differing > 900) KnitSound.Wave else KnitSound.Needles)
     }
+
+    private fun wave(column: Float, row: Float, pace: Float) = KnitDelay { c, r ->
+        hypot(c - column, (r - row) * KnitAspect) * pace + (c * 7 + r * 13) % 5 * .006f
+    }
+
+    private fun openingSettings() =
+        listOf(
+            RoomSettings(68, .35f, music = true, fireplace = false),
+            RoomSettings(71, .6f, music = true, fireplace = true),
+            RoomSettings(64, .1f, music = false, fireplace = false),
+        )
 
     private fun wake() {
         awake = true
