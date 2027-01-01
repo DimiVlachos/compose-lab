@@ -66,6 +66,7 @@ import dev.dimvlachos.lab.stereocarddemo.StereoCardDemos
 import dev.dimvlachos.lab.stickersdemo.StickerDemos
 import dev.dimvlachos.lab.stickynotedemo.StickyNoteDemos
 import dev.dimvlachos.lab.sunprintdemo.SunPrintDemos
+import dev.dimvlachos.lab.teasteepdemo.TeaSteepDemos
 import dev.dimvlachos.lab.treeringdemo.TreeRingDemos
 import dev.dimvlachos.lab.typewriterdemo.TypewriterDemos
 import dev.dimvlachos.lab.underdrawingdemo.UnderDrawingDemos
@@ -149,7 +150,8 @@ internal object Catalog {
                     SinkPlugDemos.all +
                     FridgeDoorDemos.all +
                     WaterGlassDemos.all +
-                    ButterMeltDemos.all)
+                    ButterMeltDemos.all +
+                    TeaSteepDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

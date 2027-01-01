@@ -91,6 +91,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor) | `fridgedoor` | `fridgedoor.menu` | A navigation drawer behind a fridge door: pull the page open on its seal and the menu is five jars on lit glass shelves, in cold mist |
 | [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass) | `waterglass` | `waterglass.swap` | A route with its own swap button: slide a glass of water across the two cities and the water turns the trip around |
 | [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt) | `buttermelt` | `buttermelt.undo` | Undo that melts: a deleted row turns into a pat of butter in a warm pan, and you can have it back until the butter is gone |
+| [Tea steep](#tea-steep-corepresentationcomponentsteasteep) | `teasteep` | `teasteep.warmth` | A warmth slider that is a tea bag: pull it down over the page and amber tea swirls out and warms the whole screen |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -167,6 +168,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor)
 - [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass)
 - [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt)
+- [Tea steep](#tea-steep-corepresentationcomponentsteasteep)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1906,6 +1908,29 @@ The demo, `buttermelt.undo`, is a list of ten family recipes. Its finger swipes 
 ```kotlin
 val list = remember { ButterMeltState(recipes) }
 ButterMeltList(list, rememberButterMeltText(list.rows.size), ButterMeltColors.Light)
+```
+
+## Tea steep (`core/presentation/components/teasteep/`)
+
+![](docs/media/teasteep.warmth.gif)
+
+A reading setting for the warmth of the screen, as a tea bag on a string. Pull the bag down over the page and amber tea swirls out and spreads, from a cool 6500K to 2200K. Let go and the bag goes back up. A slice of lemon slides in: squeeze it and the page turns clear again.
+
+- **The tea is a real fluid.** A small simulation runs off the main thread and carries the colour from the bag, in strands that curl where you move it. It evens out within seconds, then everything stops.
+- **The number is never late.** The tag shows the new warmth at once, in steps of 100K; the liquid brings the colour there.
+- **Every pull adds.** A pull starts from the strength already there, and moving back up before you let go lowers it. A tap on the bag is a short dip for 500K.
+- **Two ways to clear.** Tap the lemon and the tint clears from where the drop lands. Hold it and the tea lightens slowly until you let go.
+- **No shader.** The tea is two small pictures over the page, one that multiplies and one that adds, so the article under it stays real text. The same on every Android version and on iOS.
+- **Wide and large.** In landscape the words stand on the left and the photo on the right, and the pull gets shorter. Large text scrolls.
+- **Screen readers and keys.** The bag is a slider with its warmth as the value, and the lemon is a button that says what it clears.
+- **Reduced motion.** An even tint, without currents or drops.
+
+The demo, `teasteep.warmth`, is a magazine story about a foggy lake. It tints only its own page: an app can't tint the rest of the screen.
+
+```kotlin
+TeaSteepWarmth(tea, rememberTeaSteepPictures()) {
+    Article()
+}
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)

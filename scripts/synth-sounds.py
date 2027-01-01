@@ -3106,6 +3106,40 @@ def buttermelt_clips(rng, rate):
     return clips
 
 
+# ---------- Tea steep ----------
+
+
+def teasteep_clips(rng, rate):
+    """The bag going in, the lemon squeezed, a drop of it and a drip of tea, from the prototype's snd()."""
+    def swell(n, top, dur):
+        # The prototype's gain: an exponential rise from next to nothing until top, then the same way down.
+        return [1e-4 ** (1 - i / rate / top) if i / rate < top else 1e-4 ** min(1.0, (i / rate - top) / (dur - top))
+                for i in range(n)]
+
+    def wash(dur, cutoff):
+        n = seconds(dur, rate)
+        return mul(lowpass(noise(n, rng), cutoff, rate), swell(n, dur * 0.3, dur))
+
+    def plink(f0, f1, dur):
+        n = seconds(dur, rate)
+        tone, phase = [], 0.0
+        for i in range(n):
+            phase += 2 * math.pi * f0 * (f1 / f0) ** min(1.0, i / rate / (dur * 0.5)) / rate
+            tone.append(math.sin(phase))
+        return mul(tone, swell(n, 0.012, dur))
+
+    dip = [0.0] * seconds(0.7, rate)
+    place(dip, scale(wash(0.7, 420), 0.05), 0)
+    place(dip, scale(plink(240, 420, 0.25), 0.02), seconds(0.05, rate))
+    clips = {
+        "teasteep_dip": (dip, 0.34),
+        "teasteep_squeeze": (wash(0.35, 1500), 0.2),
+        "teasteep_drop": (plink(620, 1150, 0.22), 0.26),
+        "teasteep_drip": (plink(460, 820, 0.2), 0.18),
+    }
+    return {name: soft_finish(soft_tilt(clip, rate, 4200), rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3342,6 +3376,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the sizzle is a band round 4.6 kHz.
     for name, clip in buttermelt_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the drop's glide ends at 1150 Hz.
+    for name, clip in teasteep_clips(random.Random(3141), soft).items():
         write(name, clip, soft)
 
 
