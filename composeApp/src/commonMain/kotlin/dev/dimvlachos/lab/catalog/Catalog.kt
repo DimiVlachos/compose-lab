@@ -5,6 +5,7 @@ import dev.dimvlachos.lab.bedsheetdemo.BedsheetDemos
 import dev.dimvlachos.lab.birdcagedemo.BirdcageDemos
 import dev.dimvlachos.lab.bookdemo.BookDemos
 import dev.dimvlachos.lab.bookshelfdemo.BookshelfDemos
+import dev.dimvlachos.lab.buttermeltdemo.ButterMeltDemos
 import dev.dimvlachos.lab.cardfiledemo.CardFileDemos
 import dev.dimvlachos.lab.charcoalrubbingdemo.CharcoalRubbingDemos
 import dev.dimvlachos.lab.cloudsteamdemo.CloudSteamDemos
@@ -61,11 +62,13 @@ import dev.dimvlachos.lab.sinkplugdemo.SinkPlugDemos
 import dev.dimvlachos.lab.smokedemo.SmokeDemos
 import dev.dimvlachos.lab.snowfootprintsdemo.SnowFootprintsDemos
 import dev.dimvlachos.lab.snowglobedemo.SnowGlobeDemos
+import dev.dimvlachos.lab.soapdropdemo.SoapDropDemos
 import dev.dimvlachos.lab.spiderdemo.SpiderDemos
 import dev.dimvlachos.lab.stereocarddemo.StereoCardDemos
 import dev.dimvlachos.lab.stickersdemo.StickerDemos
 import dev.dimvlachos.lab.stickynotedemo.StickyNoteDemos
 import dev.dimvlachos.lab.sunprintdemo.SunPrintDemos
+import dev.dimvlachos.lab.teasteepdemo.TeaSteepDemos
 import dev.dimvlachos.lab.treeringdemo.TreeRingDemos
 import dev.dimvlachos.lab.typewriterdemo.TypewriterDemos
 import dev.dimvlachos.lab.underdrawingdemo.UnderDrawingDemos
@@ -149,7 +152,10 @@ internal object Catalog {
                     SinkPlugDemos.all +
                     FridgeDoorDemos.all +
                     WaterGlassDemos.all +
-                    BedsheetDemos.all)
+                    BedsheetDemos.all +
+                    ButterMeltDemos.all +
+                    TeaSteepDemos.all +
+                    SoapDropDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

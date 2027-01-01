@@ -3088,6 +3088,105 @@ def bedsheet_wind(rng, rate, centre):
         w = i / fade
         loop[i] = body[i] * math.sqrt(w) + body[n + i] * math.sqrt(1 - w)
     return normalise(loop, SOFT_PEAK)
+def buttermelt_note(rate, f0, f1):
+    """The prototype's snd(): a sine sliding from f0 to f1 over .16 s, at its level in .015 s and gone by
+    .24 s."""
+    out, phase = [], 0.0
+    for i in range(seconds(0.24, rate)):
+        t = i / rate
+        phase += 2 * math.pi * f0 * (f1 / f0) ** (min(t, 0.16) / 0.16) / rate
+        level = 1e-3 ** (1 - t / 0.015) if t < 0.015 else 1e-3 ** ((t - 0.015) / 0.225)
+        out.append(math.sin(phase) * level)
+    return out
+
+
+def buttermelt_clips(rng, rate):
+    """The pan's sounds, from the prototype's: a soft drop, a low landing, a note that rises on Undo, and two
+    seconds of sizzle to loop, whose volume follows the heat."""
+    n = seconds(2.0, rate)
+    # A spit every 125 samples on average, as often each second as the prototype's at 44.1 kHz.
+    crackle = [(rng.random() * 2 - 1) * (0.35 + (1.6 if rng.random() < 0.008 else 0)) for _ in range(n)]
+    notes = {
+        "buttermelt_drop": (buttermelt_note(rate, 210, 150), 0.1),
+        "buttermelt_land": (buttermelt_note(rate, 130, 70), 0.34),
+        "buttermelt_back": (buttermelt_note(rate, 260, 420), 0.1),
+    }
+    clips = {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in notes.items()}
+    # Filtered as the second of two turns, so the loop's end runs into its start without a click.
+    clips["buttermelt_sizzle"] = normalise(bandpass(crackle + crackle, 4600, 0.5, rate)[n:], 0.16)
+    return clips
+
+
+# ---------- Tea steep ----------
+
+
+def teasteep_clips(rng, rate):
+    """The bag going in, the lemon squeezed, a drop of it and a drip of tea, from the prototype's snd()."""
+    def swell(n, top, dur):
+        # The prototype's gain: an exponential rise from next to nothing until top, then the same way down.
+        return [1e-4 ** (1 - i / rate / top) if i / rate < top else 1e-4 ** min(1.0, (i / rate - top) / (dur - top))
+                for i in range(n)]
+
+    def wash(dur, cutoff):
+        n = seconds(dur, rate)
+        return mul(lowpass(noise(n, rng), cutoff, rate), swell(n, dur * 0.3, dur))
+
+    def plink(f0, f1, dur):
+        n = seconds(dur, rate)
+        tone, phase = [], 0.0
+        for i in range(n):
+            phase += 2 * math.pi * f0 * (f1 / f0) ** min(1.0, i / rate / (dur * 0.5)) / rate
+            tone.append(math.sin(phase))
+        return mul(tone, swell(n, 0.012, dur))
+
+    dip = [0.0] * seconds(0.7, rate)
+    place(dip, scale(wash(0.7, 420), 0.05), 0)
+    place(dip, scale(plink(240, 420, 0.25), 0.02), seconds(0.05, rate))
+    clips = {
+        "teasteep_dip": (dip, 0.34),
+        "teasteep_squeeze": (wash(0.35, 1500), 0.2),
+        "teasteep_drop": (plink(620, 1150, 0.22), 0.26),
+        "teasteep_drip": (plink(460, 820, 0.2), 0.18),
+    }
+    return {name: soft_finish(soft_tilt(clip, rate, 4200), rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+
+
+# ---------- Soap drop ----------
+
+def soapdrop_tone(rate, f0, f1, dur, gain):
+    """The prototype's tone(): a sine sliding from f0 to f1 over six tenths of dur, under its gain ramp."""
+    n = seconds(dur, rate)
+    phase, out = 0.0, []
+    for i, level in enumerate(geode_env(n, rate, gain, 0.008, dur)):
+        phase += 2 * math.pi * f0 * (f1 / f0) ** min(1.0, i / (dur * 0.6 * rate)) / rate
+        out.append(math.sin(phase) * level)
+    return out
+
+
+def soapdrop_hush(rng, rate, f0, f1, dur, gain):
+    """The prototype's hush(): noise through a gliding band-pass, up in a line over a quarter of dur and
+    down by its end."""
+    n, up = seconds(dur, rate), max(1, seconds(dur * 0.25, rate))
+    env = [0.0001 + (gain - 0.0001) * i / up if i < up else
+           gain * (0.0001 / gain) ** ((i - up) / max(1, n - up)) for i in range(n)]
+    return mul(sweep_bandpass(noise(n, rng), f0, f1, 0.7, dur, rate), env)
+
+
+def soapdrop_clips(rng, rate):
+    """The soap's sounds, from the prototype's snd(): a drop and a hush as the controls leave, a longer
+    falling hush as they come back, and a plip as the last ring closes."""
+    clips = {
+        "soapdrop_open": geode_parts(rate, [
+            (0, soapdrop_tone(rate, 620, 1150, 0.11, 0.05)),
+            (0, soapdrop_hush(rng, rate, 900, 3200, 0.42, 0.022)),
+        ]),
+        "soapdrop_close": soapdrop_hush(rng, rate, 1800, 420, 0.6, 0.018),
+        "soapdrop_plip": soapdrop_tone(rate, 760, 430, 0.16, 0.028),
+    }
+    # One scale for all three keeps them as loud beside one another as in the prototype.
+    scale = 0.3 / max(abs(x) for x in clips["soapdrop_open"])
+    return {name: soft_finish(clip, rate, max(abs(x) for x in clip) * scale, 0.002, 0.02)
+            for name, clip in clips.items()}
 
 
 def main():
@@ -3326,6 +3425,14 @@ def main():
         write(name, clip, soft)
     write("bedsheet_low", bedsheet_wind(random.Random(1232), soft, 500), soft)
     write("bedsheet_high", bedsheet_wind(random.Random(1233), soft, 1500), soft)
+    # At 22050 Hz: the sizzle is a band round 4.6 kHz.
+    for name, clip in buttermelt_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the drop's glide ends at 1150 Hz.
+    for name, clip in teasteep_clips(random.Random(3141), soft).items():
+        write(name, clip, soft)
+    for name, clip in soapdrop_clips(random.Random(104), soft).items():
+        write(name, clip, soft)
 
 
 if __name__ == "__main__":

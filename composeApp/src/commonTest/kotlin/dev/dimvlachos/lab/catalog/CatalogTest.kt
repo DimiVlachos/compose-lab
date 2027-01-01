@@ -10,6 +10,7 @@ import dev.dimvlachos.lab.resources.demo_bedsheet
 import dev.dimvlachos.lab.resources.demo_birdcage
 import dev.dimvlachos.lab.resources.demo_book_turn
 import dev.dimvlachos.lab.resources.demo_bookshelf
+import dev.dimvlachos.lab.resources.demo_buttermelt
 import dev.dimvlachos.lab.resources.demo_cardfile
 import dev.dimvlachos.lab.resources.demo_charcoalrubbing
 import dev.dimvlachos.lab.resources.demo_cloudsteam
@@ -63,11 +64,13 @@ import dev.dimvlachos.lab.resources.demo_sinkplug
 import dev.dimvlachos.lab.resources.demo_smoke
 import dev.dimvlachos.lab.resources.demo_snowfootprints
 import dev.dimvlachos.lab.resources.demo_snowglobe
+import dev.dimvlachos.lab.resources.demo_soapdrop
 import dev.dimvlachos.lab.resources.demo_spider
 import dev.dimvlachos.lab.resources.demo_stereocard
 import dev.dimvlachos.lab.resources.demo_stickers
 import dev.dimvlachos.lab.resources.demo_stickynote
 import dev.dimvlachos.lab.resources.demo_sunprint
+import dev.dimvlachos.lab.resources.demo_teasteep
 import dev.dimvlachos.lab.resources.demo_treering
 import dev.dimvlachos.lab.resources.demo_typewriter
 import dev.dimvlachos.lab.resources.demo_underdrawing
@@ -159,6 +162,9 @@ class CatalogTest {
                 "fridgedoor.menu",
                 "waterglass.swap",
                 "bedsheet.reserve",
+                "buttermelt.undo",
+                "teasteep.warmth",
+                "soapdrop.controls",
             ),
             Catalog.demos.map { it.id },
         )
@@ -233,6 +239,9 @@ class CatalogTest {
                 Res.string.demo_fridgedoor,
                 Res.string.demo_waterglass,
                 Res.string.demo_bedsheet,
+                Res.string.demo_buttermelt,
+                Res.string.demo_teasteep,
+                Res.string.demo_soapdrop,
             ),
             Catalog.demos.map { it.title },
         )
@@ -359,6 +368,9 @@ class CatalogTest {
                 "fridgedoor.menu",
                 "waterglass.swap",
                 "bedsheet.reserve",
+                "buttermelt.undo",
+                "teasteep.warmth",
+                "soapdrop.controls",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

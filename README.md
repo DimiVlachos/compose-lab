@@ -91,6 +91,9 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor) | `fridgedoor` | `fridgedoor.menu` | A navigation drawer behind a fridge door: pull the page open on its seal and the menu is five jars on lit glass shelves, in cold mist |
 | [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass) | `waterglass` | `waterglass.swap` | A route with its own swap button: slide a glass of water across the two cities and the water turns the trip around |
 | [Bedsheet](#bedsheet-corepresentationcomponentsbedsheet) | `bedsheet` | `bedsheet.reserve` | A bottom sheet made of linen: throw the hem up and it fills with air, billows and floats down with a booking form printed on it |
+| [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt) | `buttermelt` | `buttermelt.undo` | Undo that melts: a deleted row turns into a pat of butter in a warm pan, and you can have it back until the butter is gone |
+| [Tea steep](#tea-steep-corepresentationcomponentsteasteep) | `teasteep` | `teasteep.warmth` | A warmth slider that is a tea bag: pull it down over the page and amber tea swirls out and warms the whole screen |
+| [Soap drop](#soap-drop-corepresentationcomponentssoapdrop) | `soapdrop` | `soapdrop.controls` | A photo viewer whose controls float on a thin film: touch the photo and a drop of soap opens the film and pushes them all off the screen |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -167,6 +170,9 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor)
 - [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass)
 - [Bedsheet](#bedsheet-corepresentationcomponentsbedsheet)
+- [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt)
+- [Tea steep](#tea-steep-corepresentationcomponentsteasteep)
+- [Soap drop](#soap-drop-corepresentationcomponentssoapdrop)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1909,6 +1915,73 @@ val loom = remember { BedsheetLoom() }
 BedsheetSheet(sheet, BedsheetColors.Light, loom, look = { booking }, page = { RoomPage() }) {
     ReserveForm(booking)
 }
+```
+
+## Butter melt (`core/presentation/components/buttermelt/`)
+
+![](docs/media/buttermelt.undo.gif)
+
+A delete whose time to undo is a pat of butter. Swipe a recipe away and its row thickens into butter, drops into a warm cast-iron pan and starts to melt with the recipe's name pressed into it. Undo works until the butter is gone: you see how long is left instead of guessing.
+
+- **The row becomes the butter.** The swipe changes the row's own shape under your finger, so nothing is swapped halfway. Let go early and it is a row again.
+- **The melt is the clock.** The pat slumps, a pool spreads under it, and at the end a thin film dries away. Undo sets the butter and throws it back into its place in the list.
+- **Hold to wait.** A finger on the butter stops the melting; a tap on it undoes.
+- **One pan.** Delete another while the first melts and the first is gone for good; the new one takes the pan.
+- **No shader.** Lit meshes over pictures made once at opening, the same on every Android version and on iOS.
+- **Made for deletions you care about.** The pan takes more room than a snackbar, so it suits a recipe, not an inbox.
+- **Wide and large.** In landscape the list stands on the left and the pan on the right; large text makes taller rows.
+- **Screen readers and keys.** Every row has a Delete action and answers the Delete key, what happens is announced, and the time to undo follows the system's setting for how long messages stay.
+- **Reduced motion.** The pat fades into the pan and melts without bubbles or sizzle.
+
+The demo, `buttermelt.undo`, is a list of ten family recipes. Its finger swipes the cornbread away, waits for half of it to melt, and takes it back.
+
+```kotlin
+val list = remember { ButterMeltState(recipes) }
+ButterMeltList(list, rememberButterMeltText(list.rows.size), ButterMeltColors.Light)
+```
+
+## Tea steep (`core/presentation/components/teasteep/`)
+
+![](docs/media/teasteep.warmth.gif)
+
+A reading setting for the warmth of the screen, as a tea bag on a string. Pull the bag down over the page and amber tea swirls out and spreads, from a cool 6500K to 2200K. Let go and the bag goes back up. A slice of lemon slides in: squeeze it and the page turns clear again.
+
+- **The tea is a real fluid.** A small simulation runs off the main thread and carries the colour from the bag, in strands that curl where you move it. It evens out within seconds, then everything stops.
+- **The number is never late.** The tag shows the new warmth at once, in steps of 100K; the liquid brings the colour there.
+- **Every pull adds.** A pull starts from the strength already there, and moving back up before you let go lowers it. A tap on the bag is a short dip for 500K.
+- **Two ways to clear.** Tap the lemon and the tint clears from where the drop lands. Hold it and the tea lightens slowly until you let go.
+- **No shader.** The tea is two small pictures over the page, one that multiplies and one that adds, so the article under it stays real text. The same on every Android version and on iOS.
+- **Wide and large.** In landscape the words stand on the left and the photo on the right, and the pull gets shorter. Large text scrolls.
+- **Screen readers and keys.** The bag is a slider with its warmth as the value, and the lemon is a button that says what it clears.
+- **Reduced motion.** An even tint, without currents or drops.
+
+The demo, `teasteep.warmth`, is a magazine story about a foggy lake. It tints only its own page: an app can't tint the rest of the screen.
+
+```kotlin
+TeaSteepWarmth(tea, rememberTeaSteepPictures()) {
+    Article()
+}
+```
+
+## Soap drop (`core/presentation/components/soapdrop/`)
+
+![](docs/media/soapdrop.controls.gif)
+
+A photo viewer whose buttons and words float on a thin film of dark water over the photo. Touch the photo and a drop of soap lands there: the film opens from that point in a soap-coloured ring and pushes every control off the screen. Touch again and the water closes, and they drift home.
+
+- **Where you touch matters.** The ring starts under your finger, and each piece leaves when the ring reaches it: light words quickly, heavy buttons behind them.
+- **Turn it round at any time.** Touch again halfway and everything goes back from where it is. Up to three drops can be open at once.
+- **Real water under it.** A small wave grid carries the wakes of moving pieces and the dip of a pressed button.
+- **Buttons work on their way home.** They take a touch where they are drawn, not where they will land.
+- **No shader.** Textured meshes with a colour at every corner, the same on every Android version and on iOS.
+- **Wide and large.** Landscape has its own picture of the lake, with the words on the left and the buttons on the right. With large text the caption goes first, then the title shrinks.
+- **Screen readers and keys.** The photo is one button that says whether the controls are shown, hidden controls leave the focus order, and the focus moves to the photo.
+- **Reduced motion.** The film and the controls fade instead.
+
+The demo, `soapdrop.controls`, is a photo of a mountain lake. Like and Save work; Watch hides and shows the controls.
+
+```kotlin
+SoapDropOverlay(remember { SoapDropState() }, insets = WindowInsets.safeDrawing)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)

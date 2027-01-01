@@ -344,7 +344,23 @@ internal enum class Sound(val file: String) {
 
     // Bedsheet.
     BedsheetLow("bedsheet_low"),
-    BedsheetHigh("bedsheet_high");
+    BedsheetHigh("bedsheet_high"),
+    // Butter melt.
+    ButterMeltDrop("buttermelt_drop"),
+    ButterMeltLand("buttermelt_land"),
+    ButterMeltBack("buttermelt_back"),
+    ButterMeltSizzle("buttermelt_sizzle"),
+
+    // Tea steep.
+    TeaSteepDip("teasteep_dip"),
+    TeaSteepSqueeze("teasteep_squeeze"),
+    TeaSteepDrop("teasteep_drop"),
+    TeaSteepDrip("teasteep_drip"),
+
+    // Soap drop.
+    SoapDropOpen("soapdrop_open"),
+    SoapDropClose("soapdrop_close"),
+    SoapDropPlip("soapdrop_plip");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
