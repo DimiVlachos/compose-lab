@@ -18,6 +18,7 @@ import dev.dimvlachos.lab.fogdemo.FogDemos
 import dev.dimvlachos.lab.frenchpressdemo.FrenchPressDemos
 import dev.dimvlachos.lab.frostcarddemo.FrostCardDemos
 import dev.dimvlachos.lab.gallerydemo.GalleryDemos
+import dev.dimvlachos.lab.geodedemo.GeodeDemos
 import dev.dimvlachos.lab.graveundodemo.GraveUndoDemos
 import dev.dimvlachos.lab.jackolanterndemo.JackOLanternDemos
 import dev.dimvlachos.lab.keyhookdemo.KeyHookDemos
@@ -41,6 +42,7 @@ import dev.dimvlachos.lab.pinholeroomdemo.PinholeRoomDemos
 import dev.dimvlachos.lab.planedemo.PlaneDemos
 import dev.dimvlachos.lab.popupdemo.PopUpDemos
 import dev.dimvlachos.lab.pullcorddemo.PullCordDemos
+import dev.dimvlachos.lab.punchedcalendardemo.PunchedCalendarDemos
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.demo_fog
 import dev.dimvlachos.lab.resources.demo_fog_description
@@ -58,6 +60,7 @@ import dev.dimvlachos.lab.spiderdemo.SpiderDemos
 import dev.dimvlachos.lab.stereocarddemo.StereoCardDemos
 import dev.dimvlachos.lab.stickersdemo.StickerDemos
 import dev.dimvlachos.lab.stickynotedemo.StickyNoteDemos
+import dev.dimvlachos.lab.sunprintdemo.SunPrintDemos
 import dev.dimvlachos.lab.treeringdemo.TreeRingDemos
 import dev.dimvlachos.lab.typewriterdemo.TypewriterDemos
 import dev.dimvlachos.lab.underdrawingdemo.UnderDrawingDemos
@@ -131,7 +134,10 @@ internal object Catalog {
                     VanishingGlassDemos.all +
                     ColdBreathDemos.all +
                     LeafVeinsDemos.all +
-                    PeppersGhostDemos.all)
+                    PeppersGhostDemos.all +
+                    SunPrintDemos.all +
+                    PunchedCalendarDemos.all +
+                    GeodeDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

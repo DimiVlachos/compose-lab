@@ -2768,6 +2768,50 @@ def leafveins_clips(rng, rate):
     clips["leafveins_rustle_bright"] = leafveins_rustle(rng, rate, 3000)
     clips["leafveins_rustle_dull"] = leafveins_rustle(rng, rate, 900)
     return clips
+def sunprint_hiss(rng, rate, duration, f0, f1, gain):
+    """The prototype's hiss: noise through a band-pass gliding from f0 to f1, swelling to gain at 0.4 of the way."""
+    n = seconds(duration, rate)
+    top, low = int(n * 0.4), 0.0001
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for i, x in enumerate(noise(n, rng)):
+        w = 2 * math.pi * f0 * (f1 / f0) ** (i / n) / rate
+        alpha = math.sin(w) / (2 * 0.8)
+        y = (alpha * x - alpha * x2 + 2 * math.cos(w) * y1 - (1 - alpha) * y2) / (1 + alpha)
+        x2, x1, y2, y1 = x1, x, y1, y
+        level = low * (gain / low) ** (i / top) if i < top else gain * (low / gain) ** ((i - top) / (n - top))
+        out.append(y * level)
+    return out
+
+
+def sunprint_water(rng, rate, duration=3.0, seam=0.25):
+    n, over = seconds(duration, rate), seconds(seam, rate)
+    water = lowpass(bandpass(noise(n + over, rng), 1150, 0.5, rate), 2600, rate)
+    loop = water[:n]
+    for i in range(over):
+        t = i / over
+        loop[i] = water[i] * math.sin(t * math.pi / 2) + water[n + i] * math.cos(t * math.pi / 2)
+    return normalise(loop)
+
+
+def sunprint_hum(rate, duration=10.0):
+    """Ten seconds holds a whole number of cycles of all three, so the loop has no seam."""
+    parts = [(196.0, 0.5), (293.7, 0.32), (392.6, 0.2)]
+    return [sum(g * math.sin(2 * math.pi * f * i / rate) for f, g in parts) for i in range(seconds(duration, rate))]
+
+
+def sunprint_clips(rng, rate):
+    """The sun print's sounds at the prototype's own levels; the water and the hum are at full level, for the app to turn down."""
+    brush = sunprint_hiss(rng, rate, 0.55, 900, 1700, 0.035)
+    second = sunprint_hiss(rng, rate, 0.6, 1000, 1500, 0.028)
+    return {
+        "sunprint_brush": (rate, mix(brush, [0.0] * seconds(0.5, rate) + second)),
+        "sunprint_lift": (rate, sunprint_hiss(rng, rate, 0.6, 500, 1100, 0.02)),
+        "sunprint_pick": (rate, sunprint_hiss(rng, rate, 0.07, 1900, 1400, 0.025)),
+        "sunprint_drop": (rate, sunprint_hiss(rng, rate, 0.10, 1200, 700, 0.02)),
+        "sunprint_water": (rate, sunprint_water(rng, rate)),
+        # At 8000 Hz: nothing in the hum is over 400 Hz, and its ten seconds stay small.
+        "sunprint_hum": (8000, sunprint_hum(8000)),
+    }
 
 
 # ---------- Pepper's ghost ----------
@@ -2822,6 +2866,82 @@ def ghost_clips(rng, rate):
     # A loop has no room and no faded ends.
     out["ghost_slide"] = ghost_slide(rng, rate)
     return out
+# ---------- Punched calendar repeat ----------
+
+
+def calendar_hiss(rng, rate, f0, f1, gain, dur, delay=0.0):
+    """The prototype's hiss(): paper noise through a band-pass gliding from f0 to f1, loudest a third in."""
+    return [0.0] * seconds(delay, rate) + lantern_air(rng, rate, "bandpass", f0, f1, gain, dur * 0.35, dur, 0.9)
+
+
+def calendar_clips(rng, rate):
+    """The punched calendar's clips, from the prototype's snd() recipes, softened like the rest."""
+
+    def paper(start, step, end):
+        return band_mix(*[(1.0, calendar_hiss(rng, rate, start + i * step, end, 0.013, 0.13, i * 0.075)) for i in range(4)])
+
+    clips = {
+        # Four brushes of paper, rising as the page folds and falling as it opens.
+        "punchedcalendar_fold": (paper(1500, 260, 2300), 0.2),
+        "punchedcalendar_open": (paper(2500, -260, 1300), 0.2),
+        "punchedcalendar_grab": (calendar_hiss(rng, rate, 2100, 1500, 0.012, 0.09), 0.13),
+        "punchedcalendar_stack": (band_mix((1.0, calendar_hiss(rng, rate, 900, 500, 0.03, 0.07)), (1.0, frost_tone(rate, 150, 90, 0.03, 0.09))), 0.3),
+        "punchedcalendar_cut": (band_mix((1.0, frost_tone(rate, 190, 70, 0.10, 0.13)), (1.0, calendar_hiss(rng, rate, 3400, 1500, 0.05, 0.05)), (1.0, frost_tone(rate, 2100, 2100, 0.012, 0.05, "sine", 0.012))), 0.42),
+        "punchedcalendar_tick": (calendar_hiss(rng, rate, 4200, 3000, 0.010, 0.03), 0.09),
+        "punchedcalendar_pat": (band_mix((1.0, calendar_hiss(rng, rate, 1700, 900, 0.022, 0.05)), (1.0, frost_tone(rate, 260, 180, 0.015, 0.06))), 0.2),
+        "punchedcalendar_pick": (calendar_hiss(rng, rate, 2600, 3300, 0.012, 0.05), 0.12),
+    }
+    return {name: soft_finish(soft_tilt(clip, rate, 4200), rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+# ---------- Geode ----------
+
+def geode_env(n, rate, gain, rise, end):
+    """The prototype's gain ramp: exponential from near silence up to gain over rise, and back by end."""
+    floor = 0.0001
+    top, last = max(1, seconds(rise, rate)), max(2, seconds(end, rate))
+    return [floor * (gain / floor) ** (i / top) if i < top else
+            gain * (floor / gain) ** (min(1.0, (i - top) / max(1, last - top))) for i in range(n)]
+
+
+def geode_hiss(rng, rate, dur, freq, gain, q, at):
+    n = seconds(dur, rate)
+    return mul(bandpass(noise(n, rng), freq, q, rate), geode_env(n, rate, gain, dur * at, dur))
+
+
+def geode_tone(rate, freq, dur, gain, attack=0.006):
+    n = seconds(dur, rate)
+    return mul([math.sin(2 * math.pi * freq * i / rate) for i in range(n)], geode_env(n, rate, gain, attack, dur))
+
+
+def geode_parts(rate, parts):
+    """Each part placed at its own start, in seconds."""
+    track = [0.0] * max(seconds(start, rate) + len(signal) for start, signal in parts)
+    for start, signal in parts:
+        place(track, signal, seconds(start, rate))
+    return track
+
+
+def geode_clips(rng, rate):
+    """The stone's sounds, from the prototype's snd(): a tick as the seam is traced, a knock for a tap, the
+    crack with its five chimes, the close, the thud of the halves meeting, and a photo out and back."""
+    hiss = lambda *args: geode_hiss(rng, rate, *args)
+    tone = lambda *args: geode_tone(rate, *args)
+    chimes = [(0.38 + i * 0.09, tone(f, 1.1, 0.006, 0.03)) for i, f in enumerate([1568, 2093, 2637, 3136, 2349])]
+    clips = {
+        "geode_tick": (hiss(0.03, 2600, 0.012, 3, 0.2), 0.12),
+        "geode_knock": (geode_parts(rate, [(0, hiss(0.04, 700, 0.05, 2, 0.1)), (0, tone(180, 0.07, 0.03))]), 0.3),
+        "geode_crack": (geode_parts(rate, [
+            (0, hiss(0.05, 1500, 0.11, 1.4, 0.05)),
+            (0.035, hiss(0.06, 900, 0.08, 1.6, 0.06)),
+            (0.09, hiss(0.05, 2300, 0.04, 2, 0.06)),
+            (0, tone(150, 0.12, 0.05)),
+            (0.1, hiss(0.7, 420, 0.035, 0.8, 0.3)),
+        ] + chimes), 0.42),
+        "geode_shut": (hiss(0.5, 420, 0.03, 0.8, 0.5), 0.2),
+        "geode_thud": (geode_parts(rate, [(0, hiss(0.05, 600, 0.10, 1.2, 0.06)), (0, tone(130, 0.13, 0.07))]), 0.38),
+        "geode_lift": (geode_parts(rate, [(0, tone(1175, 0.8, 0.009, 0.03)), (0.07, tone(1760, 0.8, 0.007, 0.03))]), 0.16),
+        "geode_drop": (geode_parts(rate, [(0, tone(1760, 0.5, 0.006, 0.03)), (0.08, tone(1175, 0.7, 0.008, 0.03))]), 0.16),
+    }
+    return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
 
 
 def main():
@@ -3031,6 +3151,15 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest partial, the ting's third, sits at 4 kHz.
     for name, clip in ghost_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the pick's, sits under 2 kHz.
+    for name, (rate, clip) in sunprint_clips(random.Random(1231), soft).items():
+        write(name, clip, rate)
+    # At 22050 Hz: the highest band, the tick's, sits at 4.2 kHz.
+    for name, clip in calendar_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest thing in them is the top chime at 3.1 kHz.
+    for name, clip in geode_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

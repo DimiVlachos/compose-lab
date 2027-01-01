@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Sun print share image** (`sunprint`): share chat messages as a sun print. Pick a few, choose Share as image and they fly onto a sheet of coated paper; drag the sun across the sky to expose it, swipe down to pour water over it, and what the bubbles covered washes white on blue. Share sends the print through the system sheet as a PNG with no names on it, and pulling it down brings the chat back. One shader on Android 13 and later and on iOS, baked bitmaps and a mesh below that. Synthesized brush, paper, water and hum sounds; a button for every move, predictive back and announcements for screen readers. Its demo is a chat about a hike.
+- **Punched calendar repeat** (`punchedcalendar`): an event's repeat setting as a calendar page you fold into one week and punch. Every week or every 2 weeks, dates skipped by tapping a hole or dropping its dot back in, holes rubbed away, a lamp behind the paper drawn by a shader (flat pieces before Android 13), controls for screen readers and keys, a back swipe that opens the page, and sounds.
+- **Geode locked album** (`geode`): a private album behind a plain creek pebble among a photo app's covers. Draw a thumb along its hairline and the seam lights, the stone splits on a hinge into two geode halves, and ten photos sit inside its crystals; drag to move the light, tap a crystal to lift it into a flat photo, push a half to close it. Shaders on Android 13 and later and on iOS, pre-lit pictures on older Android, synthesized sounds, actions and announcements for screen readers. The unlock is simulated. Its demo is six albums of made-up photos.
+
 ## [0.7.0] - 2026-12-31
 
 Four components: a photo eraser that turns strangers to glass and hides them in oil, live captions made of breath on a cold evening, an article that becomes a leaf to show its outline, and a chair that appears in your room as a stage ghost.

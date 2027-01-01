@@ -296,7 +296,28 @@ internal enum class Sound(val file: String) {
     GhostFlat("ghost_flat"),
     GhostThud("ghost_thud"),
     GhostBrush("ghost_brush"),
-    GhostSlide("ghost_slide");
+    GhostSlide("ghost_slide"),
+    SunPrintBrush("sunprint_brush"),
+    SunPrintLift("sunprint_lift"),
+    SunPrintPick("sunprint_pick"),
+    SunPrintDrop("sunprint_drop"),
+    SunPrintWater("sunprint_water"),
+    SunPrintHum("sunprint_hum"),
+    PunchedCalendarFold("punchedcalendar_fold"),
+    PunchedCalendarOpen("punchedcalendar_open"),
+    PunchedCalendarGrab("punchedcalendar_grab"),
+    PunchedCalendarStack("punchedcalendar_stack"),
+    PunchedCalendarCut("punchedcalendar_cut"),
+    PunchedCalendarTick("punchedcalendar_tick"),
+    PunchedCalendarPat("punchedcalendar_pat"),
+    PunchedCalendarPick("punchedcalendar_pick"),
+    GeodeTick("geode_tick"),
+    GeodeKnock("geode_knock"),
+    GeodeCrack("geode_crack"),
+    GeodeShut("geode_shut"),
+    GeodeThud("geode_thud"),
+    GeodeLift("geode_lift"),
+    GeodeDrop("geode_drop");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

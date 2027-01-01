@@ -10,7 +10,8 @@ internal const val IndicesPerQuad = 6
 
 // Draws whole pictures as quads of one triangle list. The arrays may be longer than what is in
 // them: past [quads] every triangle is empty.
-internal expect class SpritePen(sprite: ImageBitmap) {
+// With adds the sprites are laid on as light.
+internal expect class SpritePen(sprite: ImageBitmap, adds: Boolean = false) {
     fun draw(
         canvas: Canvas,
         corners: FloatArray,
@@ -24,8 +25,12 @@ internal expect class SpritePen(sprite: ImageBitmap) {
 
 // One small picture drawn many times over in a single call, where a call for each would be most of
 // what a frame draws.
-internal class SpriteBatch(sprite: ImageBitmap, private val capacity: Int) {
-    private val pen = SpritePen(sprite)
+internal class SpriteBatch(
+    sprite: ImageBitmap,
+    private val capacity: Int,
+    adds: Boolean = false,
+) {
+    private val pen = SpritePen(sprite, adds)
     private val corners = FloatArray(capacity * CornersPerQuad * 2)
     private val colors = IntArray(capacity * CornersPerQuad)
     private val inSprite = FloatArray(corners.size)

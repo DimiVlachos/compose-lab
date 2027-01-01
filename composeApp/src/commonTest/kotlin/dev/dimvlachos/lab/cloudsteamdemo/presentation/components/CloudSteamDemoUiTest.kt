@@ -42,23 +42,24 @@ class CloudSteamDemoUiTest {
     }
 
     @Test
-    fun aTapOnTheCloudBacksUp() = runComposeUiTest {
-        lateinit var library: CloudSteamState
-        setContent {
-            library = rememberCloudSteam()
-            Phone { CloudSteamDemo(DemoState(), library, reducedMotion = false) }
+    fun aTapOnTheCloudBacksUp() =
+        runComposeUiTest(testTimeout = SlowUiTest) {
+            lateinit var library: CloudSteamState
+            setContent {
+                library = rememberCloudSteam()
+                Phone { CloudSteamDemo(DemoState(), library, reducedMotion = false) }
+            }
+            waitForIdle()
+            mainClock.autoAdvance = false
+            onNodeWithTag("cloud").performSemanticsAction(SemanticsActions.OnClick)
+            assertEquals(CloudPhase.BackingUp, library.phase)
+            advance(1_500)
+            assertTrue(library.wisps.isNotEmpty())
+            advance(10_000)
+            assertEquals(CloudPhase.BackedUp, library.phase)
+            onNodeWithTag("pill").performSemanticsAction(SemanticsActions.OnClick)
+            assertEquals(CloudPhase.Freeing, library.phase)
         }
-        waitForIdle()
-        mainClock.autoAdvance = false
-        onNodeWithTag("cloud").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(CloudPhase.BackingUp, library.phase)
-        advance(1_500)
-        assertTrue(library.wisps.isNotEmpty())
-        advance(10_000)
-        assertEquals(CloudPhase.BackedUp, library.phase)
-        onNodeWithTag("pill").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(CloudPhase.Freeing, library.phase)
-    }
 
     @Test
     fun thePillOffersEachNextActionAndIsGoneWhileSomethingRuns() =

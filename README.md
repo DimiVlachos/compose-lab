@@ -82,6 +82,9 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath) | `coldbreath` | `coldbreath.captions` | Live captions made by the people on screen: pull the video down into a cold evening and their breath gathers into the words they say, then sinks into a caption line |
 | [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins) | `leafveins` | `leafveins.outline` | An article that pinches into a leaf: its lines find rows on the blade, the green drains to a lace skeleton with the sections as its six veins, and the one you choose runs green again and opens |
 | [Pepper’s ghost view in room](#peppers-ghost-view-in-room-corepresentationcomponentspeppersghost) | `peppersghost` | `peppersghost.room` | A shop’s view in your room as the old stage trick: lift the product photo and the chair shows, see-through, in a pane of glass before the room; lift on to raise the lamp and it turns solid, to be moved over the floor and recoloured |
+| [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint) | `sunprint` | `sunprint.share` | Share chat messages as a blue print: lay them on coated paper, drag the sun across the sky, pour water over it, and what they covered washes white on blue |
+| [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar) | `punchedcalendar` | `punchedcalendar.repeat` | An event's repeat setting as a January page on a light box: fold the month into one week, punch a day through every layer, open it and the holes are the dates |
+| [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode) | `geode` | `geode.album` | A private album behind a plain creek pebble on the cover grid: draw a thumb along its hairline and it splits into a geode with the photos inside its crystals |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -149,6 +152,9 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath)
 - [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins)
 - [Pepper’s ghost view in room](#peppers-ghost-view-in-room-corepresentationcomponentspeppersghost)
+- [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint)
+- [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar)
+- [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1692,6 +1698,69 @@ val sounds = rememberSoundPlayer(PeppersGhostSounds)
 PeppersGhostProduct(room, pictures, peppersGhostText(), PeppersGhostColors.Light, sounds)
 ```
 
+## Sun print share image (`core/presentation/components/sunprint/`)
+
+![](docs/media/sunprint.share.gif)
+
+A chat whose messages can be shared as a sun print. Hold a message, or tap the picture button, pick a few and tap Share as image: the bubbles fly onto a sheet of pale coated paper. Drag the sun across the sky and the paper darkens around them; swipe down to pour water over it, the bubbles float off, and what they covered washes white on blue. Share sends that picture through the system sheet, and pulling the print down brings the chat back as it was.
+
+- **The sun is a scrubber.** Dragging it back takes the exposure back. Slide a message off the paper before the rinse and its place darkens like the rest.
+- **Two ways to draw the paper.** On Android 13 and later, and on iOS, one shader draws the light, the water front and the print. Below that the same moves are drawn from baked bitmaps, a mesh and a mask.
+- **The light is baked once.** The soft shadows are worked out on the CPU for each set of laid messages, at six places of the sun, and blended between them.
+- **What is shared.** A PNG of the finished print, with the light theme's paper, no names and no text beside it. It waits in the app's cache, where pictures over an hour old are deleted. Android hands it over through a `FileProvider` that is not exported and serves only that folder, with a read grant for the one picture.
+- **Without the gestures.** Messages are toggles with a Leave out action, the sun is a slider, one button moves the sun, rinses and shares, back undoes a step, and each change is announced.
+- **Reduced motion.** Every move lands at once.
+
+The demo, `sunprint.share`, is a chat about a hike. Its script holds one message, adds a photo of a fern and another, lays them on the paper, takes the sun across and back, rinses, and pulls the print away. It never opens the share sheet.
+
+```kotlin
+val print = remember { SunPrintState(messages) }
+SunPrintChat(print, contact = "June Alder", status = "Active 5 min ago", initials = "JA", date = "Saturday 10:24 AM")
+```
+
+## Punched calendar repeat (`core/presentation/components/punchedcalendar/`)
+
+![](docs/media/punchedcalendar.repeat.gif)
+
+The repeat setting of a new event, as a January page standing on a light box. Pull the month up and it folds along its week lines into one week; press a day and a punch goes through every layer; pull it open and the holes are the dates, with lamplight coming through them. The holes are the rule, and the sentence above the page reads it back.
+
+- **One punch, every week.** A skipped date is a tap on its hole, or a punched dot dragged off the ledge back into one. Rub across the folded stack and the paper mends.
+- **Every 2 weeks.** The creases move so that the folds are two weeks tall, starting from the event's own week. The old holes stay until the next punch mends them.
+- **One date.** With no holes, a tap on a date moves the event there and a pencil ring follows.
+- **Light and paper.** On Android 13 and later, and on iOS, a shader bends each panel, lights it from behind and lets the lamp through the holes. Older Android draws the same folds from flat pieces.
+- **Screen readers and keys.** Fold, the two sizes, the days of the stack, every hole and every date are controls of their own, clearing the rule is an action on the page, and each change is announced. A back swipe opens a folded page with the finger.
+- **Reduced motion.** The page folds, the dots move and the words change at once.
+
+The demo, `punchedcalendar.repeat`, is a pottery class on Tuesday, January 5. Its script folds the month, punches Tuesday, opens the page, skips Jan 19, changes to every 2 weeks, punches again, drops a dot back into a hole, rubs the holes away and unfolds.
+
+```kotlin
+val page = remember { PunchedCalendarState(CalendarCell(week = 1, day = 2)) }
+PunchedCalendarRepeat(page, title = "Pottery class", time = "6 PM")
+```
+
+## Geode locked album (`core/presentation/components/geode/`)
+
+![](docs/media/geode.album.gif)
+
+A photo app's albums, one of which is a plain creek pebble, "Creek bed, 1 photo". Draw a thumb along its hairline and the seam lights up, then the stone splits on a hinge into two geode halves that fill the screen, with ten private photos inside the crystals. Drag or tilt the phone to move the light, tap a crystal to lift it out into a flat photo, and push a half to close the stone.
+
+It is a hiding place, not a safe. The unlock is simulated: `unlock` is where a real check such as a fingerprint would go, and the demo's always says yes. Photos are not decoded until it does, the stone shuts and forgets them when the app leaves the front, and nothing is encrypted.
+
+- **One stone, any angle.** The pebble and both cut faces are one solid turned by the hinge and projected with one camera, so it is a true view on the way open and back.
+- **Two ways to draw it.** On Android 13 and later and on iOS a shader marches into the hollow, so the crystals have depth, their colours split with the light and the crack throws light on the sand. On older Android the same stone is drawn from two skin meshes, five pictures of the faces lit beforehand and a blend between them.
+- **Crystal to photo.** A tapped crystal's eight cuts slide out to a photo's sides and corners, so it becomes the photo with no crossfade.
+- **Springs.** Open, close, a finger's hold and the lifted photo are critically damped springs, so catching the stone halfway never jumps.
+- **Still when it rests.** The light wanders for a few seconds after opening and settles; then nothing redraws.
+- **Feel and sound.** A tick along the seam, a knock for a tap, a crack with a few chimes, and the thud of the halves meeting.
+- **Screen readers.** The pebble keeps its plain label and has an "Open private album" action. The crystals are in the semantics tree only while the stone is open, the changes are announced, focus moves to Close and back, and back closes the stone under your finger.
+- **Reduced motion.** It opens, closes and lifts in one step, with no wandering light and no rocking.
+
+The demo, `geode.album`, is six albums with made-up photos from around the United States. Its script traces the seam, drags the light, lifts "Biscuit in the red canoe", puts it back and pushes the top half shut, so it ends as it began.
+
+```kotlin
+GeodeAlbums(albums, pebble = "Creek bed", photos, unlock = { true }, modifier = Modifier.fillMaxSize())
+```
+
 ## Moodboard: native on both platforms (`moodboard/`)
 
 ![](docs/media/moodboard.showcase.gif)
@@ -1914,6 +1983,8 @@ The locket's engraving is in [Great Vibes](https://github.com/googlefonts/great-
 The zipper's tag letter is set in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; a static instance, at weight 700, of the variable font).
 The paper fans' answers are printed in [Gelasio](https://github.com/SorkinType/Gelasio), Copyright 2022 The Gelasio Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Gelasio-OFL.txt`; static instances, at weights 400 and 700, of the variable font).
 The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans. The leaf's article uses them too, with a static instance at weight 500 for its title.
+
+The punched calendar's page is set in [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), Copyright 2022 The Bricolage Grotesque Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/BricolageGrotesque-OFL.txt`; static instances at weights 600 and 700), and the event around it in the bookshelf's Instrument Sans.
 
 The charcoal rubbing's plaque is cast in [Cinzel](https://github.com/NDISCOVER/Cinzel), Copyright 2020 The Cinzel Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Cinzel-OFL.txt`).
 

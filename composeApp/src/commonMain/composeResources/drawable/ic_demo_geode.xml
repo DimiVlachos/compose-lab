@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- A geode's cut half: the rock's rind around a ring of crystals. -->
+  <path
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M12,3.5c5.8,0 10,3.6 10,8.5s-4.2,8.5 -10,8.5s-10,-3.6 -10,-8.5s4.2,-8.5 10,-8.5zM12,6c-4.4,0 -7.6,2.6 -7.6,6s3.200,6 7.6,6s7.6,-2.600 7.6,-6s-3.200,-6 -7.600,-6z" />
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M6.6,12l2.6,-1.200l0.300,-2.800l2.500,2l2.500,-2l0.300,2.800l2.600,1.2l-2.6,1.200l-0.300,2.800l-2.500,-2l-2.5,2l-0.300,-2.800z" />
+</vector>
