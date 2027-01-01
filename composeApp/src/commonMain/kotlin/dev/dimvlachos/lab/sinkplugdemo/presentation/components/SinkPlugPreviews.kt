@@ -35,7 +35,9 @@ import dev.dimvlachos.lab.core.presentation.ui.SinkPlugColors
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.instrument_sans_bold
 import dev.dimvlachos.lab.resources.instrument_sans_medium
+import dev.dimvlachos.lab.resources.sinkplug_placeholder
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.stringResource
 
 private const val FieldWidth = 379f
 
@@ -122,11 +124,12 @@ private fun SinkPlugPosed(colors: SinkPlugColors, level: Float) {
             }
             state
         }
+    val searchColors = stringResource(Res.string.sinkplug_placeholder)
     val placeholder =
-        remember(words, density) {
+        remember(words, density, searchColors) {
             sinkPlugPlaceholder(
                 measurer,
-                "Search colors",
+                searchColors,
                 words,
                 colors,
                 state.geometry,

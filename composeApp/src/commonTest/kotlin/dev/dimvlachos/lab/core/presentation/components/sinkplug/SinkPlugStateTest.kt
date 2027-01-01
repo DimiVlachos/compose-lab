@@ -31,8 +31,8 @@ class SinkPlugStateTest {
 
     @Test
     fun noLetterJumpsOrLeavesTheBasinAllTheWayDownAndBack() {
-        // The fields of 360, 411 and 427 dp screens.
-        for (width in listOf(328f, 379f, 395f)) {
+        // The fields of 360, 411 and 427 dp screens, and the widest one there is.
+        for (width in listOf(328f, 379f, 395f, WidestField.toFloat())) {
             val rig = SinkPlugRig(width = width)
             var jump = 0f
             var outside = 0
