@@ -317,7 +317,10 @@ internal enum class Sound(val file: String) {
     GeodeShut("geode_shut"),
     GeodeThud("geode_thud"),
     GeodeLift("geode_lift"),
-    GeodeDrop("geode_drop");
+    GeodeDrop("geode_drop"),
+    RibbedGlassTick("ribbedglass_tick"),
+    RibbedGlassSlide("ribbedglass_slide"),
+    RibbedGlassMelt("ribbedglass_melt");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

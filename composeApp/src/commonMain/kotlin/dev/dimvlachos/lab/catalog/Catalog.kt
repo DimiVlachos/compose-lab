@@ -47,6 +47,7 @@ import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.demo_fog
 import dev.dimvlachos.lab.resources.demo_fog_description
 import dev.dimvlachos.lab.resources.ic_demo_fog
+import dev.dimvlachos.lab.ribbedglassdemo.RibbedGlassDemos
 import dev.dimvlachos.lab.rubberbanddemo.RubberBandDemos
 import dev.dimvlachos.lab.sandmandalademo.SandMandalaDemos
 import dev.dimvlachos.lab.secretmirrordemo.SecretMirrorDemos
@@ -137,7 +138,8 @@ internal object Catalog {
                     PeppersGhostDemos.all +
                     SunPrintDemos.all +
                     PunchedCalendarDemos.all +
-                    GeodeDemos.all)
+                    GeodeDemos.all +
+                    RibbedGlassDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

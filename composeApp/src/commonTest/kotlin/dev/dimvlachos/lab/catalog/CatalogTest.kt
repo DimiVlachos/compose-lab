@@ -49,6 +49,7 @@ import dev.dimvlachos.lab.resources.demo_pinholeroom
 import dev.dimvlachos.lab.resources.demo_popup
 import dev.dimvlachos.lab.resources.demo_pull_cord
 import dev.dimvlachos.lab.resources.demo_punchedcalendar
+import dev.dimvlachos.lab.resources.demo_ribbedglass
 import dev.dimvlachos.lab.resources.demo_rubberband
 import dev.dimvlachos.lab.resources.demo_sandmandala
 import dev.dimvlachos.lab.resources.demo_secretmirror
@@ -147,6 +148,7 @@ class CatalogTest {
                 "sunprint.share",
                 "punchedcalendar.repeat",
                 "geode.album",
+                "ribbedglass.bars",
             ),
             Catalog.demos.map { it.id },
         )
@@ -215,6 +217,7 @@ class CatalogTest {
                 Res.string.demo_sunprint,
                 Res.string.demo_punchedcalendar,
                 Res.string.demo_geode,
+                Res.string.demo_ribbedglass,
             ),
             Catalog.demos.map { it.title },
         )
@@ -335,6 +338,7 @@ class CatalogTest {
                 "sunprint.share",
                 "punchedcalendar.repeat",
                 "geode.album",
+                "ribbedglass.bars",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
