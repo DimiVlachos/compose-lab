@@ -1,3 +1,5 @@
+@file:Suppress("NOTHING_TO_INLINE")
+
 package dev.dimvlachos.lab.core.presentation.components.buttermelt
 
 import kotlin.math.PI
@@ -59,17 +61,17 @@ private val Anchors =
         21f,
     )
 
-internal fun butterLength(x: Float, y: Float): Float = sqrt(x * x + y * y)
+// Android 12 without compiled code can leave small functions interpreted for a whole process.
+internal inline fun butterLength(x: Float, y: Float): Float = sqrt(x * x + y * y)
 
-internal fun butterBox(x: Float, y: Float, hx: Float, hy: Float, r: Float): Float {
+internal inline fun butterBox(x: Float, y: Float, hx: Float, hy: Float, r: Float): Float {
     val a = abs(x) - hx + r
     val b = abs(y) - hy + r
     return min(max(a, b), 0f) + butterLength(max(a, 0f), max(b, 0f)) - r
 }
 
-// Four layers of value noise in a 256 square that repeats.
 internal class ButterNoise {
-    private val data = FloatArray(Size * Size * 4)
+    val data = FloatArray(Size * Size * 4)
 
     init {
         var seed = 7L
@@ -110,20 +112,7 @@ internal class ButterNoise {
     }
 
     // Bilinear, as the prototype's texture was read.
-    fun at(u: Float, v: Float, channel: Int): Float {
-        val x = (u - floor(u)) * Size - .5f
-        val y = (v - floor(v)) * Size - .5f
-        val i = floor(x).toInt()
-        val j = floor(y).toInt()
-        val a = x - i
-        val b = y - j
-        val top = value(i, j, channel) * (1 - a) + value(i + 1, j, channel) * a
-        val bottom = value(i, j + 1, channel) * (1 - a) + value(i + 1, j + 1, channel) * a
-        return top * (1 - b) + bottom * b
-    }
-
-    private fun value(x: Int, y: Int, channel: Int) =
-        data[(((y and 255) shl 8) + (x and 255)) * 4 + channel]
+    fun at(u: Float, v: Float, channel: Int): Float = butterNoiseAt(data, u, v, channel)
 
     private class Layer(val across: Int, val down: Int, val weight: Double) {
         val grid = DoubleArray(across * down)
@@ -150,6 +139,88 @@ internal class ButterNoise {
     }
 }
 
+internal inline fun butterNoiseAt(data: FloatArray, u: Float, v: Float, channel: Int): Float {
+    val size = ButterNoise.Size
+    val x = (u - floor(u)) * size - .5f
+    val y = (v - floor(v)) * size - .5f
+    val i = floor(x).toInt()
+    val j = floor(y).toInt()
+    val a = x - i
+    val b = y - j
+    val left = i and 255
+    val right = (i + 1) and 255
+    val upper = (j and 255) shl 8
+    val lower = ((j + 1) and 255) shl 8
+    val top = data[(upper + left) * 4 + channel] * (1 - a) + data[(upper + right) * 4 + channel] * a
+    val bottom =
+        data[(lower + left) * 4 + channel] * (1 - a) + data[(lower + right) * 4 + channel] * a
+    return top * (1 - b) + bottom * b
+}
+
+internal inline fun butterTop(
+    data: FloatArray,
+    x: Float,
+    y: Float,
+    hw: Float,
+    hd: Float,
+    hh: Float,
+    dome: Float,
+    wobble: Float,
+    slide: Float,
+    seed: Float,
+): Float {
+    val a = x / max(hw, 1f)
+    val b = y / max(hd, 1f)
+    val lumps = butterNoiseAt(data, (x + slide) / 120 + seed + .3f, y / 120 + seed + .3f, 3) - .5f
+    return hh * (1 - dome * min(a * a + b * b, 1.6f)) + lumps * wobble * .28f
+}
+
+internal inline fun butterSlab(
+    data: FloatArray,
+    x: Float,
+    y: Float,
+    z: Float,
+    hw: Float,
+    hd: Float,
+    hh: Float,
+    round: Float,
+    edge: Float,
+    flare: Float,
+    dome: Float,
+    wobble: Float,
+    slide: Float,
+    seed: Float,
+): Float {
+    val foot =
+        butterBox(x, y, hw, hd, round) +
+            (butterNoiseAt(data, (x + slide) / 170 + seed, y / 170 + seed, 0) - .5f) * wobble
+    val d = foot - flare * exp(-max(z, 0f) * .34f)
+    val h = butterTop(data, x, y, hw, hd, hh, dome, wobble, slide, seed)
+    val e = min(edge, max(h, .1f) * .92f)
+    val a = d + e
+    val b = z - h + e
+    return min(max(a, b), 0f) + butterLength(max(a, 0f), max(b, 0f)) - e
+}
+
+private inline fun butterOutlinePoint(
+    outline: FloatArray,
+    data: FloatArray,
+    n: Int,
+    x: Float,
+    y: Float,
+    nx: Float,
+    ny: Float,
+    wobble: Float,
+    slide: Float,
+    seed: Float,
+) {
+    val out = -(butterNoiseAt(data, (x + slide) / 170 + seed, y / 170 + seed, 0) - .5f) * wobble
+    outline[n] = x + nx * out
+    outline[n + 1] = y + ny * out
+    outline[n + 2] = nx
+    outline[n + 3] = ny
+}
+
 // What a row's pictures measure: where the name sits from the row's middle, y up, and the sizes of
 // the two pictures in dp and in pixels.
 internal class ButterName(
@@ -164,7 +235,6 @@ internal class ButterName(
     val smallHeight: Int,
 )
 
-// One body's size and place, and how far it has gone from row to butter to pool.
 internal class ButterShape {
     var s = 0f
     var th = 0f
@@ -211,7 +281,6 @@ internal class ButterShape {
     val live
         get() = hh > .02f && hw > .5f
 
-    // How far the pat's edge is softened, in dp: not at all while it is still the row.
     val feather
         get() = .53f * min(1f, s * 20f)
 
@@ -250,7 +319,7 @@ internal class ButterShape {
         slide = if (reduced) 0f else 7 * butterSmooth(.1f, .9f, m)
         thin = body.thin
         this.cool = if (m > 0) cool else 0f
-        alpha = body.alpha.coerceIn(0f, 1f)
+        alpha = butterClamp(body.alpha)
         this.time = if (reduced) 0f else time
         wobble = 1.1f * e + 15 * butterSmooth(0f, .8f, m) * sqrt(left)
         flare = 5.5f * butterSmooth(0f, .2f, m) * sqrt(left)
@@ -279,7 +348,7 @@ internal class ButterShape {
         val grow = butterSmooth(0f, 1f, m.pow(.62f))
         val shrink = 1 - .22f * butterSmooth(0f, 1f, thin)
         for (i in 0 until Anchors.size / 4) {
-            val q = ((grow - i * .01f) / .93f).coerceIn(0f, 1f)
+            val q = butterClamp((grow - i * .01f) / .93f)
             val run = if (i == 7) q * q else 0f
             blobs[i * 3] = Anchors[i * 4] * butterMix(.94f, 1f, q) + run * 17 + slide * .5f
             blobs[i * 3 + 1] = Anchors[i * 4 + 1] - run * 11
@@ -289,18 +358,16 @@ internal class ButterShape {
         }
     }
 
-    // The foot of the pat, with its wobble.
     fun outline(noise: ButterNoise) {
+        val data = noise.data
+        val outline = outline
+        val hw = hw
+        val hd = hd
+        val wobble = wobble
+        val slide = slide
+        val seed = seed
         val r = min(corner, min(hw, hd))
         var n = 0
-        fun put(x: Float, y: Float, nx: Float, ny: Float) {
-            val out = -(noise.at((x + slide) / 170 + seed, y / 170 + seed, 0) - .5f) * wobble
-            outline[n] = x + nx * out
-            outline[n + 1] = y + ny * out
-            outline[n + 2] = nx
-            outline[n + 3] = ny
-            n += 6
-        }
         for (q in 0 until 4) {
             val cornerX = (if (q == 0 || q == 3) 1 else -1) * (hw - r)
             val cornerY = (if (q < 2) 1 else -1) * (hd - r)
@@ -308,7 +375,10 @@ internal class ButterShape {
                 val a = (q + i.toFloat() / (Arc - 1)) * HalfPi
                 val nx = cos(a)
                 val ny = sin(a)
-                put(cornerX + nx * r, cornerY + ny * r, nx, ny)
+                val x = cornerX + nx * r
+                val y = cornerY + ny * r
+                butterOutlinePoint(outline, data, n, x, y, nx, ny, wobble, slide, seed)
+                n += 6
             }
             val points = if (q % 2 == 1) ShortSide else LongSide
             val a = (q + 1) * HalfPi
@@ -318,12 +388,10 @@ internal class ButterShape {
             val endY = if (q == 1) -(hd - r) else if (q == 3) hd - r else cornerY
             for (i in 1..points) {
                 val t = i.toFloat() / (points + 1)
-                put(
-                    butterMix(cornerX, endX, t) + nx * r,
-                    butterMix(cornerY, endY, t) + ny * r,
-                    nx,
-                    ny,
-                )
+                val x = butterMix(cornerX, endX, t) + nx * r
+                val y = butterMix(cornerY, endY, t) + ny * r
+                butterOutlinePoint(outline, data, n, x, y, nx, ny, wobble, slide, seed)
+                n += 6
             }
         }
         for (i in 0 until ButterColumns) {
@@ -338,25 +406,8 @@ internal class ButterShape {
         }
     }
 
-    fun top(noise: ButterNoise, x: Float, y: Float): Float {
-        val a = x / max(hw, 1f)
-        val b = y / max(hd, 1f)
-        val lumps = noise.at((x + slide) / 120 + seed + .3f, y / 120 + seed + .3f, 3) - .5f
-        return hh * (1 - dome * min(a * a + b * b, 1.6f)) + lumps * wobble * .28f
-    }
+    fun top(noise: ButterNoise, x: Float, y: Float): Float =
+        butterTop(noise.data, x, y, hw, hd, hh, dome, wobble, slide, seed)
 
-    // The signed distance to the pat's foot, without its wobble.
     fun box(x: Float, y: Float): Float = butterBox(x, y, hw, hd, min(corner, min(hw, hd)))
-
-    // The signed distance to the pat's side at height z.
-    fun slab(noise: ButterNoise, x: Float, y: Float, z: Float): Float {
-        val foot =
-            box(x, y) + (noise.at((x + slide) / 170 + seed, y / 170 + seed, 0) - .5f) * wobble
-        val d = foot - flare * exp(-max(z, 0f) * .34f)
-        val h = top(noise, x, y)
-        val e = min(edge, max(h, .1f) * .92f)
-        val a = d + e
-        val b = z - h + e
-        return min(max(a, b), 0f) + butterLength(max(a, 0f), max(b, 0f)) - e
-    }
 }

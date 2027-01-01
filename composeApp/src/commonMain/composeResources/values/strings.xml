@@ -1978,4 +1978,9 @@
     <string name="waterglass_continue">Continue</string>
     <string name="waterglass_held">Held for 10 minutes</string>
     <string name="waterglass_held_said">Fare held for 10 minutes.</string>
+    <string name="buttermelt_title">Recipes</string>
+    <string name="buttermelt_saved">%1$d saved</string>
+    <string name="buttermelt_undo">Undo</string>
+    <string name="buttermelt_deleted">Deleted</string>
+    <string name="buttermelt_paused">Paused</string>
 </resources>

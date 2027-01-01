@@ -1,3 +1,5 @@
+@file:Suppress("NOTHING_TO_INLINE")
+
 package dev.dimvlachos.lab.core.presentation.components.buttermelt
 
 import kotlin.math.PI
@@ -12,8 +14,8 @@ private val Contact = floatArrayOf(-4f, 0f, 1f, 2f, 3.5f, 5.5f, 8f, 11f, 16f)
 private const val HalfPi = (PI / 2).toFloat()
 private const val Quarter = ButterColumns / 4
 
-// Rings round the pat's foot: its shadow, the dark where it touches the pan and the warm light it
-// throws on it.
+private inline fun butterShaded(d: Float, soft: Float) = 1 - butterSmooth(-soft, soft, d)
+
 internal class ButterShade {
     val shadow = FloatArray(ButterColumns * Offsets.size * 2)
     val shadowColours = IntArray(ButterColumns * Offsets.size)
@@ -42,15 +44,21 @@ internal class ButterShade {
         val castX = -ButterLightX * cast
         val castY = -ButterLightY * cast
         val strength = butterMix(.2f, .62f, shape.onPan) * on * shape.alpha
-        fun shaded(d: Float) = 1 - butterSmooth(-soft, soft, d)
+
+        val hw = shape.hw
+        val hd = shape.hd
+        val corner = min(shape.corner, min(hw, hd))
+        val alpha = shape.alpha
+        val onPan = shape.onPan
+        val thin = shape.thin
 
         shadowShows = strength > .004f
         if (shadowShows) {
-            val r = min(shape.corner, min(shape.hw, shape.hd))
-            val rounded = min(min(max(r, soft), shape.hw), shape.hd)
+            val rounded = min(min(max(corner, soft), hw), hd)
+            val round = round
             for (q in 0 until 4) {
-                val cornerX = (if (q == 0 || q == 3) 1 else -1) * (shape.hw - rounded)
-                val cornerY = (if (q < 2) 1 else -1) * (shape.hd - rounded)
+                val cornerX = (if (q == 0 || q == 3) 1 else -1) * (hw - rounded)
+                val cornerY = (if (q < 2) 1 else -1) * (hd - rounded)
                 for (i in 0 until Quarter) {
                     val a = (q + i.toFloat() / (Quarter - 1)) * HalfPi
                     val nx = cos(a)
@@ -69,7 +77,7 @@ internal class ButterShade {
                 offsets[j] = butterMix(first, soft, j.toFloat() / (offsets.size - 1))
             }
             rings(shape, shadow, shadowColours, offsets, round, castX, castY) { d, _, _ ->
-                butterColour(0f, 0f, 0f, shaded(d) * strength)
+                butterColour(0f, 0f, 0f, butterShaded(d, soft) * strength)
             }
             shadow.copyInto(core, 0, 0, ButterColumns * 2)
             shadowColours.copyInto(coreColours, 0, 0, ButterColumns)
@@ -84,22 +92,19 @@ internal class ButterShade {
             coreColours[ButterColumns] = shadowColours[0]
         }
 
-        onPanShows = shape.onPan > .01f
+        onPanShows = onPan > .01f
         if (onPanShows) {
             rings(shape, contact, contactColours, Contact, shape.outline, 0f, 0f) { d, x, y ->
-                val near = exp(-max(d, 0f) / 3.2f) * .62f * shape.onPan * on * shape.alpha
-                val already = shaded(shape.box(x - castX, y - castY)) * strength
+                val near = exp(-max(d, 0f) / 3.2f) * .62f * onPan * on * alpha
+                val under = butterBox(x - castX, y - castY, hw, hd, corner)
+                val already = butterShaded(under, soft) * strength
                 butterColour(0f, 0f, 0f, max(0f, (near - already) / (1 - already)))
             }
             rings(shape, glow, glowColours, Offsets, shape.outline, 0f, 0f) { d, _, _ ->
                 val light =
                     if (d >= 40) 0f
                     else {
-                        exp(-max(d - 2, 0f) / 15) *
-                            shape.onPan *
-                            (1 - shape.thin) *
-                            .13f *
-                            shape.alpha
+                        exp(-max(d - 2, 0f) / 15) * onPan * (1 - thin) * .13f * alpha
                     }
                 butterColour(.95f, .55f, .13f, light)
             }
@@ -117,6 +122,9 @@ internal class ButterShade {
         colour: (d: Float, x: Float, y: Float) -> Int,
     ) {
         val least = -min(shape.hw, shape.hd) * .98f
+        val left = shape.cx + shape.slide
+        val cy = shape.cy
+        val cosTh = shape.cosTh
         for (j in at.indices) {
             val d = at[j]
             val out = max(d, least)
@@ -124,8 +132,8 @@ internal class ButterShade {
                 val k = j * ButterColumns + i
                 val x = outline[i * 6] + outline[i * 6 + 4] * out + shiftX
                 val y = outline[i * 6 + 1] + outline[i * 6 + 5] * out + shiftY
-                positions[k * 2] = shape.cx + shape.slide + x
-                positions[k * 2 + 1] = shape.cy - y * shape.cosTh
+                positions[k * 2] = left + x
+                positions[k * 2 + 1] = cy - y * cosTh
                 colours[k] = colour(d, x, y)
             }
         }

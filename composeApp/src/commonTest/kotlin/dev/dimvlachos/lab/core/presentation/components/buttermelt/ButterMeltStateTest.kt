@@ -66,7 +66,6 @@ private class Bench(reduced: Boolean = false) {
 
     fun middle(row: ButterRow) = state.rowTop(row) + layout.rowHeight / 2
 
-    // Moves [dx], [dy] in [samples] steps, [gap] ms apart, then waits [hold] ms still.
     fun swipe(
         row: ButterRow,
         dx: Float,

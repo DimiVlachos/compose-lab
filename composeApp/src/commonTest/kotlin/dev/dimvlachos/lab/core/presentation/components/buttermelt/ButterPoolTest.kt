@@ -16,7 +16,8 @@ class ButterPoolTest {
             for (m in meltSteps.drop(1)) {
                 pool.set(posed(f = 1f, m = m, row = row), butterNoise)
                 assertNotTurnedOver(pool.positions, ButterPool.Sheet, "melt $m, row $row")
-                assertNotTurnedOver(pool.rimPositions, ButterPool.Rim, "rim, melt $m, row $row")
+                val rim = "rim, melt $m, row $row"
+                assertNotTurnedOver(pool.rimPositions, ButterPool.Rim, rim, 3.4f)
             }
         }
     }

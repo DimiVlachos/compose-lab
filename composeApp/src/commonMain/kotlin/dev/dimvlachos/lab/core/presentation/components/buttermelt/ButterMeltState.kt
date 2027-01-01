@@ -283,7 +283,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
 
     fun isHeld(row: ButterRow): Boolean = bodyOf(row) != null
 
-    // The first of the row's bodies that still stands for it in the list.
     fun bodyOf(row: ButterRow): ButterBody? {
         for (body in bodies) if (body.row === row && body.holdsRow) return body
         return null
@@ -299,7 +298,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
         return butterMix(l.rowCentre + body.dx, l.patX, body.f)
     }
 
-    // The middle of the pat's foot on its way, before it is thickened and lifted.
     fun centreY(body: ButterBody): Float {
         val l = layout ?: return 0f
         return butterMix(rowTop(body.row) + l.rowHeight / 2, panY + 10f, body.f)
@@ -335,8 +333,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
         layout?.let { arrange(it) }
         changed()
     }
-
-    // ---------- Touch ----------
 
     fun down(x: Float, y: Float, at: Long, id: Long = 0, scripted: Boolean = false) {
         val l = layout ?: return
@@ -396,7 +392,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
         wake++
     }
 
-    // Lets the finger go without doing anything: a dragged row springs home.
     fun cancel(id: Long? = null) {
         val current = touch ?: return
         if (id != null && current.id != id) return
@@ -499,8 +494,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
         changed()
     }
 
-    // ---------- Actions ----------
-
     fun delete(row: ButterRow): Boolean = remove(row, 0f)
 
     private fun remove(row: ButterRow, velocity: Float): Boolean {
@@ -555,7 +548,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
         changed()
     }
 
-    // Scrolls [row] out from under the pan, or back onto the stage.
     fun reveal(row: ButterRow) {
         val l = layout ?: return
         revealTo = revealed(row, l) ?: return
@@ -593,8 +585,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
         if (scroll != before) changed()
         return scroll - before
     }
-
-    // ---------- Motion ----------
 
     fun step(seconds: Float) {
         val l = layout ?: return
@@ -893,7 +883,6 @@ internal class ButterMeltState(recipes: List<Recipe>) {
     private fun scrollLimit(l: ButterLayout, height: Float) =
         max(0f, l.listTop + height + l.bottomRoom - l.height)
 
-    // The row's place in the list: under the rows above it that are still there.
     private fun slot(row: ButterRow, l: ButterLayout): Float {
         var n = 0
         for (other in rows) {

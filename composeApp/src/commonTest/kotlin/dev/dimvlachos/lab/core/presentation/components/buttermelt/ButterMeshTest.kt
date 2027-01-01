@@ -21,13 +21,13 @@ internal val trip = (0..9).map { it / 9f }
 
 internal val seeds = listOf(0, 1, 7)
 
-// No triangle faces the other way than the sheet they make up, past the slivers of up to 3.6 dp2
-// that the drawing being ported folds by itself.
+// No triangle faces the other way than the sheet they make up. Where a caller allows some, the
+// drawing being ported folds slivers of that size by itself.
 internal fun assertNotTurnedOver(
     positions: FloatArray,
     indices: ShortArray,
     what: String,
-    slack: Float = 4f,
+    slack: Float = .01f,
 ) {
     var total = 0f
     var worst = 0f
@@ -85,11 +85,11 @@ class ButterMeshTest {
         for (row in seeds) {
             for (m in meltSteps) {
                 mesh.set(posed(f = 1f, m = m, row = row), butterNoise, lightTone)
-                assertNotTurnedOver(mesh.positions, ButterMesh.All, "melt $m, row $row")
+                assertNotTurnedOver(mesh.positions, ButterMesh.All, "melt $m, row $row", 3.6f)
             }
             for (f in trip) {
                 mesh.set(posed(f = f, dx = -130f * (1 - f), row = row), butterNoise, lightTone)
-                assertNotTurnedOver(mesh.positions, ButterMesh.All, "trip $f, row $row")
+                assertNotTurnedOver(mesh.positions, ButterMesh.All, "trip $f, row $row", 2.1f)
             }
         }
     }
@@ -131,22 +131,23 @@ class ButterMeshTest {
                 val shape = posed(f = 1f, m = m, row = row)
                 if (!shape.live) continue
                 shade.set(shape)
-                assertShade(shade, "melt $m, row $row")
+                assertShade(shade, "melt $m, row $row", contact = 2.4f, glow = 16.5f)
             }
             for (f in trip) {
                 shade.set(posed(f = f, row = row))
-                assertShade(shade, "trip $f, row $row")
+                assertShade(shade, "trip $f, row $row", contact = .01f, glow = .75f)
             }
         }
     }
 
-    private fun assertShade(shade: ButterShade, what: String) {
+    private fun assertShade(shade: ButterShade, what: String, contact: Float, glow: Float) {
         if (shade.shadowShows) {
             assertNotTurnedOver(shade.shadow, ButterShade.Rings, "shadow, $what")
             assertNotTurnedOver(shade.core, ButterShade.Fan, "shadow's middle, $what")
         }
         if (shade.onPanShows) {
-            assertNotTurnedOver(shade.contact, ButterShade.Rings, "contact, $what")
+            assertNotTurnedOver(shade.contact, ButterShade.Rings, "contact, $what", contact)
+            assertNotTurnedOver(shade.glow, ButterShade.Rings, "glow, $what", glow)
         }
     }
 }
