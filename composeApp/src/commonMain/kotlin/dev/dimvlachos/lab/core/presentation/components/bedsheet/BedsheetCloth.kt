@@ -1,3 +1,5 @@
+@file:Suppress("NOTHING_TO_INLINE")
+
 package dev.dimvlachos.lab.core.presentation.components.bedsheet
 
 import kotlin.math.PI
@@ -18,19 +20,21 @@ internal object BedsheetBillow {
     const val Leak = .5f
 }
 
-internal fun seenScale(rise: Float): Float =
+// Inline, though small: these run for every corner of the cloth in every frame, and Android now and
+// then leaves one of them uncompiled for as long as the app runs, which makes each frame miss.
+internal inline fun seenScale(rise: Float): Float =
     BedsheetBillow.Distance / (BedsheetBillow.Distance - rise)
 
-internal fun seenX(x: Float, rise: Float, middle: Float): Float =
+internal inline fun seenX(x: Float, rise: Float, middle: Float): Float =
     middle + (x - middle) * seenScale(rise)
 
-internal fun seenY(y: Float, rise: Float, middle: Float): Float =
+internal inline fun seenY(y: Float, rise: Float, middle: Float): Float =
     middle + (y - rise * BedsheetBillow.Tilt - middle) * seenScale(rise)
 
 internal fun underY(seen: Float, rise: Float, middle: Float): Float =
     middle + (seen - middle) / seenScale(rise) + rise * BedsheetBillow.Tilt
 
-internal fun smooth(from: Float, to: Float, value: Float): Float {
+internal inline fun smooth(from: Float, to: Float, value: Float): Float {
     val t = ((value - from) / (to - from)).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
 }
@@ -47,7 +51,7 @@ private val Bell =
         max(0f, sin(PI.toFloat() * along)).pow(.85f)
     }
 
-private fun bell(q: Float): Float {
+private inline fun bell(q: Float): Float {
     val at = (q / Reach).coerceIn(0f, 1f) * BellSteps
     val i = min(at.toInt(), BellSteps - 1)
     return Bell[i] + (Bell[i + 1] - Bell[i]) * (at - i)
