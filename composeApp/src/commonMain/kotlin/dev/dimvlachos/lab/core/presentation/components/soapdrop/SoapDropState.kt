@@ -3,6 +3,7 @@
 package dev.dimvlachos.lab.core.presentation.components.soapdrop
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -215,7 +216,7 @@ internal inline fun soapRamp(from: Float, to: Float, value: Float): Float {
 }
 
 internal class SoapSpring {
-    var value = 0f
+    var value by mutableFloatStateOf(0f)
         private set
 
     private var speed = 0f
@@ -281,7 +282,13 @@ internal class SoapDropState {
     var time = 0f
         private set
 
-    var roll = 0f
+    var roll by mutableFloatStateOf(0f)
+        private set
+
+    var toggles = 0
+        private set
+
+    var flyingAtToggle = 0
         private set
 
     private val like = SoapSpring()
@@ -416,6 +423,8 @@ internal class SoapDropState {
     fun toggle(x: Float, y: Float, silently: Boolean = false) {
         val atX = x.coerceIn(0f, width)
         val atY = y.coerceIn(0f, height)
+        flyingAtToggle = flying
+        toggles++
         hidden = !hidden
         calm = 0f
         silent = silently
