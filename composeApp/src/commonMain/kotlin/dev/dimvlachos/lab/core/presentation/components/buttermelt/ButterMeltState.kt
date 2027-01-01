@@ -40,11 +40,29 @@ private const val Script = -1L
 
 internal class Recipe(val name: String, val from: String, val time: String)
 
-internal enum class ButterPhase { Drag, Back, Falling, Melting, Film, Rushed, Returning }
+internal enum class ButterPhase {
+    Drag,
+    Back,
+    Falling,
+    Melting,
+    Film,
+    Rushed,
+    Returning,
+}
 
-internal enum class ButterSound { Drop, Land, Back }
+internal enum class ButterSound {
+    Drop,
+    Land,
+    Back,
+}
 
-internal enum class ButterNews { Deleted, Undone, Gone, Lapsed, Returned }
+internal enum class ButterNews {
+    Deleted,
+    Undone,
+    Gone,
+    Lapsed,
+    Returned,
+}
 
 internal class ButterRow(val index: Int, val recipe: Recipe) {
     var y = 0f
@@ -216,12 +234,11 @@ internal class ButterMeltState(recipes: List<Recipe>) {
         get() = rows.count { !it.gone }
 
     val undoable: ButterBody?
-        get() =
-            bodies.firstOrNull {
-                it.phase == ButterPhase.Falling ||
-                    it.phase == ButterPhase.Melting ||
-                    it.phase == ButterPhase.Film && it.thin < FilmLeft
-            }
+        get() = bodies.firstOrNull {
+            it.phase == ButterPhase.Falling ||
+                it.phase == ButterPhase.Melting ||
+                it.phase == ButterPhase.Film && it.thin < FilmLeft
+        }
 
     val undoPressed: Boolean
         get() = (touch as? Touch.Hold)?.let { it.onUndo && !it.slid } == true
