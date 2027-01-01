@@ -26,6 +26,7 @@ import co.touchlab.kermit.Logger
 import dev.dimvlachos.lab.core.presentation.components.singingglasses.drawTriangles
 import dev.dimvlachos.lab.core.presentation.ui.TeaSteepInk
 import dev.dimvlachos.lab.resources.Res
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -68,9 +69,11 @@ internal class TeaSteepPictures(
     val lemonDrop: ImageBitmap,
 )
 
-internal suspend fun readTeaSteepPictures(): TeaSteepPictures? =
+internal suspend fun readTeaSteepPictures(
+    on: CoroutineContext = Dispatchers.Default,
+): TeaSteepPictures? =
     try {
-        withContext(Dispatchers.Default) {
+        withContext(on) {
             suspend fun read(name: String) =
                 Res.readBytes("files/teasteep/$name").decodeToImageBitmap().also {
                     it.prepareToDraw()
@@ -231,7 +234,6 @@ internal class TeaSteepPainter(private val amber: Float = TeaSteepInk.AmberInDar
         )
     }
 
-    /** The bag's shadow, its string and the bag, in that order. */
     fun DrawScope.drawBag(state: TeaSteepState, pictures: TeaSteepPictures, dark: Boolean) {
         val place = state.place ?: return
         val sway = state.sway

@@ -1994,6 +1994,8 @@
     <string name="buttermelt_empty">No recipes left</string>
     <string name="buttermelt_restore">Bring them back</string>
     <string name="buttermelt_restored">%1$d recipes restored.</string>
+    <string name="demo_teasteep">Tea steep</string>
+    <string name="demo_teasteep_description">Pull the tea bag down to warm the screen, squeeze the lemon to clear it</string>
     <string name="teasteep_warmth">Warmth</string>
     <string name="teasteep_off">Off</string>
     <string name="teasteep_kelvin">%1$sK</string>

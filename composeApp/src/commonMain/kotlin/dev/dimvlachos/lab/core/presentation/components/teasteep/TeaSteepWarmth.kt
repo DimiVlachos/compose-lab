@@ -149,7 +149,6 @@ private val TagShape = GenericShape { size, _ ->
     close()
 }
 
-/** A page with a tea bag over it: pull the bag down to warm everything under it. */
 @Composable
 internal fun TeaSteepWarmth(
     state: TeaSteepState,
@@ -593,7 +592,6 @@ private fun BoxScope.TeaSaid(state: TeaSteepState) {
     )
 }
 
-/** What to do next, one line rolling into the next. */
 @Composable
 internal fun TeaSteepHint(state: TeaSteepState, modifier: Modifier = Modifier) {
     val pull = stringResource(Res.string.teasteep_hint_pull)
