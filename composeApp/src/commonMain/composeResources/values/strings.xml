@@ -1872,6 +1872,8 @@
     <string name="geode_tab_search">Search</string>
     <string name="demo_geode">Geode locked album</string>
     <string name="demo_geode_description">An album cover that is a plain pebble: draw a thumb along its hairline and it splits into a geode with private photos inside its crystals; tap one to lift it out and push a half to close it</string>
+    <string name="demo_ribbedglass">Ribbed glass bars</string>
+    <string name="demo_ribbedglass_description">Bars of reeded glass that melt smooth under your finger</string>
     <string name="ribbedglass_app_title">Overlook</string>
     <string name="ribbedglass_tab_home">Home</string>
     <string name="ribbedglass_tab_explore">Explore</string>

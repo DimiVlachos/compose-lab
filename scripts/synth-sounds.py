@@ -2944,6 +2944,35 @@ def geode_clips(rng, rate):
     return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
 
 
+# ---------- Ribbed glass bars ----------
+
+def ribbedglass_sweep(rng, rate, f0, f1):
+    """The prototype's door and melt: noise through a band-pass that moves in a straight line from f0 to f1
+    over .4 s, loudest at .16 s and gone by .5 s."""
+    n = seconds(0.5, rate)
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for i, x in enumerate(noise(n, rng)):
+        w = 2 * math.pi * (f0 + (f1 - f0) * min(1.0, i / (0.4 * rate))) / rate
+        alpha = math.sin(w) / (2 * 0.9)
+        a0, a1, a2 = 1 + alpha, -2 * math.cos(w), 1 - alpha
+        y = (alpha * x - alpha * x2 - a1 * y1 - a2 * y2) / a0
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
+    return mul(out, geode_env(n, rate, 1.0, 0.16, 0.5))
+
+
+def ribbedglass_clips(rng, rate):
+    """The glass's sounds, from the prototype's snd(): a tick for a tab or a like, the door's slide and the
+    melt under a finger."""
+    tick = mix(geode_tone(rate, 2100, 0.16, 0.016, 0.004), geode_tone(rate, 3370, 0.16, 0.007, 0.004))
+    clips = {
+        "ribbedglass_tick": (tick, 0.12),
+        "ribbedglass_slide": (ribbedglass_sweep(rng, rate, 320, 620), 0.16),
+        "ribbedglass_melt": (ribbedglass_sweep(rng, rate, 900, 380), 0.16),
+    }
+    return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3160,6 +3189,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest thing in them is the top chime at 3.1 kHz.
     for name, clip in geode_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest thing in them is the tick's partial at 3.4 kHz.
+    for name, clip in ribbedglass_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

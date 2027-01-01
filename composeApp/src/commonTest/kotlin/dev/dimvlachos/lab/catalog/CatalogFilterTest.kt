@@ -89,6 +89,7 @@ class CatalogFilterTest {
                 "treering.jump",
                 "pinholeroom.camera",
                 "leafveins.outline",
+                "ribbedglass.bars",
             ),
             ids(CatalogQuery(tags = setOf(DemoTag.Camera, DemoTag.Navigation))),
         )
