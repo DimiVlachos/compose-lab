@@ -1,13 +1,10 @@
 package dev.dimvlachos.lab.core.presentation.components.sinkplug
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import kotlin.test.Test
@@ -19,14 +16,6 @@ import kotlin.test.assertTrue
 private const val Scale = 2f
 
 private val Style = TextStyle(color = Color.Black, fontSize = 22.sp)
-
-@OptIn(ExperimentalTestApi::class)
-private fun withMeasurer(block: (TextMeasurer) -> Unit) = runComposeUiTest {
-    var measurer: TextMeasurer? = null
-    setContent { measurer = rememberTextMeasurer() }
-    waitForIdle()
-    block(measurer!!)
-}
 
 private fun TextMeasurer.lay(text: String): TextLayoutResult =
     measure(text, Style, softWrap = false, maxLines = 1, density = Density(Scale))

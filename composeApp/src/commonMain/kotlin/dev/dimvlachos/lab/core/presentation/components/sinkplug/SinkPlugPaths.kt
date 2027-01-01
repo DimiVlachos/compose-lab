@@ -36,7 +36,9 @@ internal class SinkPlugGeometry(val width: Float) {
     val textWidth = max(0f, drainX - 30f - textStart)
 }
 
-internal fun smooth(from: Float, to: Float, value: Float): Float {
+// Inline, as the bake calls it for every pixel and a debug build does not inline.
+@Suppress("NOTHING_TO_INLINE")
+internal inline fun smooth(from: Float, to: Float, value: Float): Float {
     val t = ((value - from) / (to - from)).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
 }
