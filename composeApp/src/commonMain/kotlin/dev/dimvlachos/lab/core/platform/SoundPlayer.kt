@@ -342,6 +342,9 @@ internal enum class Sound(val file: String) {
     WaterGlassSet("waterglass_set"),
     WaterGlassSlide("waterglass_slide"),
 
+    // Bedsheet.
+    BedsheetLow("bedsheet_low"),
+    BedsheetHigh("bedsheet_high"),
     // Butter melt.
     ButterMeltDrop("buttermelt_drop"),
     ButterMeltLand("buttermelt_land"),

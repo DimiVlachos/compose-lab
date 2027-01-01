@@ -1,6 +1,7 @@
 package dev.dimvlachos.lab.catalog
 
 import dev.dimvlachos.lab.amberpindemo.AmberPinDemos
+import dev.dimvlachos.lab.bedsheetdemo.BedsheetDemos
 import dev.dimvlachos.lab.birdcagedemo.BirdcageDemos
 import dev.dimvlachos.lab.bookdemo.BookDemos
 import dev.dimvlachos.lab.bookshelfdemo.BookshelfDemos
@@ -151,6 +152,7 @@ internal object Catalog {
                     SinkPlugDemos.all +
                     FridgeDoorDemos.all +
                     WaterGlassDemos.all +
+                    BedsheetDemos.all +
                     ButterMeltDemos.all +
                     TeaSteepDemos.all +
                     SoapDropDemos.all)

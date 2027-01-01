@@ -6,6 +6,7 @@ import dev.dimvlachos.lab.core.demo.DemoTag
 import dev.dimvlachos.lab.core.demo.FakeController
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.demo_amberpin
+import dev.dimvlachos.lab.resources.demo_bedsheet
 import dev.dimvlachos.lab.resources.demo_birdcage
 import dev.dimvlachos.lab.resources.demo_book_turn
 import dev.dimvlachos.lab.resources.demo_bookshelf
@@ -160,6 +161,7 @@ class CatalogTest {
                 "sinkplug.clear",
                 "fridgedoor.menu",
                 "waterglass.swap",
+                "bedsheet.reserve",
                 "buttermelt.undo",
                 "teasteep.warmth",
                 "soapdrop.controls",
@@ -236,6 +238,7 @@ class CatalogTest {
                 Res.string.demo_sinkplug,
                 Res.string.demo_fridgedoor,
                 Res.string.demo_waterglass,
+                Res.string.demo_bedsheet,
                 Res.string.demo_buttermelt,
                 Res.string.demo_teasteep,
                 Res.string.demo_soapdrop,
@@ -364,6 +367,7 @@ class CatalogTest {
                 "sinkplug.clear",
                 "fridgedoor.menu",
                 "waterglass.swap",
+                "bedsheet.reserve",
                 "buttermelt.undo",
                 "teasteep.warmth",
                 "soapdrop.controls",
