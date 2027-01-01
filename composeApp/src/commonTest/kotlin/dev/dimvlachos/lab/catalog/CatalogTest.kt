@@ -63,6 +63,7 @@ import dev.dimvlachos.lab.resources.demo_sinkplug
 import dev.dimvlachos.lab.resources.demo_smoke
 import dev.dimvlachos.lab.resources.demo_snowfootprints
 import dev.dimvlachos.lab.resources.demo_snowglobe
+import dev.dimvlachos.lab.resources.demo_soapdrop
 import dev.dimvlachos.lab.resources.demo_spider
 import dev.dimvlachos.lab.resources.demo_stereocard
 import dev.dimvlachos.lab.resources.demo_stickers
@@ -161,6 +162,7 @@ class CatalogTest {
                 "waterglass.swap",
                 "buttermelt.undo",
                 "teasteep.warmth",
+                "soapdrop.controls",
             ),
             Catalog.demos.map { it.id },
         )
@@ -236,6 +238,7 @@ class CatalogTest {
                 Res.string.demo_waterglass,
                 Res.string.demo_buttermelt,
                 Res.string.demo_teasteep,
+                Res.string.demo_soapdrop,
             ),
             Catalog.demos.map { it.title },
         )
@@ -363,6 +366,7 @@ class CatalogTest {
                 "waterglass.swap",
                 "buttermelt.undo",
                 "teasteep.warmth",
+                "soapdrop.controls",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

@@ -352,7 +352,12 @@ internal enum class Sound(val file: String) {
     TeaSteepDip("teasteep_dip"),
     TeaSteepSqueeze("teasteep_squeeze"),
     TeaSteepDrop("teasteep_drop"),
-    TeaSteepDrip("teasteep_drip");
+    TeaSteepDrip("teasteep_drip"),
+
+    // Soap drop.
+    SoapDropOpen("soapdrop_open"),
+    SoapDropClose("soapdrop_close"),
+    SoapDropPlip("soapdrop_plip");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

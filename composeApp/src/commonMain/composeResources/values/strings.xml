@@ -2006,6 +2006,8 @@
     <string name="teasteep_hint_pull">Pull the tea down to warm the screen</string>
     <string name="teasteep_hint_let_go">Let go when it looks right</string>
     <string name="teasteep_hint_clear">Tap the lemon to clear it</string>
+    <string name="demo_soapdrop">Soap drop</string>
+    <string name="demo_soapdrop_description">Touch the photo and a drop of soap pushes every button and word off it; touch again and they float home</string>
     <string name="soapdrop_photo_hide">Photo of a still mountain lake at dawn. Hide controls</string>
     <string name="soapdrop_photo_show">Photo of a still mountain lake at dawn. Show controls</string>
     <string name="soapdrop_hidden">Controls hidden</string>
