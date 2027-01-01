@@ -2814,6 +2814,60 @@ def sunprint_clips(rng, rate):
     }
 
 
+# ---------- Pepper's ghost ----------
+# A chair that stands in a room as a reflection: the prototype's snd() and its slide noise.
+
+
+def ghost_tone(rate, f, gain, dur, attack=0.008):
+    """The prototype's tone(): a sine rising exponentially to gain over attack, then dying away by dur."""
+    out = []
+    for i in range(seconds(dur + 0.03, rate)):
+        t = i / rate
+        if t < attack:
+            env = 0.0001 * (gain / 0.0001) ** (t / attack)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - attack) / (dur - attack))
+        else:
+            env = 0.0
+        out.append(math.sin(2 * math.pi * f * t) * env)
+    return out
+
+
+def ghost_slide(rng, rate):
+    """The chair dragged over the floor, looped: the app sets its volume by the chair's speed."""
+    n, x = seconds(1.4, rate), seconds(0.2, rate)
+    raw = bandpass(noise(n + x, rng), 420, 0.7, rate)
+    loop = raw[:n]
+    for i in range(x):
+        a = i / x
+        loop[i] = loop[i] * math.sqrt(a) + raw[n + i] * math.sqrt(1 - a)
+    return normalise(loop, 0.16)
+
+
+def ghost_clips(rng, rate):
+    """The page's clips, from the prototype's snd('grab'|'ting'|'ting2'|'set'|'flat'|'thud'|'brush')."""
+    def hiss(f0, f1, gain, dur):
+        return lantern_air(rng, rate, "bandpass", f0, f1, gain, dur * 0.4, dur, 0.8)
+
+    def tones(*parts):
+        return band_mix(*((1.0, ghost_tone(rate, *part)) for part in parts))
+
+    clips = {
+        "ghost_grab": (hiss(3200, 2200, 0.012, 0.09), 0.1),
+        "ghost_ting": (tones((1568, 0.012, 1.6), (2489, 0.006, 1.1), (3951, 0.003, 0.6)), 0.2),
+        "ghost_ting_low": (tones((1319, 0.009, 1.2), (2093, 0.004, 0.8)), 0.16),
+        "ghost_set": (tones((220, 0.022, 1.2, 0.12), (330, 0.014, 1.2, 0.16), (440, 0.007, 0.9, 0.2)), 0.26),
+        "ghost_flat": (band_mix((1.0, ghost_tone(rate, 150, 0.04, 0.14)), (1.0, hiss(900, 500, 0.02, 0.12))), 0.24),
+        "ghost_thud": (band_mix((1.0, ghost_tone(rate, 96, 0.06, 0.16)), (1.0, hiss(500, 300, 0.018, 0.07))), 0.3),
+        "ghost_brush": (hiss(1500, 3000, 0.016, 0.7), 0.16),
+    }
+    out = {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+           for name, (clip, peak) in clips.items()}
+    # A loop has no room and no faded ends.
+    out["ghost_slide"] = ghost_slide(rng, rate)
+    return out
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3018,6 +3072,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest band, the bright rustle's, sits around 3 kHz.
     for name, clip in leafveins_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest partial, the ting's third, sits at 4 kHz.
+    for name, clip in ghost_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
     # At 22050 Hz: the highest band, the pick's, sits under 2 kHz.
     for name, (rate, clip) in sunprint_clips(random.Random(1231), soft).items():

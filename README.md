@@ -81,6 +81,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass) | `vanishingglass` | `vanishingglass.erase` | A photo eraser: circle a stranger and they drain to clear glass, then drag oil up over the glass and they are gone from the picture |
 | [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath) | `coldbreath` | `coldbreath.captions` | Live captions made by the people on screen: pull the video down into a cold evening and their breath gathers into the words they say, then sinks into a caption line |
 | [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins) | `leafveins` | `leafveins.outline` | An article that pinches into a leaf: its lines find rows on the blade, the green drains to a lace skeleton with the sections as its six veins, and the one you choose runs green again and opens |
+| [Pepper’s ghost view in room](#peppers-ghost-view-in-room-corepresentationcomponentspeppersghost) | `peppersghost` | `peppersghost.room` | A shop’s view in your room as the old stage trick: lift the product photo and the chair shows, see-through, in a pane of glass before the room; lift on to raise the lamp and it turns solid, to be moved over the floor and recoloured |
 | [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint) | `sunprint` | `sunprint.share` | Share chat messages as a blue print: lay them on coated paper, drag the sun across the sky, pour water over it, and what they covered washes white on blue |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
@@ -148,6 +149,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Vanishing glass](#vanishing-glass-corepresentationcomponentsvanishingglass)
 - [Cold breath captions](#cold-breath-captions-corepresentationcomponentscoldbreath)
 - [Leaf veins outline](#leaf-veins-outline-corepresentationcomponentsleafveins)
+- [Pepper’s ghost view in room](#peppers-ghost-view-in-room-corepresentationcomponentspeppersghost)
 - [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
@@ -1670,6 +1672,28 @@ val state = remember { LeafVeinsState() }
 LeafVeinsArticle(article, state)
 ```
 
+## Pepper’s ghost view in room (`core/presentation/components/peppersghost/`)
+
+![](docs/media/peppersghost.room.gif)
+
+A shop’s product page whose “view in your room” is the old stage trick. Lift the photo and it swings up from the foot of the page to flat overhead, while a pane of glass behind it follows at half the angle and reflects the chair, see-through, into the room. Lift on and the lamp comes up: the reflection gives way to a solid chair with its shadow, which can be dragged over the floor and recoloured. Pull down and it all runs backwards into the photo.
+
+- **One number.** How far the photo is lifted drives the two hinges, the lamp, the ghost, the solid chair and the header’s ink, so a finger can catch any of it mid-move. A small lift falls back, letting go halfway settles on the still ghost, and a flick goes all the way.
+- **Pictures, then one shader.** The chair and the room are rendered ahead from the prototype’s own ray marcher, with each light kept apart so that one set of pictures takes all four velvets. On Android 13+ and iOS a single shader lights, reflects and hinges them in the hero.
+- **Without shaders.** Below Android 13 the same page is drawn from baked sprites, tiles and projected quads.
+- **Screen readers and keys.** The pill is a toggle with actions that turn the light up and down a stop, the chair has actions to move it, the velvets are a radio group and each change is announced. The arrow keys do the same.
+- **Back and reduced motion.** A back swipe swings the photo down; under reduced motion every move lands at once, while a finger still drags.
+- **Nothing is real.** The room is drawn, so no camera or permission is asked for, and the cart and the heart only change their own state.
+
+The demo, `peppersghost.room`, is a made-up chair shop in Asheville. Its script lifts the photo until the ghost stands in the room, goes on until the lamp makes the chair solid, carries it across the floor, tries Rust and Moss, and puts it back in the photo.
+
+```kotlin
+val room = rememberPeppersGhostState()
+val pictures = remember { GhostPictures() }
+val sounds = rememberSoundPlayer(PeppersGhostSounds)
+PeppersGhostProduct(room, pictures, peppersGhostText(), PeppersGhostColors.Light, sounds)
+```
+
 ## Sun print share image (`core/presentation/components/sunprint/`)
 
 ![](docs/media/sunprint.share.gif)
@@ -1914,6 +1938,8 @@ The paper fans' answers are printed in [Gelasio](https://github.com/SorkinType/G
 The piano roll's article is set in [Newsreader](https://github.com/productiontype/Newsreader), Copyright 2020 The Newsreader Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Newsreader-OFL.txt`; static instances at weights 400 and 600), and its player in the bookshelf's Instrument Sans. The leaf's article uses them too, with a static instance at weight 500 for its title.
 
 The charcoal rubbing's plaque is cast in [Cinzel](https://github.com/NDISCOVER/Cinzel), Copyright 2020 The Cinzel Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/Cinzel-OFL.txt`).
+
+The Pepper’s ghost shop’s name and price are set in [Young Serif](https://github.com/noirblancrouge/YoungSerif), Copyright 2023 The Young Serif Project Authors (SIL Open Font License 1.1, licence bundled at `composeApp/src/commonMain/composeResources/files/licenses/YoungSerif-OFL.txt`), and its page in the bookshelf’s Instrument Sans.
 
 The Moodboard's display face is [Instrument Serif](https://github.com/Instrument/instrument-serif) (SIL Open Font License 1.1, licence bundled at `moodboard/shared/src/commonMain/composeResources/files/licenses/`).
 
