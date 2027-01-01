@@ -286,7 +286,17 @@ internal enum class Sound(val file: String) {
     LeafVeinsOpen("leafveins_open"),
     LeafVeinsLand("leafveins_land"),
     LeafVeinsRustleBright("leafveins_rustle_bright"),
-    LeafVeinsRustleDull("leafveins_rustle_dull");
+    LeafVeinsRustleDull("leafveins_rustle_dull"),
+
+    // Pepper's ghost.
+    GhostGrab("ghost_grab"),
+    GhostTing("ghost_ting"),
+    GhostTingLow("ghost_ting_low"),
+    GhostSet("ghost_set"),
+    GhostFlat("ghost_flat"),
+    GhostThud("ghost_thud"),
+    GhostBrush("ghost_brush"),
+    GhostSlide("ghost_slide");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
