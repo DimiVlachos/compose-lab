@@ -98,6 +98,8 @@ private const val UnderRows = 10f
 private const val ShortestDoor = CloseTop + CloseSize + UnderClose + RowHeight + UnderRows
 private const val WideBar = 276f
 private const val WideDoor = 340f
+// Narrower than this, as in split screen, the tab bar and the door can't stand side by side.
+private const val WideFrom = 640f
 private const val Gap = 3f
 internal const val RowIcon = 24f
 
@@ -128,7 +130,7 @@ internal fun ribbedGlassLayout(
     saved: List<Int>,
     measure: GlassMeasure,
 ): RibbedGlassLayout {
-    val wide = isWideStage(width.dp, height.dp)
+    val wide = width >= WideFrom && isWideStage(width.dp, height.dp)
     val sheet = Sheet(width, height, wide, insets, measure)
     val me = rect(width - insets.right - 56f, 2f, 44f, 44f)
     val titleLeft = insets.left + 20f

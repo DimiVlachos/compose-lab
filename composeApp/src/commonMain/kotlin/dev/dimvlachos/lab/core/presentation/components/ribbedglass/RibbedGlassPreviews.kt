@@ -11,14 +11,28 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import dev.dimvlachos.lab.core.presentation.components.geode.GeodePreviewFiles
 import dev.dimvlachos.lab.core.presentation.shader.LocalPixelShaders
+import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 import dev.dimvlachos.lab.core.presentation.ui.RibbedGlassColors
+import dev.dimvlachos.lab.resources.Res
+import dev.dimvlachos.lab.resources.ribbedglass_place_citrus
+import dev.dimvlachos.lab.resources.ribbedglass_title_citrus
 import kotlinx.coroutines.runBlocking
 
 private const val PreviewWidth = 411
 private const val PreviewHeight = 803
 
+private val PreviewPhotos =
+    GlassShot.entries.map {
+        GlassPhoto(
+            Res.string.ribbedglass_title_citrus,
+            "Rosa Delgado",
+            Res.string.ribbedglass_place_citrus,
+        )
+    }
+
 private enum class Pose {
     Home,
+    Explore,
     ExploreHeld,
     Door,
     Peek,
@@ -26,7 +40,7 @@ private enum class Pose {
 }
 
 private fun posed(pose: Pose): RibbedGlassState {
-    val state = RibbedGlassState(List(GlassShot.entries.size) { "" })
+    val state = RibbedGlassState(PreviewPhotos.map { it.author })
     val layout =
         ribbedGlassLayout(
             PreviewWidth.toFloat(),
@@ -40,6 +54,7 @@ private fun posed(pose: Pose): RibbedGlassState {
     fun run() = repeat(200) { state.step(.016f) }
     when (pose) {
         Pose.Home -> Unit
+        Pose.Explore -> state.choose(GlassTab.Explore)
         Pose.ExploreHeld -> {
             state.down(1L, Offset(state.lensX(0f), layout.bar.center.y), 0L)
             run()
@@ -71,6 +86,56 @@ private fun SimpleGlass(pose: Pose, dark: Boolean) {
         }
     }
 }
+
+@Composable
+private fun App(pose: Pose, dark: Boolean) {
+    val state = remember(pose) { posed(pose) }
+    LabTheme(darkTheme = dark) {
+        CompositionLocalProvider(LocalPixelShaders provides false) {
+            RibbedGlassApp(PreviewPhotos, state = state)
+        }
+    }
+}
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun HomeLightPreview() = App(Pose.Home, dark = false)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun HomeDarkPreview() = App(Pose.Home, dark = true)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun ExploreLightPreview() = App(Pose.Explore, dark = false)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun ExploreDarkPreview() = App(Pose.Explore, dark = true)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun DoorLightPreview() = App(Pose.Door, dark = false)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun DoorDarkPreview() = App(Pose.Door, dark = true)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun PeekLightPreview() = App(Pose.Peek, dark = false)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun PeekDarkPreview() = App(Pose.Peek, dark = true)
+
+@Preview(widthDp = 720, heightDp = 320)
+@Composable
+private fun WideDoorPreview() = App(Pose.Door, dark = false)
+
+@Preview(widthDp = PreviewWidth, heightDp = 190)
+@Composable
+private fun ShortDoorPreview() = App(Pose.Door, dark = false)
 
 @Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
 @Composable

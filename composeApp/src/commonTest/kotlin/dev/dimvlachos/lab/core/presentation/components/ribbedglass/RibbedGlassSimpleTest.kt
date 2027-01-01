@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,6 +37,8 @@ import kotlin.math.roundToInt
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 private fun stateOn(width: Float, height: Float): RibbedGlassState {
     val state = RibbedGlassState(List(GlassShot.entries.size) { "author $it" })
@@ -82,6 +85,7 @@ class RibbedGlassSimpleTest {
     @BeforeTest fun registerGraphics() = registerComposeGraphics()
 
     private class Stage(private val test: ComposeUiTest) {
+        lateinit var scope: CoroutineScope
         var photos by mutableStateOf<List<ImageBitmap>?>(null)
         var drawing by mutableStateOf<DrawScope.(RibbedGlassPainter) -> Unit>({})
 
@@ -99,6 +103,7 @@ class RibbedGlassSimpleTest {
                 LocalDensity provides Density(density),
                 LocalPixelShaders provides false,
             ) {
+                stage.scope = rememberCoroutineScope()
                 LaunchedEffect(Unit) { stage.photos = loadRibbedGlassPhotos() }
                 val painter = rememberRibbedGlassPainter()
                 Canvas(Modifier.size(width.dp, height.dp).testTag("stage")) {
@@ -182,6 +187,33 @@ class RibbedGlassSimpleTest {
                     far(x, y) > window.r + 4 && far(x, y) < window.r + 20
                 }
             assertTrue(around > 20, "there is no glass around the window")
+        }
+    }
+
+    @Test
+    fun theDoorWarmsUpUnseen() = runComposeUiTest {
+        val stage = stage(360f, 640f)
+        val state = stateOn(360f, 640f)
+        lateinit var painter: RibbedGlassPainter
+        for (colors in listOf(RibbedGlassColors.Light, RibbedGlassColors.Dark)) {
+            val drawing: DrawScope.(RibbedGlassPainter) -> Unit = {
+                painter = it
+                with(it) { drawStage(state, state.layout!!, stage.photos, colors) }
+            }
+            val cold = stage.draw(drawing)
+            mainClock.autoAdvance = false
+            val scope = runOnIdle { stage.scope.launch { painter.warmDoor(1f, colors) {} } }
+            waitUntil {
+                mainClock.advanceTimeByFrame()
+                painter.warming
+            }
+            val warm = onNodeWithTag("stage").captureToImage().toPixelMap()
+            assertTrue(painter.warming)
+            val off = cold.worst(warm) { _, _ -> true }
+            assertTrue(off <= 2, "off by $off")
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertTrue(scope.isCompleted && !painter.warming)
         }
     }
 

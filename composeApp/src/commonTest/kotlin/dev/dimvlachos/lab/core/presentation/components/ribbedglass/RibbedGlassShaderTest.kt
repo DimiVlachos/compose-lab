@@ -267,6 +267,33 @@ class RibbedGlassShaderTest {
     }
 
     @Test
+    fun aWindowShowsTheWordsUnderTheDoor() = runComposeUiTest {
+        val stage = stage()
+        val state = state().openedDoor()
+        val layout = state.layout!!
+        state.down(1L, Offset(state.doorX() + 170, layout.door.top + 200), 0L)
+        repeat(200) { state.step(.016f) }
+        val window = state.windows[0]
+        val glazed = stage.draw { painter ->
+            with(painter) {
+                drawStage(state, layout, stage.photos, RibbedGlassColors.Light) {
+                    drawRect(Color.Black, Offset(window.x - 10, window.y - 10), Size(20f, 20f))
+                    drawRect(
+                        Color.Black,
+                        Offset(window.x - 10, window.y + window.r + 8),
+                        Size(20f, 20f),
+                    )
+                }
+            }
+        }
+
+        val inside = glazed.pixels[window.x.toInt(), window.y.toInt()]
+        val past = glazed.pixels[window.x.toInt(), (window.y + window.r + 18).toInt()]
+        assertTrue(luminance(inside) < .01f, "no words in the window: $inside")
+        assertTrue(luminance(past) > .05f, "words past the window: $past")
+    }
+
+    @Test
     fun nothingIsDrawnPastThePaneAndItsShadow() = runComposeUiTest {
         val stage = stage()
         val state = state()

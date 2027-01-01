@@ -677,4 +677,200 @@ class RibbedGlassStateTest {
 
         assertEquals(0f, rig.state.scroll(GlassTab.Saved))
     }
+
+    @Test
+    fun aPagePulledPastItsFootComesToRestThereAtAnyFrameRate() {
+        for (rate in listOf(60, 90, 120)) {
+            for (past in listOf(40f, 90f, 163f, 300f)) {
+                val rig = Rig()
+                val page = rig.stage.pages[GlassTab.Home.ordinal]
+                assertTrue(page.height > 2500f, "${page.height}")
+                val end = page.height - Height
+                rig.state.scrollBy(end - 20f)
+                rig.run(3000)
+                rig.drag(200f, 600f, 200f, 600f - past)
+                rig.run(200)
+                rig.up()
+
+                var steps = 0
+                while (rig.state.moving && steps < 5 * rate) {
+                    rig.state.step(1f / rate)
+                    steps++
+                }
+
+                val where = "$past past at $rate Hz"
+                assertTrue(rig.still, "$where: still moving at ${rig.state.scroll(GlassTab.Home)}")
+                assertEquals(end, rig.state.scroll(GlassTab.Home), where)
+            }
+        }
+    }
+
+    @Test
+    fun goingBackWhileTheDoorIsDraggedClosesItWhateverTheFingerDoesNext() {
+        val rig = Rig()
+        rig.openDoor()
+        rig.drag(Width * .3f, rig.grip, Width * .4f, rig.grip)
+
+        rig.state.backCompleted()
+        rig.move(Width * .35f, rig.grip)
+        rig.up()
+        rig.rest()
+
+        assertFalse(rig.state.doorOpen)
+        assertEquals(0f, rig.state.door)
+    }
+
+    @Test
+    fun aBackGestureTakesTheDoorFromTheFingerThatDragsIt() {
+        val rig = Rig()
+        rig.openDoor()
+        rig.drag(Width * .3f, rig.grip, Width * .5f, rig.grip)
+        val dragged = rig.state.door
+
+        rig.state.backProgress(0f)
+        rig.move(Width * .9f, rig.grip)
+        rig.run(100)
+        assertEquals(dragged, rig.state.door, .001f)
+        rig.up()
+        rig.state.backCancelled()
+        rig.rest()
+
+        assertTrue(rig.state.doorOpen)
+        assertEquals(1f, rig.state.door)
+    }
+
+    @Test
+    fun goingBackWhileAFingerRestsOnARowChoosesNothing() {
+        val rig = Rig()
+        rig.openDoor()
+        val saved = rig.state.saved
+        val row = rig.row(GlassRow.Save)
+        rig.down(row.x, row.y)
+
+        rig.state.backCompleted()
+        rig.up()
+        rig.rest()
+
+        assertEquals(saved, rig.state.saved)
+        assertEquals(0f, rig.state.door)
+        assertEquals(0f, rig.window.r)
+    }
+
+    @Test
+    fun aBackGestureOnAMovingDoorGoesOnFromWhereItIs() {
+        val rig = Rig()
+        rig.tap(rig.more(GlassShot.Citrus))
+        rig.run(100)
+        val met = rig.state.door
+        assertTrue(met in .2f..(.8f), "$met")
+
+        rig.state.backProgress(0f)
+        assertEquals(met, rig.state.door)
+        rig.run(50)
+        rig.state.backProgress(.25f)
+        assertEquals(met * .75f, rig.state.door, .001f)
+        rig.state.backProgress(1f)
+        assertEquals(0f, rig.state.door)
+    }
+
+    @Test
+    fun aPageCaughtPastItsEndDoesNotJump() {
+        for (foot in listOf(false, true)) {
+            val rig = Rig()
+            val way = if (foot) -1f else 1f
+            if (foot) {
+                rig.state.scrollBy(10_000f)
+                rig.run(3000)
+            }
+            rig.drag(200f, 400f, 200f, 400f + way * 300f)
+            rig.run(200)
+            rig.up()
+            rig.run(50)
+
+            rig.down(200f, 400f)
+            rig.run(50)
+            var last = rig.state.scroll(GlassTab.Home)
+            for (i in 1..20) {
+                rig.move(200f, 400f + way * 4f * i)
+                val at = rig.state.scroll(GlassTab.Home)
+                assertTrue(abs(at - last) <= 4f, "foot $foot: $last to $at")
+                last = at
+            }
+        }
+    }
+
+    @Test
+    fun aPageCaughtPastTheLastOneDoesNotJumpSideways() {
+        for (last in listOf(false, true)) {
+            val rig = Rig()
+            val way = if (last) -1f else 1f
+            if (last) {
+                rig.tap(rig.tabAt(3))
+                rig.rest()
+            }
+            rig.drag(200f, 400f, 200f + way * 200f, 400f)
+            rig.run(200)
+            rig.up()
+            rig.run(50)
+
+            rig.down(200f, 400f)
+            var before = rig.state.page
+            for (i in 1..20) {
+                rig.move(200f + way * 4f * i, 400f)
+                val page = rig.state.page
+                assertTrue(abs(page - before) * Width <= 4f, "last $last: $before to $page")
+                before = page
+            }
+        }
+    }
+
+    @Test
+    fun aPageSentPastANewLayoutsEndStopsAtIt() {
+        val rig = Rig()
+        rig.tap(rig.tabAt(2))
+        rig.rest()
+        rig.state.scrollBy(10_000f)
+        rig.run(50)
+
+        rig.state.layout =
+            ribbedGlassLayout(Width, Height, GlassInsets(), rig.state.saved.take(3)) { _, _, _ ->
+                0f
+            }
+        rig.rest()
+
+        val page = rig.state.layout!!.pages[GlassTab.Saved.ordinal]
+        assertEquals(page.height - Height, rig.state.scroll(GlassTab.Saved))
+    }
+
+    @Test
+    fun theTabYouAreOnClosesTheDoorToo() {
+        val rig = Rig()
+        rig.drag(200f, 600f, 200f, 560f)
+        rig.run(200)
+        rig.up()
+        rig.rest()
+        rig.openDoor()
+        assertTrue(rig.state.scroll(GlassTab.Home) > 20f)
+
+        rig.tap(rig.tabAt(0))
+        rig.rest()
+
+        assertFalse(rig.state.doorOpen)
+        assertEquals(0f, rig.state.door)
+        assertEquals(0f, rig.state.scroll(GlassTab.Home))
+    }
+
+    @Test
+    fun aDoorOverTheTabBarIsWhatAFingerThereTouches() {
+        val rig = Rig(Width, 230f)
+        rig.state.openDoor(GlassShot.Citrus.ordinal)
+        rig.rest()
+        assertTrue(rig.stage.doorOverBars && rig.stage.door.overlaps(rig.stage.bar))
+
+        rig.tap(rig.tabAt(2))
+        rig.rest()
+
+        assertEquals(GlassTab.Home, rig.state.tab)
+        assertTrue(rig.state.doorOpen)
+    }
 }

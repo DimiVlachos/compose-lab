@@ -66,3 +66,18 @@ internal class RibbedGlassColors(
             )
     }
 }
+
+// Each photographer's initials stand on a colour of their own, in the order of the photos. The
+// profile is the lake's.
+internal val GlassAvatars =
+    listOf(
+        Color(0xFFA8420F),
+        Color(0xFF8A2F6B),
+        Color(0xFFB03048),
+        Color(0xFF3C4F9A),
+        Color(0xFF0E6674),
+        Color(0xFF7D3A14),
+        Color(0xFF6A2C86),
+        Color(0xFF1D4F43),
+        Color(0xFF1D4F43),
+    )

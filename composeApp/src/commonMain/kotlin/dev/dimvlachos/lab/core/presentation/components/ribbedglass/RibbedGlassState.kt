@@ -637,6 +637,19 @@ internal class RibbedGlassState(
 
     fun choose(tab: GlassTab) = go(tab.ordinal, quiet = false)
 
+    fun scrollBy(dy: Float) = sendTo((goals[tab.ordinal] ?: scroll(tab)) + dy)
+
+    fun reveal(y: Float) {
+        val stage = layout ?: return
+        sendTo(y - stage.height / 2)
+    }
+
+    private fun sendTo(to: Float) {
+        goals[tab.ordinal] = to.coerceIn(0f, furthest(tab))
+        scrolls[tab.ordinal].speed = 0f
+        moving = true
+    }
+
     fun openDoor(photo: Int) {
         doorPhoto = photo
         copied = null

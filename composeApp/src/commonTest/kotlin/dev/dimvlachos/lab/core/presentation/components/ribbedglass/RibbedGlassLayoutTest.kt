@@ -228,6 +228,18 @@ class RibbedGlassLayoutTest {
         assertTrue(home.words.all { it.rect.left >= 20f && it.rect.right <= 381f })
     }
 
+    // Split screen: wider than tall, with no room for the door beside the tab bar.
+    @Test
+    fun aStageTooNarrowForBothSideBySideKeepsTheNarrowLayout() {
+        for ((width, height) in listOf(411f to 380f, 600f to 400f, 639f to 300f)) {
+            val where = "${width.toInt()}x${height.toInt()}"
+            val at = layoutOf(width, height)
+
+            assertTrue(!at.wide, "$where is wide")
+            assertApart(listOf(Named("tab bar", at.bar), Named("door", at.door)), where)
+        }
+    }
+
     @Test
     fun aWideStageHasTwoColumnsAndTheDoorBesideTheTabBar() {
         val at = layoutOf(640f, 270f)

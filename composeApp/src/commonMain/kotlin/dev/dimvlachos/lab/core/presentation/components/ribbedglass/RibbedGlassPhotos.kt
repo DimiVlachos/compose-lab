@@ -6,6 +6,7 @@ import dev.dimvlachos.lab.resources.Res
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 internal enum class GlassShot(private val file: String) {
@@ -22,6 +23,12 @@ internal enum class GlassShot(private val file: String) {
     val path: String
         get() = "files/ribbedglass/$file.jpg"
 }
+
+internal class GlassPhoto(
+    val title: StringResource,
+    val author: String,
+    val place: StringResource,
+)
 
 @OptIn(ExperimentalResourceApi::class)
 internal suspend fun loadRibbedGlassPhotos(): List<ImageBitmap> =

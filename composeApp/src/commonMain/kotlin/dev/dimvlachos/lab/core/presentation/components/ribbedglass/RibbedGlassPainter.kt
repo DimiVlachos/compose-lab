@@ -1,11 +1,17 @@
 package dev.dimvlachos.lab.core.presentation.components.ribbedglass
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -24,12 +30,23 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-// A pane's layer reaches this far past it: as far as a rib reads, and as its shadow falls.
 private const val Margin = 34f
 private const val BarPitch = 13f
 private const val DoorPitch = 19f
+private const val DoorCorner = 8f
 private const val Scrim = .34f
+private const val LeastAlpha = 1f / 255
+
+// The GPU skips what has no alpha at all, so this has the least there is.
+internal fun DrawScope.drawUnseen(draw: DrawScope.() -> Unit) {
+    val paint = Paint().apply { alpha = LeastAlpha }
+    drawContext.canvas.saveLayer(size.toRect(), paint)
+    draw()
+    drawContext.canvas.restore()
+}
 
 private class Glazing(part: GlassPart) {
     val pane =
@@ -53,7 +70,44 @@ internal class RibbedGlassPainter(
     private val glazings = GlassPart.entries.map { Glazing(it) }
     private val windows = Path()
 
+    var warming by mutableStateOf(false)
+        private set
+
+    // The door's shadow, shaders, photos and letters reach the GPU on a frame where nothing moves:
+    // sent on the door's first slide, they held up three frames of it.
+    suspend fun warmDoor(density: Float, colors: RibbedGlassColors, still: suspend () -> Unit) {
+        if (glass == null) {
+            glazings[GlassPart.Door.ordinal].simple.bake =
+                withContext(Dispatchers.Default) {
+                    bakeGlass(ribWidth(DoorPitch, density), DoorCorner, colors).also {
+                        it.rib.prepareToDraw()
+                        it.shadow.prepareToDraw()
+                    }
+                }
+        }
+        still()
+        try {
+            warming = true
+            // The first of these comes before that frame is drawn.
+            repeat(2) { withFrameNanos {} }
+        } finally {
+            warming = false
+        }
+    }
+
     fun DrawScope.drawStage(
+        state: RibbedGlassState,
+        layout: RibbedGlassLayout,
+        photos: List<ImageBitmap>?,
+        colors: RibbedGlassColors,
+        appear: Float = 1f,
+        words: (DrawScope.() -> Unit)? = null,
+    ) {
+        drawPages(state, layout, photos, colors, appear = appear)
+        drawGlass(state, layout, photos, colors, appear, words)
+    }
+
+    fun DrawScope.drawGlass(
         state: RibbedGlassState,
         layout: RibbedGlassLayout,
         photos: List<ImageBitmap>?,
@@ -65,30 +119,28 @@ internal class RibbedGlassPainter(
         val backdrop: DrawScope.(Rect) -> Unit = {
             drawPages(state, layout, photos, colors, it, stage, appear)
         }
-        backdrop(Rect(0f, 0f, layout.width, layout.height))
+        val prints = if (glass == null) prints(state, layout, photos) else emptyList()
+        fun DrawScope.glaze(part: GlassPart, doorX: Float = state.doorX()) {
+            if (glass == null) {
+                drawSimple(part, state, layout, colors, prints, appear, doorX) {
+                    backdrop(Rect(0f, 0f, layout.width, layout.height))
+                    words?.invoke(this)
+                }
+            } else {
+                drawPane(part, state, layout, colors, doorX) { region ->
+                    backdrop(region)
+                    if (part == GlassPart.Door && words != null) drawInWindows(state, words)
+                }
+            }
+        }
         val door = state.door
         if (door > 0f) drawRect(colors.scrim, alpha = Scrim * door.coerceIn(0f, 1f))
-        if (glass == null) {
-            val prints = prints(state, layout, photos)
-            val through: DrawScope.() -> Unit = {
-                backdrop(Rect(0f, 0f, layout.width, layout.height))
-                words?.invoke(this)
-            }
-            if (door > .001f) {
-                drawSimple(GlassPart.Door, state, layout, colors, prints, appear, through)
-            }
-            drawSimple(GlassPart.TopBar, state, layout, colors, prints, appear, through)
-            drawSimple(GlassPart.TabBar, state, layout, colors, prints, appear, through)
-            return
-        }
-        if (door > .001f) {
-            drawPane(GlassPart.Door, state, layout, colors) { region ->
-                backdrop(region)
-                if (words != null) drawInWindows(state, words)
-            }
-        }
-        drawPane(GlassPart.TopBar, state, layout, colors, backdrop)
-        drawPane(GlassPart.TabBar, state, layout, colors, backdrop)
+        val shown = door > .001f
+        if (shown && !layout.doorOverBars) glaze(GlassPart.Door)
+        glaze(GlassPart.TopBar)
+        glaze(GlassPart.TabBar)
+        if (shown && layout.doorOverBars) glaze(GlassPart.Door)
+        if (!shown && warming) drawUnseen { glaze(GlassPart.Door, layout.door.left) }
     }
 
     private fun DrawScope.drawSimple(
@@ -98,10 +150,11 @@ internal class RibbedGlassPainter(
         colors: RibbedGlassColors,
         prints: List<GlassPrint>,
         appear: Float,
+        doorX: Float,
         through: DrawScope.() -> Unit,
     ) {
         val glazing = glazings[part.ordinal]
-        fill(glazing.pane, part, state, layout)
+        fill(glazing.pane, part, state, layout, doorX)
         with(glazing.simple) {
             draw(part, glazing.pane, layout.width, colors, prints, appear, through)
         }
@@ -120,7 +173,6 @@ internal class RibbedGlassPainter(
         return prints
     }
 
-    // The photos of the pages in sight, where they are now.
     private inline fun eachShown(
         state: RibbedGlassState,
         layout: RibbedGlassLayout,
@@ -153,18 +205,18 @@ internal class RibbedGlassPainter(
         }
     }
 
-    // backdrop is asked for the region the pane reads, in dp.
     fun DrawScope.drawPane(
         part: GlassPart,
         state: RibbedGlassState,
         layout: RibbedGlassLayout,
         colors: RibbedGlassColors,
+        doorX: Float = state.doorX(),
         backdrop: DrawScope.(Rect) -> Unit,
     ) {
         val shader = glass?.get(part.ordinal) ?: return
         val glazing = glazings[part.ordinal]
         val pane = glazing.pane
-        fill(pane, part, state, layout)
+        fill(pane, part, state, layout, doorX)
         val (x, y, width, height) = pane.rect
         val region =
             Rect(
@@ -200,7 +252,6 @@ internal class RibbedGlassPainter(
         translate(left.toFloat(), top.toFloat()) { drawLayer(layer) }
     }
 
-    // A new effect only when something it reads has changed.
     private fun Glazing.changed(): Boolean {
         var count = 0
         uniformsOf(pane, look) { _, v -> count += v.size }
@@ -220,6 +271,7 @@ internal class RibbedGlassPainter(
         part: GlassPart,
         state: RibbedGlassState,
         layout: RibbedGlassLayout,
+        doorX: Float,
     ) {
         pane.lens.fill(0f)
         pane.lensHalf.fill(0f)
@@ -243,13 +295,11 @@ internal class RibbedGlassPainter(
                 pane.lensHalf[1] = bar.height / 2 - 8f
             }
             GlassPart.Door -> {
-                val x = state.doorX()
-                pane.rect(x, layout.door.top, layout.door.width + 20f, layout.door.height)
-                pane.corner[0] = 8f
+                pane.rect(doorX, layout.door.top, layout.door.width + 20f, layout.door.height)
+                pane.corner[0] = DoorCorner
                 pane.pitch[0] = DoorPitch
-                // The grip: a smooth spot to push the door by.
-                pane.lens[0] = x + 30f
-                pane.lens[1] = x + 30f
+                pane.lens[0] = doorX + 30f
+                pane.lens[1] = doorX + 30f
                 pane.lens[2] = layout.grip
                 pane.lens[3] = 9f
                 pane.lensHalf[0] = 9f
@@ -267,7 +317,6 @@ internal class RibbedGlassPainter(
         rect[3] = height
     }
 
-    // A whole number of ribs across a bar.
     private fun pitchOf(width: Float) = width / (width / BarPitch).roundToInt()
 
     private fun spot(into: FloatArray, window: GlassWindow, part: GlassPart) {
@@ -308,14 +357,16 @@ internal class RibbedGlassPainter(
 }
 
 @Composable
-internal fun rememberRibbedGlassPainter(): RibbedGlassPainter {
+internal fun rememberRibbedGlassPainter(
+    compile: () -> RibbedGlass? = ::compileRibbedGlass,
+): RibbedGlassPainter {
     val shaders = LocalPixelShaders.current
     val layers = List(GlassPart.entries.size) { rememberGraphicsLayer() }
     return remember(shaders, layers) {
-        RibbedGlassPainter(if (shaders) compilePanes() else null, layers)
+        RibbedGlassPainter(if (shaders) compilePanes(compile) else null, layers)
     }
 }
 
 // One each, so no pane can see another's values.
-private fun compilePanes(): List<RibbedGlass>? =
-    GlassPart.entries.map { compileRibbedGlass() ?: return null }
+private fun compilePanes(compile: () -> RibbedGlass?): List<RibbedGlass>? =
+    GlassPart.entries.map { compile() ?: return null }
