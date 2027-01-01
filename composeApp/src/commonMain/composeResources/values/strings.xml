@@ -1978,4 +1978,20 @@
     <string name="waterglass_continue">Continue</string>
     <string name="waterglass_held">Held for 10 minutes</string>
     <string name="waterglass_held_said">Fare held for 10 minutes.</string>
+    <string name="demo_buttermelt">Butter melt</string>
+    <string name="demo_buttermelt_description">A deleted recipe melts in a pan while you can still undo</string>
+    <string name="buttermelt_title">Recipes</string>
+    <string name="buttermelt_saved">%1$d saved</string>
+    <string name="buttermelt_undo">Undo</string>
+    <string name="buttermelt_status_deleted">Deleted</string>
+    <string name="buttermelt_paused">Paused</string>
+    <string name="buttermelt_list">Saved recipes</string>
+    <string name="buttermelt_delete">Delete</string>
+    <string name="buttermelt_undo_name">Undo, %1$s</string>
+    <string name="buttermelt_deleted">%1$s deleted. Undo is available.</string>
+    <string name="buttermelt_back">%1$s is back.</string>
+    <string name="buttermelt_gone">%1$s is gone.</string>
+    <string name="buttermelt_empty">No recipes left</string>
+    <string name="buttermelt_restore">Bring them back</string>
+    <string name="buttermelt_restored">%1$d recipes restored.</string>
 </resources>

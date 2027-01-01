@@ -3077,6 +3077,35 @@ def waterglass_clips(rng, rate):
     }
 
 
+def buttermelt_note(rate, f0, f1):
+    """The prototype's snd(): a sine sliding from f0 to f1 over .16 s, at its level in .015 s and gone by
+    .24 s."""
+    out, phase = [], 0.0
+    for i in range(seconds(0.24, rate)):
+        t = i / rate
+        phase += 2 * math.pi * f0 * (f1 / f0) ** (min(t, 0.16) / 0.16) / rate
+        level = 1e-3 ** (1 - t / 0.015) if t < 0.015 else 1e-3 ** ((t - 0.015) / 0.225)
+        out.append(math.sin(phase) * level)
+    return out
+
+
+def buttermelt_clips(rng, rate):
+    """The pan's sounds, from the prototype's: a soft drop, a low landing, a note that rises on Undo, and two
+    seconds of sizzle to loop, whose volume follows the heat."""
+    n = seconds(2.0, rate)
+    # A spit every 125 samples on average, as often each second as the prototype's at 44.1 kHz.
+    crackle = [(rng.random() * 2 - 1) * (0.35 + (1.6 if rng.random() < 0.008 else 0)) for _ in range(n)]
+    notes = {
+        "buttermelt_drop": (buttermelt_note(rate, 210, 150), 0.1),
+        "buttermelt_land": (buttermelt_note(rate, 130, 70), 0.34),
+        "buttermelt_back": (buttermelt_note(rate, 260, 420), 0.1),
+    }
+    clips = {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in notes.items()}
+    # Filtered as the second of two turns, so the loop's end runs into its start without a click.
+    clips["buttermelt_sizzle"] = normalise(bandpass(crackle + crackle, 4600, 0.5, rate)[n:], 0.16)
+    return clips
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3310,6 +3339,9 @@ def main():
     write("fridgedoor_hum", fridgedoor_hum(8000), 8000)
     # At 22050 Hz: the highest thing in them is the ring's top partial at 4.8 kHz.
     for name, clip in waterglass_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the sizzle is a band round 4.6 kHz.
+    for name, clip in buttermelt_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 
