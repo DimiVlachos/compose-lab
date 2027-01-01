@@ -41,12 +41,68 @@ private inline fun channel(v: Float): Int {
 private inline fun opaque(red: Float, green: Float, blue: Float): Int =
     (255 shl 24) or (channel(red) shl 16) or (channel(green) shl 8) or channel(blue)
 
+// Stitches are sewn to the cloth, so they draw together under a finger.
+private inline fun pulled(
+    x: Float,
+    y: Float,
+    fingers: PufferFingers,
+    use: (Float, Float) -> Unit,
+) {
+    var px = x
+    var py = y
+    val weights = fingers.weight
+    val strengths = fingers.strength
+    val xs = fingers.x
+    val ys = fingers.y
+    for (f in 0 until FingerSlots) {
+        val weight = weights[f]
+        if (weight <= 0f) continue
+        val dx = px - xs[f]
+        val dy = py - ys[f]
+        val pull = .13f * weight * strengths[f] * exp(-(dx * dx + dy * dy) / 1800f)
+        px -= dx * pull
+        py -= dy * pull
+    }
+    use(px, py)
+}
+
+// The 18 stitches of the play icon as they lie now, for the painter and for the cloth they pucker.
+internal fun PufferPattern.playStitches(
+    air: Float,
+    iconAt: Float,
+    fingers: PufferFingers,
+    into: FloatArray,
+) {
+    val triangle = PufferIcons.triangle
+    val bars = PufferIcons.bars
+    val swell = iconScale * (1f + (air - 1f) * .22f)
+    for (n in 0 until IconChambers) {
+        val i = n * IconStride
+        val e = easeInOut((iconAt * 1.6f - .6f * n / (IconChambers - 1)).coerceIn(0f, 1f))
+        var turn = bars[i + 2] - triangle[i + 2]
+        turn -= Pi * (turn / Pi).roundToInt()
+        pulled(
+            playX + lerp(triangle[i], bars[i], e) * swell,
+            playY + (lerp(triangle[i + 1], bars[i + 1], e) - sin(e * Pi) * 2f) * swell,
+            fingers,
+        ) { x, y ->
+            val at = n * StitchStride
+            into[at] = x
+            into[at + 1] = y
+            into[at + 2] = triangle[i + 2] + turn * e
+            into[at + 3] = lerp(5f, 6.2f, e) * iconScale
+            into[at + 4] = 2.9f * iconScale
+        }
+    }
+}
+
 internal class PufferJacketPainter(
     maps: PufferMaps,
     colors: PufferNylonColors,
     private val atlas: SpritePen,
 ) {
     private val pattern = maps.pattern
+    private val dark = colors === PufferNylonColors.Dark
     private val quads = pattern.quads.size / QuadStride
     private val corners = FloatArray(quads * QuadFloats)
     private val inWhole = FloatArray(corners.size)
@@ -72,6 +128,7 @@ internal class PufferJacketPainter(
     private val inAtlas = FloatArray(stitchCorners.size)
     val stitchTints = IntArray(sewn * CornersPerQuad)
     private val stitchOrder = ShortArray(sewn * IndicesPerQuad)
+    private val playing = FloatArray(IconChambers * StitchStride)
 
     private val cellCos = FloatArray(PufferAtlasAngles) { cos(it * Pi / PufferAtlasAngles) }
     private val cellSin = FloatArray(PufferAtlasAngles) { sin(it * Pi / PufferAtlasAngles) }
@@ -109,14 +166,17 @@ internal class PufferJacketPainter(
         canvas: Canvas,
         lit: PufferLit,
         lowIn: Float,
-        highIn: Float,
+        highIn: FloatArray,
         pressure: FloatArray,
         shares: FloatArray,
         iconAt: Float,
         sung: Float,
         fingers: PufferFingers,
+        touched: PufferTouched?,
+        song: Int,
     ) {
         pictures(canvas, lit, lowIn, highIn, pressure, shares)
+        touched?.draw(canvas, song, shares, dark)
         stitches(canvas, pressure, iconAt, sung, fingers)
     }
 
@@ -124,7 +184,7 @@ internal class PufferJacketPainter(
         canvas: Canvas,
         lit: PufferLit,
         lowIn: Float,
-        highIn: Float,
+        highIn: FloatArray,
         pressure: FloatArray,
         shares: FloatArray,
     ) {
@@ -152,7 +212,7 @@ internal class PufferJacketPainter(
                 picture.pen.draw(
                     canvas,
                     corners,
-                    if (song == base) inWhole else inCover,
+                    picture.places ?: if (song == base) inWhole else inCover,
                     pictureTints[k],
                     orders[k],
                     quads,
@@ -167,7 +227,7 @@ internal class PufferJacketPainter(
         chamber: Int,
         air: Float,
         lowIn: Float,
-        highIn: Float,
+        highIn: FloatArray,
         shares: FloatArray,
     ) {
         asked.fill(0)
@@ -178,30 +238,39 @@ internal class PufferJacketPainter(
             val there = if (lit.firstLow shr chamber and 1 != 0) 1f else lowIn
             full = 1f - gone.pow(CreaseGrowth) * there
         }
-        var high = 0f
-        if (air > 1f && lit.has(PufferLevel.High, base, chamber)) {
-            val there = if (lit.firstHigh shr chamber and 1 != 0) 1f else highIn
-            high = min(1f, (air - 1f) / (HighPressure - 1f)) * there
-        }
         // Under an opaque picture the low one is hidden, and would cost the GPU all the same.
-        layer(PufferLevel.Low, base, chamber, if (alphaByte(full) < 255) 1f else 0f, shares)
-        layer(PufferLevel.Full, base, chamber, full, shares)
-        layer(PufferLevel.High, base, chamber, high, shares)
+        val low = if (alphaByte(full) < 255) 1f else 0f
+        layer(PufferLevel.Low, base, chamber, shares) { low }
+        layer(PufferLevel.Full, base, chamber, shares) { full }
+        if (air <= 1f) return
+        val high = min(1f, (air - 1f) / (HighPressure - 1f))
+        layer(PufferLevel.High, base, chamber, shares) { song ->
+            when {
+                !lit.has(PufferLevel.High, song, chamber) -> 0f
+                song == base && lit.firstHigh shr chamber and 1 != 0 -> high
+                else -> high * highIn[song]
+            }
+        }
     }
 
     // The songs of the cover are laid one over the other, [base] lowest, so that each ends with
-    // its own share of [alpha].
-    private fun layer(level: Int, base: Int, chamber: Int, alpha: Float, shares: FloatArray) {
-        if (alpha <= 0f) return
+    // its own share of its [alpha].
+    private inline fun layer(
+        level: Int,
+        base: Int,
+        chamber: Int,
+        shares: FloatArray,
+        alpha: (song: Int) -> Float,
+    ) {
         if (chamber < PufferChamberId.Sky || chamber >= PufferChamberId.Label) {
-            asked[level * Songs + base] = alphaByte(alpha)
+            asked[level * Songs + base] = alphaByte(alpha(base))
             return
         }
         val cover = (chamber - PufferChamberId.Sky) * Songs
         var left = 1f
         for (i in Songs - 1 downTo 0) {
             val song = (base + i) % Songs
-            val own = alpha * shares[cover + song]
+            val own = alpha(song) * shares[cover + song]
             if (own <= 0f) continue
             asked[level * Songs + song] = if (left > 1e-4f) alphaByte(min(1f, own / left)) else 0
             left -= own
@@ -387,30 +456,22 @@ internal class PufferJacketPainter(
     }
 
     private fun play(from: Int, air: Float, iconAt: Float, fingers: PufferFingers) {
-        val triangle = PufferIcons.triangle
-        val bars = PufferIcons.bars
-        val scale = pattern.iconScale
-        val swell = scale * (1f + (air - 1f) * .22f)
-        val playX = pattern.playX
-        val playY = pattern.playY
+        pattern.playStitches(air, iconAt, fingers, playing)
         for (n in 0 until IconChambers) {
-            val i = n * IconStride
-            val e = easeInOut((iconAt * 1.6f - .6f * n / (IconChambers - 1)).coerceIn(0f, 1f))
-            var turn = bars[i + 2] - triangle[i + 2]
-            turn -= Pi * (turn / Pi).roundToInt()
-            drawn(
+            val i = n * StitchStride
+            stitch(
                 from + n,
-                playX + lerp(triangle[i], bars[i], e) * swell,
-                playY + (lerp(triangle[i + 1], bars[i + 1], e) - sin(e * Pi) * 2f) * swell,
-                triangle[i + 2] + turn * e,
-                lerp(5f, 6.2f, e) * scale,
-                2.9f * scale,
-                fingers,
+                playing[i],
+                playing[i + 1],
+                playing[i + 2],
+                playing[i + 3],
+                playing[i + 4],
+                PufferThread.Thick,
+                iconColor,
             )
         }
     }
 
-    // Stitches are sewn to the cloth, so they draw together under a finger.
     private fun drawn(
         at: Int,
         x: Float,
@@ -420,22 +481,9 @@ internal class PufferJacketPainter(
         width: Float,
         fingers: PufferFingers,
     ) {
-        var px = x
-        var py = y
-        val weights = fingers.weight
-        val strengths = fingers.strength
-        val xs = fingers.x
-        val ys = fingers.y
-        for (f in 0 until FingerSlots) {
-            val weight = weights[f]
-            if (weight <= 0f) continue
-            val dx = px - xs[f]
-            val dy = py - ys[f]
-            val pull = .13f * weight * strengths[f] * exp(-(dx * dx + dy * dy) / 1800f)
-            px -= dx * pull
-            py -= dy * pull
+        pulled(x, y, fingers) { px, py ->
+            stitch(at, px, py, angle, length, width, PufferThread.Thick, iconColor)
         }
-        stitch(at, px, py, angle, length, width, PufferThread.Thick, iconColor)
     }
 
     private fun stitch(
@@ -535,6 +583,8 @@ internal fun DrawScope.drawPufferJacket(jacket: PufferJacket, state: PufferPlaye
                 iconAt,
                 sung,
                 state.fingers,
+                set.cut?.touched,
+                state.song,
             )
         }
     }

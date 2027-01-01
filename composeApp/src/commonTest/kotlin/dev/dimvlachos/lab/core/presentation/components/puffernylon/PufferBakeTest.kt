@@ -26,9 +26,12 @@ private const val Frame = 1f / 60f
 private val small = pufferPattern(Wide, Tall)
 private val smallMaps by lazy { pufferMaps(small) }
 
-// Runs what it is handed only when asked, so that a bake can be left half done.
-private class Held : CoroutineDispatcher() {
+// Runs what it is handed only when asked, so that a bake or a job can be left half done.
+internal class Held : CoroutineDispatcher() {
     private val queue = ArrayDeque<Runnable>()
+
+    val waiting: Int
+        get() = queue.size
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         queue.addLast(block)
@@ -45,6 +48,8 @@ private fun bits(vararg chambers: Int) = chambers.fold(0) { mask, id -> mask or 
 
 private fun PufferJacket.fit(dark: Boolean = false, width: Float = Wide, height: Float = Tall) =
     fit(width, height, 1f, dark, song = 0, volume = .5f)
+
+private val everyPiece = pufferPieces(0, EverySong or overfull(EverySong))
 
 class PufferBakeTest {
     init {
@@ -82,7 +87,19 @@ class PufferBakeTest {
         val image = ImageBitmap((Wide * 2).toInt(), (Tall * 2).toInt())
         val canvas = Canvas(image)
         canvas.scale(2f, 2f)
-        lit.painter.draw(canvas, lit, fade, fade, pressure, shares, 0f, .32f, PufferFingers())
+        lit.painter.draw(
+            canvas,
+            lit,
+            fade,
+            FloatArray(Songs) { fade },
+            pressure,
+            shares,
+            0f,
+            .32f,
+            PufferFingers(),
+            null,
+            0,
+        )
         return IntArray(image.width * image.height).also { image.readPixels(it) }
     }
 
@@ -137,23 +154,22 @@ class PufferBakeTest {
     }
 
     @Test
-    fun theRestOfTheSongOnShowIsBakedBeforeTheOtherSongs() {
-        val later = pufferLaterPieces(2)
+    fun whatIsAskedForIsBakedFromTheSongOnShowOn() {
+        val pieces = pufferPieces(2, EverySong or overfull(bits(2)))
 
         assertEquals(
             listOf(
+                PufferLevel.Full to 2,
                 PufferLevel.Low to 2,
                 PufferLevel.High to 2,
                 PufferLevel.Full to 0,
                 PufferLevel.Low to 0,
-                PufferLevel.High to 0,
                 PufferLevel.Full to 1,
                 PufferLevel.Low to 1,
-                PufferLevel.High to 1,
             ),
-            later.map { it.level to it.song },
+            pieces.map { it.level to it.song },
         )
-        assertTrue(later.all { it.chambers == AllChambers })
+        assertTrue(pieces.all { it.chambers == AllChambers })
     }
 
     @Test
@@ -178,7 +194,7 @@ class PufferBakeTest {
         val pressure = PufferAir(.5f).pressure
         val shares = PufferShares().also { it.showOnly(0) }.of
         val first = lit(pufferFirstPieces(0, .5f))
-        val all = lit(pufferFirstPieces(0, .5f) + pufferLaterPieces(0))
+        val all = lit(pufferFirstPieces(0, .5f) + everyPiece)
 
         assertContentEquals(drawn(all, pressure, shares, fade = 1f), drawn(first, pressure, shares))
     }
@@ -193,7 +209,7 @@ class PufferBakeTest {
             pixels.all { it and 255 == it shr 8 and 255 && it and 255 == it shr 16 and 255 },
         )
 
-        val all = lit(pufferFirstPieces(0, .5f) + pufferLaterPieces(0))
+        val all = lit(pufferFirstPieces(0, .5f) + everyPiece)
         val painter = all.painter
         val shares = FloatArray(PufferShares().of.size)
         for (cover in 0 until shares.size / Songs) {
@@ -217,7 +233,7 @@ class PufferBakeTest {
 
     @Test
     fun theDyesOfTheCoverEndWithTheirOwnShares() = runTest {
-        val all = lit(pufferFirstPieces(0, .5f) + pufferLaterPieces(0))
+        val all = lit(pufferFirstPieces(0, .5f) + everyPiece)
         val want = floatArrayOf(.2f, .3f, .5f)
         val shares = FloatArray(PufferShares().of.size) { want[it % Songs] }
         val quads = small.quads
@@ -262,19 +278,166 @@ class PufferBakeTest {
         val pattern = jacket.fit()
         val set = assertNotNull(jacket.wanted)
         held.runUntil { set.lit != null }
-        jacket.advance(Frame, state.air, state.song)
+        jacket.advance(Frame, state)
 
         state.activate(PufferControl.Next, pattern)
         repeat(90) {
             state.advance(Frame, pattern)
-            jacket.advance(Frame, state.air, state.song)
+            jacket.advance(Frame, state)
         }
         assertEquals(1f, jacket.shares.of[0])
 
         held.runAll()
-        jacket.advance(Frame, state.air, state.song)
+        jacket.advance(Frame, state)
         assertTrue(jacket.shares.of[1] > .05f && jacket.shares.of[1] < .5f)
         jacket.close()
+    }
+
+    // The pictures alone, without the cloth a finger has creased.
+    private fun pictures(jacket: PufferJacket, state: PufferPlayerState): IntArray {
+        val image = ImageBitmap(Wide.toInt(), Tall.toInt())
+        val set = assertNotNull(jacket.shown)
+        val lit = assertNotNull(set.lit)
+        lit.painter.draw(
+            Canvas(image),
+            lit,
+            set.lowIn,
+            set.highIn,
+            state.air.pressure,
+            jacket.shares.of,
+            state.iconAt,
+            .32f,
+            PufferFingers(),
+            null,
+            state.song,
+        )
+        return IntArray(image.width * image.height).also { image.readPixels(it) }
+    }
+
+    private fun farthest(a: IntArray, b: IntArray): Int =
+        a.indices.maxOf { i ->
+            listOf(0, 8, 16).maxOf { abs((a[i] shr it and 255) - (b[i] shr it and 255)) }
+        }
+
+    @Test
+    fun anOverfullCoverIsBakedOnlyForASongThatIsShown() {
+        val held = Held()
+        val jacket = PufferJacket(held)
+        val state = PufferPlayerState()
+        val pattern = jacket.fit()
+        fun settle(frames: Int) =
+            repeat(frames) {
+                held.runAll()
+                state.advance(Frame, pattern)
+                jacket.advance(Frame, state)
+            }
+        fun there(level: Int, song: Int) = jacket.shown?.lit?.whole(level, song) == true
+        settle(30)
+        for (song in 0 until Songs) {
+            assertTrue(there(PufferLevel.Full, song) && there(PufferLevel.Low, song))
+            assertEquals(song == 0, there(PufferLevel.High, song), "$song")
+        }
+
+        state.activate(PufferControl.Next, pattern)
+        settle(4)
+        assertTrue(there(PufferLevel.High, 1))
+        assertTrue(!there(PufferLevel.High, 2))
+        jacket.close()
+    }
+
+    @Test
+    fun anOverfullCoverFadesInWhenItIsReady() {
+        val held = Held()
+        val jacket = PufferJacket(held) { maps, scope -> PufferTouched(maps, scope, { 0L }) }
+        val state = PufferPlayerState()
+        val pattern = jacket.fit()
+        fun frames(count: Int) =
+            repeat(count) {
+                state.advance(Frame, pattern)
+                jacket.advance(Frame, state)
+            }
+        held.runAll()
+        frames(30)
+        held.runAll()
+        state.activate(PufferControl.Next, pattern)
+        frames(120)
+        // A finger on the sun swells the cloth round it.
+        state.down(0, 210f, 130f, pattern)
+        frames(120)
+        assertTrue(state.air.pressure[PufferChamberId.Sky] > 1.05f)
+        assertEquals(false, jacket.shown?.lit?.whole(PufferLevel.High, 1))
+        val without = pictures(jacket, state)
+
+        held.runAll()
+        assertEquals(true, jacket.shown?.lit?.whole(PufferLevel.High, 1))
+        var before = without
+        repeat(30) {
+            frames(1)
+            val now = pictures(jacket, state)
+            assertTrue(farthest(before, now) <= 6, "$it: ${farthest(before, now)}")
+            before = now
+        }
+        assertTrue(farthest(without, before) > 12, "${farthest(without, before)}")
+        jacket.close()
+    }
+
+    @Test
+    fun aThemeOnItsWayOutKeepsLittleMoreThanOnePicture() {
+        val held = Held()
+        val jacket = PufferJacket(held)
+        val state = PufferPlayerState()
+        val pattern = jacket.fit()
+        repeat(30) {
+            held.runAll()
+            state.advance(Frame, pattern)
+            jacket.advance(Frame, state)
+        }
+        val light = pictures(jacket, state)
+        jacket.fit(dark = true)
+        val dark = assertNotNull(jacket.wanted)
+        held.runUntil { dark.lit != null }
+        repeat(20) {
+            jacket.advance(Frame, state)
+            assertTrue(farthest(light, pictures(jacket, state)) <= 1, "$it")
+        }
+
+        assertEquals(false, jacket.shown?.dark)
+        val lit = assertNotNull(jacket.shown?.lit)
+        var pixels = 0
+        for (level in 0 until PufferLevel.Count) {
+            for (song in 0 until Songs) {
+                lit[level, song]?.image?.let { pixels += it.width * it.height }
+            }
+        }
+        val one = smallMaps.width * smallMaps.height
+        assertTrue(pixels < one * 7 / 4, "$pixels of $one")
+
+        jacket.fit(dark = false)
+        repeat(40) {
+            held.runAll()
+            jacket.advance(Frame, state)
+            assertTrue(farthest(light, pictures(jacket, state)) <= 1, "$it, on the way back")
+        }
+        val back = assertNotNull(jacket.shown)
+        assertEquals(1f, back.lowIn)
+        assertEquals(EverySong or overfull(bits(0)), back.lit?.held)
+        jacket.close()
+    }
+
+    @Test
+    fun aSongOnceThinnedStillWaitsForItsLowPictureLater() = runTest {
+        val all = lit(pufferFirstPieces(0, .5f) + everyPiece)
+        val full = assertNotNull(all[PufferLevel.Full, 1])
+        val low = assertNotNull(all[PufferLevel.Low, 1])
+        val thin = all.keeping(bits(0, 1), all.firstLow, all.firstHigh).thin(smallMaps)
+        assertEquals(bits(0, 1), thin.songs)
+
+        val whole =
+            thin
+                .with(PufferLevel.Low, 1, low)
+                .with(PufferLevel.Low, 0, assertNotNull(all[PufferLevel.Low, 0]))
+        val again = whole.keeping(bits(0), all.firstLow, all.firstHigh)
+        assertEquals(bits(0), again.with(PufferLevel.Full, 1, full).songs)
     }
 
     @Test
@@ -284,15 +447,14 @@ class PufferBakeTest {
         jacket.fit()
         val old = assertNotNull(jacket.wanted)
         held.runUntil { old.lit != null }
-        jacket.advance(Frame, PufferAir(.5f), 0)
-        val published = old.lit
+        jacket.advance(Frame, PufferPlayerState())
 
         jacket.fit(width = Tall, height = Wide)
         assertNull(jacket.shown)
         held.runAll()
 
-        assertTrue(old.lit === published)
-        jacket.advance(Frame, PufferAir(.5f), 0)
+        assertNull(old.lit)
+        jacket.advance(Frame, PufferPlayerState())
         assertEquals(Tall, jacket.shown?.pattern?.width)
 
         jacket.fit()
@@ -306,32 +468,88 @@ class PufferBakeTest {
     }
 
     @Test
+    fun aSetLetGoTakesNoMorePictures() {
+        val held = Held()
+        val jacket = PufferJacket(held)
+        jacket.fit()
+        val old = assertNotNull(jacket.wanted)
+        held.runUntil { old.lit != null }
+        // What a worker would still be holding when the set is dropped.
+        val late = old.lit
+
+        jacket.fit(dark = true)
+        old.lit = late
+
+        assertNull(old.lit)
+        jacket.close()
+    }
+
+    @Test
+    fun aStageTooShortForItsRowsStillBakesEverySong() {
+        for ((width, height) in listOf(270f to 280f, 300f to 200f, 100f to 100f)) {
+            for (textScale in listOf(1f, 2f)) {
+                val at = "$width x $height at $textScale"
+                val held = Held()
+                val jacket =
+                    PufferJacket(held) { maps, scope -> PufferTouched(maps, scope, { 0L }) }
+                val state = PufferPlayerState()
+                var dark = false
+                fun fit() = jacket.fit(width, height, textScale, dark, state.song, state.volume)
+                val pattern = fit()
+                val region = pufferCoverRegion(pattern, ReliefScale)
+                assertTrue(region.width >= 1 && region.height >= 1, at)
+                fun settle() =
+                    repeat(60) {
+                        held.runAll()
+                        state.advance(Frame, pattern)
+                        jacket.advance(Frame, state)
+                    }
+                settle()
+                for (turn in 0 until Songs) {
+                    state.activate(PufferControl.Next, pattern)
+                    settle()
+                    val lit = assertNotNull(jacket.shown?.lit, at)
+                    assertTrue(lit.whole(PufferLevel.High, state.song), "$at: song ${state.song}")
+                }
+                assertEquals(EverySong, jacket.shown?.lit?.held?.and(EverySong), at)
+                dark = true
+                fit()
+                settle()
+                assertEquals(true, jacket.shown?.dark, at)
+                jacket.close()
+            }
+        }
+    }
+
+    @Test
     fun theThemeChangesOnlyWhenTheNewPicturesAreReady() {
         val held = Held()
         val jacket = PufferJacket(held)
-        val air = PufferAir(.5f)
+        val state = PufferPlayerState()
         jacket.fit()
         held.runAll()
-        jacket.advance(Frame, air, 0)
+        jacket.advance(Frame, state)
         assertEquals(false, jacket.shown?.dark)
 
         jacket.fit(dark = true)
         val dark = assertNotNull(jacket.wanted)
         held.runUntil { dark.lit != null }
-        jacket.advance(Frame, air, 0)
+        jacket.advance(Frame, state)
         assertEquals(false, jacket.shown?.dark)
         assertNull(jacket.shown?.lit?.get(PufferLevel.Full, 1))
         assertNotNull(jacket.shown?.lit?.get(PufferLevel.High, 0))
 
         jacket.fit(dark = false)
         held.runAll()
-        jacket.advance(Frame, air, 0)
+        jacket.advance(Frame, state)
         assertEquals(false, jacket.shown?.dark)
-        assertNotNull(jacket.shown?.lit?.get(PufferLevel.High, 1))
+        assertNotNull(jacket.shown?.lit?.get(PufferLevel.Low, 1))
 
         jacket.fit(dark = true)
-        held.runAll()
-        jacket.advance(Frame, air, 0)
+        repeat(8) {
+            held.runAll()
+            jacket.advance(Frame, state)
+        }
         assertEquals(true, jacket.shown?.dark)
         jacket.close()
     }
@@ -340,13 +558,16 @@ class PufferBakeTest {
     fun theJacketFadesInAndThenRests() {
         val held = Held()
         val jacket = PufferJacket(held)
-        val air = PufferAir(.5f)
+        val state = PufferPlayerState()
         jacket.fit()
-        assertTrue(!jacket.advance(Frame, air, 0))
+        assertTrue(!jacket.advance(Frame, state))
         held.runAll()
 
         var frames = 0
-        while (jacket.advance(Frame, air, 0)) frames++
+        while (jacket.advance(Frame, state)) {
+            held.runAll()
+            frames++
+        }
 
         assertEquals(1f, jacket.appear)
         assertTrue(frames in 17..20, "$frames")

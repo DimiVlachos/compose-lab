@@ -36,7 +36,8 @@ private const val StarDepths = 33
 private const val ExpSteps = 256
 // The finger's creases die out at four times their spread.
 private const val ExpReach = 4
-private const val Solid = .03f
+// Cloth creased less than this is left to the pictures.
+internal const val CreaseShows = .03f
 private const val Grain = .035f / 254f
 
 private inline fun fraction(v: Float): Float {
@@ -68,7 +69,11 @@ internal inline fun restingHeight(
 
 // Off the main thread it can be made in strips: every survey row first, then every
 // fill row.
-internal class PufferMaps(val pattern: PufferPattern, val scale: Float = ReliefScale) {
+internal class PufferMaps(
+    val pattern: PufferPattern,
+    val scale: Float = ReliefScale,
+    val slopes: FloatArray = pufferSlopes(),
+) {
     val width = (pattern.width * scale).roundToInt()
     val height = (pattern.height * scale).roundToInt()
     val base = ShortArray(width * height)
@@ -194,7 +199,7 @@ internal class PufferMaps(val pattern: PufferPattern, val scale: Float = ReliefS
         into: IntArray,
         at: Int,
     ) {
-        val slopes = PufferLight.slopes
+        val slopes = slopes
         val gamma = PufferLight.gamma
         val width = width
         val height = height
@@ -571,6 +576,9 @@ internal fun pufferTones(colors: PufferNylonColors, song: Int): FloatArray {
     return tones
 }
 
+// 2.5 MB, so it is not kept for the whole process but lives as long as the maps it lights.
+internal fun pufferSlopes(): FloatArray = PufferLight.slopes()
+
 internal object PufferLight {
     const val Slopes = 320
     // The steepest slope in the table, either way.
@@ -592,7 +600,7 @@ internal object PufferLight {
 
     // For each slope: light from above, from the window and wrapped round the back for the cloth,
     // then the window's image, its glint and the sky's for its shine.
-    val slopes =
+    fun slopes(): FloatArray =
         FloatArray(Slopes * Slopes * Stride).also { table ->
             for (j in 0 until Slopes) {
                 for (i in 0 until Slopes) {
@@ -973,7 +981,7 @@ internal class PufferTile(private val maps: PufferMaps) {
                             (.015f + .75f * loose * loose + .85f * creased * (1f - .5f * dented)) *
                             unitSmooth((body + 4f * loose) / 12f) -
                         (if (sewn > icon[q]) sewn else icon[q])
-                if (creased > Solid) {
+                if (creased > CreaseShows) {
                     for (f in 0 until near) {
                         val vx = px - fingerX[f]
                         val vy = py - fingerY[f]
@@ -987,7 +995,7 @@ internal class PufferTile(private val maps: PufferMaps) {
                         val z = cut[f]
                         h -=
                             power[f] *
-                                smooth(Solid, .14f, creased) *
+                                smooth(CreaseShows, .14f, creased) *
                                 smooth(z * .2f, z * 1.1f, sqrt(r2)) *
                                 fade *
                                 (starAt(wide, angle, coarse[o].toInt()) +
@@ -996,7 +1004,7 @@ internal class PufferTile(private val maps: PufferMaps) {
                     }
                 }
                 heights[q] = h
-                cover[q] = if (play) 1f else smooth(Solid, Solid * 2.5f, creased)
+                cover[q] = if (play) 1f else smooth(CreaseShows, CreaseShows * 2.5f, creased)
                 if (x >= 2 && y >= 2 && x < around - 2 && y < around - 2) {
                     val rest = restingHeight(body, fold, wrinkle, sewn, m)
                     added[(y - 2) * size + x - 2] =
@@ -1028,7 +1036,7 @@ internal class PufferTile(private val maps: PufferMaps) {
         val heights = heights
         val cover = cover
         val pixels = pixels
-        val slopes = PufferLight.slopes
+        val slopes = maps.slopes
         val gamma = PufferLight.gamma
         val tones = touch.tones
         val pressure = touch.pressure

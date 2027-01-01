@@ -4,6 +4,7 @@ package dev.dimvlachos.lab.core.presentation.components.puffernylon
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.util.lerp
+import dev.dimvlachos.lab.core.presentation.canvas2d.CornersPerQuad
 import dev.dimvlachos.lab.core.presentation.canvas2d.SpritePen
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.core.presentation.ui.PufferNylonColors
@@ -49,7 +50,12 @@ internal class PufferPiece(val level: Int, val song: Int, val chambers: Int)
 // Always from the maps' left edge, so that one x serves them and every picture.
 internal class PufferRegion(val top: Int, val width: Int, val height: Int)
 
-internal class PufferPicture(val chambers: Int, image: ImageBitmap) {
+// [places] is where each of the pattern's quads lies in a picture cut down to its own chambers.
+internal class PufferPicture(
+    val chambers: Int,
+    val image: ImageBitmap,
+    val places: FloatArray? = null,
+) {
     val pen = SpritePen(image)
 }
 
@@ -69,16 +75,24 @@ internal fun pufferFirstPieces(song: Int, volume: Float): List<PufferPiece> {
         .filter { it.chambers != 0 }
 }
 
-internal fun pufferLaterPieces(song: Int): List<PufferPiece> {
-    val rest = listOf(PufferLevel.Low, PufferLevel.High).map { PufferPiece(it, song, AllChambers) }
-    val others =
-        (1 until Songs).flatMap { step ->
-            listOf(PufferLevel.Full, PufferLevel.Low, PufferLevel.High).map {
-                PufferPiece(it, (song + step) % Songs, AllChambers)
-            }
+// What a set has or is asked for: a bit for each song at pressure 1 and below, then one for each
+// over it.
+internal const val EverySong = (1 shl Songs) - 1
+
+internal fun overfull(songs: Int): Int = songs shl Songs
+
+// Every piece that is asked for, [song]'s first.
+internal fun pufferPieces(song: Int, asks: Int): List<PufferPiece> =
+    (0 until Songs).flatMap { step ->
+        val s = (song + step) % Songs
+        val levels = ArrayList<Int>()
+        if (asks shr s and 1 != 0) {
+            levels += PufferLevel.Full
+            levels += PufferLevel.Low
         }
-    return rest + others
-}
+        if (asks and overfull(1 shl s) != 0) levels += PufferLevel.High
+        levels.map { PufferPiece(it, s, AllChambers) }
+    }
 
 internal fun pufferScale(pattern: PufferPattern): Float =
     min(ReliefScale, LargestSide / max(pattern.width, pattern.height))
@@ -88,15 +102,19 @@ internal fun pufferCoverRegion(pattern: PufferPattern, scale: Float): PufferRegi
     val height = (pattern.height * scale).roundToInt()
     if (pattern.wide) {
         val cover = ceil((pattern.coverWidth + CoverMargin) * scale).toInt()
-        return PufferRegion(0, min(width, cover), height)
+        return PufferRegion(0, max(1, min(width, cover)), max(1, height))
     }
     val top = max(0, floor((pattern.coverTop - CoverMargin) * scale).toInt())
     val bottom = min(height, ceil((pattern.labelTop + CoverMargin) * scale).toInt())
-    return PufferRegion(top, width, bottom - top)
+    return PufferRegion(top, max(1, width), max(1, bottom - top))
 }
 
-internal suspend fun bakePufferMaps(pattern: PufferPattern, scale: Float): PufferMaps {
-    val maps = PufferMaps(pattern, scale)
+internal suspend fun bakePufferMaps(
+    pattern: PufferPattern,
+    scale: Float,
+    slopes: FloatArray = pufferSlopes(),
+): PufferMaps {
+    val maps = PufferMaps(pattern, scale, slopes)
     inStrips(maps.gridRows, MapStrips) { from, until -> maps.survey(from, until) }
     inStrips(maps.height, MapStrips) { from, until -> maps.fill(from, until) }
     return maps
@@ -109,6 +127,7 @@ internal suspend fun bakePufferPicture(
     piece: PufferPiece,
     base: Int,
     colors: PufferNylonColors,
+    pixels: IntArray = IntArray(maps.width * maps.height),
 ): PufferPicture {
     val region =
         if (piece.song == base) PufferRegion(0, maps.width, maps.height)
@@ -138,7 +157,7 @@ internal suspend fun bakePufferPicture(
     }
 
     val tones = pufferTones(colors, piece.song)
-    val pixels = IntArray(width * region.height)
+    if (wanted != null) pixels.fill(0, 0, width * region.height)
     inStrips(region.height, stripsOf(region.height)) { from, until ->
         for (y in from until until) {
             val row = y * width
@@ -204,12 +223,63 @@ private fun under(
     return out
 }
 
+// The rows of [picture] that [chambers] lie in, laid one under the other.
+private fun cutDown(picture: PufferPicture, chambers: Int, maps: PufferMaps): PufferPicture {
+    val image = picture.image
+    val width = image.width
+    val quads = maps.pattern.quads
+    val scale = maps.scale
+    val rows = BooleanArray(image.height)
+    for (at in quads.indices step QuadStride) {
+        if (chambers shr quads[at + 6].toInt() and 1 == 0) continue
+        val top = floor(min(quads[at + 2], quads[at + 3]) * scale).toInt() - 1
+        val bottom = ceil(max(quads[at + 4], quads[at + 5]) * scale).toInt() + 1
+        rows.fill(true, max(0, top), min(image.height, bottom))
+    }
+    val rowIn = IntArray(image.height)
+    var kept = 0
+    for (y in rows.indices) if (rows[y]) rowIn[y] = kept++
+    val pixels = IntArray(width * kept)
+    var y = 0
+    while (y < rows.size) {
+        if (!rows[y]) {
+            y++
+            continue
+        }
+        var end = y
+        while (end < rows.size && rows[end]) end++
+        image.readPixels(pixels, 0, y, width, end - y, rowIn[y] * width, width)
+        y = end
+    }
+    val places = FloatArray(quads.size / QuadStride * CornersPerQuad * 2)
+    for (quad in 0 until quads.size / QuadStride) {
+        val at = quad * QuadStride
+        if (chambers shr quads[at + 6].toInt() and 1 == 0) continue
+        val row = max(0, floor(min(quads[at + 2], quads[at + 3]) * scale).toInt() - 1)
+        val up = row - rowIn[row]
+        val to = quad * CornersPerQuad * 2
+        places[to] = quads[at] * scale
+        places[to + 1] = quads[at + 2] * scale - up
+        places[to + 2] = quads[at + 1] * scale
+        places[to + 3] = quads[at + 3] * scale - up
+        places[to + 4] = quads[at + 1] * scale
+        places[to + 5] = quads[at + 5] * scale - up
+        places[to + 6] = quads[at] * scale
+        places[to + 7] = quads[at + 4] * scale - up
+    }
+    return PufferPicture(chambers, imageBitmapOf(pixels, width, kept), places).also {
+        it.image.prepareToDraw()
+    }
+}
+
+// [thinned] are the songs that are drawn at pressure 1 alone, and so without a low picture.
 internal class PufferLit(
     val painter: PufferJacketPainter,
     val song: Int,
     val firstLow: Int,
     val firstHigh: Int,
     private val pictures: Array<PufferPicture?> = arrayOfNulls(PufferPictureCount),
+    thinned: Int = 0,
 ) {
     constructor(
         painter: PufferJacketPainter,
@@ -222,11 +292,24 @@ internal class PufferLit(
         first.firstOrNull { it.level == PufferLevel.High }?.chambers ?: 0,
     )
 
-    val songs: Int =
+    val held: Int =
         (0 until Songs).fold(0) { mask, s ->
-            val there = if (s == song) this[PufferLevel.Full, s] != null else whole(s)
-            if (there) mask or (1 shl s) else mask
+            val whole = whole(PufferLevel.Full, s) && whole(PufferLevel.Low, s)
+            mask or
+                (if (whole) 1 shl s else 0) or
+                (if (whole(PufferLevel.High, s)) overfull(1 shl s) else 0)
         }
+
+    // Until such a song has its low picture, or is let go.
+    private val alone: Int =
+        (0 until Songs).fold(thinned and held.inv()) { mask, s ->
+            if (this[PufferLevel.Full, s] == null) mask and (1 shl s).inv() else mask
+        }
+
+    val songs: Int =
+        (held and EverySong) or
+            alone or
+            (if (this[PufferLevel.Full, song] != null) 1 shl song else 0)
 
     operator fun get(level: Int, song: Int): PufferPicture? = pictures[level * Songs + song]
 
@@ -238,20 +321,43 @@ internal class PufferLit(
 
     fun whole(level: Int, song: Int): Boolean = this[level, song]?.chambers == AllChambers
 
-    fun whole(song: Int): Boolean = (0 until PufferLevel.Count).all { whole(it, song) }
-
     fun with(level: Int, song: Int, picture: PufferPicture): PufferLit =
         copy(pictures.copyOf().also { it[level * Songs + song] = picture })
 
-    fun keeping(songs: Int): PufferLit =
-        copy(
+    // Only the songs on show, and of the other pressures in time only [low] and [high].
+    fun keeping(songs: Int, low: Int, high: Int): PufferLit =
+        PufferLit(
+            painter,
+            song,
+            low,
+            high,
             Array(PufferPictureCount) { i ->
                 pictures[i].takeIf { i % Songs == song || songs shr i % Songs and 1 != 0 }
             },
+            alone,
         )
 
+    // What [keeping] leaves once the other pressures have faded.
+    fun thin(maps: PufferMaps): PufferLit {
+        val few = arrayOfNulls<PufferPicture>(PufferPictureCount)
+        var songs = 0
+        for (s in 0 until Songs) {
+            few[PufferLevel.Full * Songs + s] = this[PufferLevel.Full, s] ?: continue
+            songs = songs or (1 shl s)
+        }
+        for (level in intArrayOf(PufferLevel.Low, PufferLevel.High)) {
+            val picture = this[level, song] ?: continue
+            val first = if (level == PufferLevel.Low) firstLow else firstHigh
+            val chambers = picture.chambers and first
+            if (chambers == 0) continue
+            few[level * Songs + song] =
+                if (picture.places != null) picture else cutDown(picture, chambers, maps)
+        }
+        return PufferLit(painter, song, firstLow, firstHigh, few, songs)
+    }
+
     private fun copy(pictures: Array<PufferPicture?>) =
-        PufferLit(painter, song, firstLow, firstHigh, pictures)
+        PufferLit(painter, song, firstLow, firstHigh, pictures, alone)
 }
 
 internal object PufferThread {

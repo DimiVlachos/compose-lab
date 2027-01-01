@@ -202,7 +202,7 @@ class PufferReliefTest {
 
     @Test
     fun noChannelPassesFullOrWrapsRound() {
-        val table = PufferLight.slopes
+        val table = pufferSlopes()
         val gamma = PufferLight.gamma
         val slopes = floatArrayOf(-60f, -6f, -1.2f, -.4f, 0f, .4f, 1.2f, 6f, 60f)
         fun lit(tone: Float, gx: Float, gy: Float, h: Float, shadow: Float): Int =
