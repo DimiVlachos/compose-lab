@@ -48,6 +48,13 @@ internal class GlassPlan(
     val smallLine: Float
         get() = nameLine + nameSize * .5f + 14 * scale
 
+    // The part of the screen that holds the row, which the water looks at.
+    val sheetTop: Float
+        get() = nameLine - 26 * scale
+
+    val sheetHeight: Float
+        get() = 76 * scale
+
     fun glassAt(q: Float): Float = first + travel * q
 
     fun rowAt(q: Float): Float = lerp(rowFrom, rowTo, q)
@@ -147,9 +154,4 @@ internal fun rollProgress(q: Float, delay: Float): Float =
 internal fun snapped(dp: Float, density: Float, q: Float): Float {
     val pixel = dp * density
     return if (abs(q - .5f) == .5f) round(pixel) else pixel
-}
-
-private fun smooth(from: Float, to: Float, at: Float): Float {
-    val t = ((at - from) / (to - from)).coerceIn(0f, 1f)
-    return t * t * (3 - 2 * t)
 }
