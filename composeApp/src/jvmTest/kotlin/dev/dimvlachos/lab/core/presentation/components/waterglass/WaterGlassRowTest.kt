@@ -75,6 +75,23 @@ class WaterGlassRowTest {
     }
 
     @Test
+    fun theNamesKeepTheirSizeAndTheAirportsGrowOnlySoFarWithTheFontSize() {
+        fun side(at: Density) = layout(at = at).filter { it.side == 0 && it.text != null }
+        val usual = side(density)
+        val large = side(Density(2.625f, fontScale = 2f))
+
+        assertEquals(
+            usual.map { it.text!!.layoutInput.text.text },
+            large.map { it.text!!.layoutInput.text.text },
+        )
+        for ((a, b) in usual.zip(large)) {
+            val grown = b.height / a.height
+            val wanted = if (a.small) 1.3f else 1f
+            assertTrue(abs(grown - wanted) < .05f, "grew $grown, not $wanted")
+        }
+    }
+
+    @Test
     fun longNamesStayInsideTheRowAtALargeFontSize() {
         val pieces =
             layout(

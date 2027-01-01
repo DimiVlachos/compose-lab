@@ -11,6 +11,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import dev.dimvlachos.lab.core.demo.DemoState
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
 import dev.dimvlachos.lab.core.presentation.components.waterglass.Place
 import dev.dimvlachos.lab.core.presentation.components.waterglass.WaterGlassPainter
 import dev.dimvlachos.lab.core.presentation.components.waterglass.WaterGlassRoute
@@ -26,7 +28,6 @@ import dev.dimvlachos.lab.core.presentation.ui.WaterGlassColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
-// The strip alone, with the glass held part of the way across and its water tilted.
 @Composable
 private fun PosedGlass(q: Float, dark: Boolean, tilt: Float = 0f) {
     val colors = if (dark) WaterGlassColors.Dark else WaterGlassColors.Light
@@ -101,6 +102,28 @@ private fun MostDarkPreview() = PosedGlass(.75f, dark = true)
 @Preview(widthDp = 411, heightDp = 315)
 @Composable
 private fun SloshingPreview() = PosedGlass(.5f, dark = false, tilt = .13f)
+
+// The host that renders previews has no SoundPool.
+@Composable
+private fun PosedDemo(dark: Boolean) {
+    LabTheme(darkTheme = dark) { WaterGlassDemo(DemoState(), sounds = SilentSoundPlayer) }
+}
+
+@Preview(widthDp = 411, heightDp = 780)
+@Composable
+private fun DemoPreview() = PosedDemo(dark = false)
+
+@Preview(widthDp = 411, heightDp = 780)
+@Composable
+private fun DemoDarkPreview() = PosedDemo(dark = true)
+
+@Preview(widthDp = 780, heightDp = 360)
+@Composable
+private fun DemoWidePreview() = PosedDemo(dark = false)
+
+@Preview(widthDp = 360, heightDp = 640, fontScale = 2f)
+@Composable
+private fun DemoLargeTextPreview() = PosedDemo(dark = false)
 
 @Preview(widthDp = 360, heightDp = 300)
 @Composable

@@ -69,6 +69,7 @@ import dev.dimvlachos.lab.treeringdemo.TreeRingDemos
 import dev.dimvlachos.lab.typewriterdemo.TypewriterDemos
 import dev.dimvlachos.lab.underdrawingdemo.UnderDrawingDemos
 import dev.dimvlachos.lab.vanishingglassdemo.VanishingGlassDemos
+import dev.dimvlachos.lab.waterglassdemo.WaterGlassDemos
 import dev.dimvlachos.lab.watermarkdemo.WatermarkDemos
 import dev.dimvlachos.lab.zipperdemo.ZipperDemos
 
@@ -145,7 +146,8 @@ internal object Catalog {
                     RibbedGlassDemos.all +
                     KnittedWoolDemos.all +
                     SinkPlugDemos.all +
-                    FridgeDoorDemos.all)
+                    FridgeDoorDemos.all +
+                    WaterGlassDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <!-- A glass of water, a little narrower at its foot. -->
+  <path
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M5,3h14l-1.7,16.6a1.6,1.6 0 0 1 -1.6,1.4h-7.4a1.6,1.6 0 0 1 -1.6,-1.4zM6.9,4.8l1.5,14.4h7.2l1.5,-14.4z" />
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M8.4,11.5c1.2,-0.8 2.4,-0.8 3.6,0s2.4,0.8 3.6,0l-0.7,6.7h-5.8z" />
+</vector>

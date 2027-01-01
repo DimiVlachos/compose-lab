@@ -25,8 +25,8 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
 import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.instrument_sans_bold
@@ -90,7 +90,8 @@ internal fun layoutRow(
         measurer.measure(text, style, softWrap = false, maxLines = 1)
     fun TextStyle.sized(size: Float) =
         copy(
-            fontSize = size.sp,
+            // Through toSp, so the row's sizes don't grow with the phone's font size.
+            fontSize = with(density) { size.dp.toSp() },
             lineHeight = 1.3.em,
             lineHeightStyle =
                 LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
@@ -107,8 +108,7 @@ internal fun layoutRow(
     val fit = rowFit(plan, width(from.city, natural), width(to.city, natural))
     val name = names.sized(plan.nameSize * fit.scale)
     // The airports grow with the font size only so far, there being no room below them.
-    val grown = min(density.fontScale, SmallFontLimit) / density.fontScale
-    val airport = airports.sized(plan.smallSize * grown)
+    val airport = airports.sized(plan.smallSize * min(density.fontScale, SmallFontLimit))
     val cities =
         listOf(fitted(from.city, name, fit.leftWidth), fitted(to.city, name, fit.rightWidth))
     val codes =

@@ -3055,6 +3055,28 @@ def fridgedoor_clips(rng, rate):
     return {name: soft_finish(soft_tilt(clip, rate, 4200), rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
 
 
+def waterglass_clips(rng, rate):
+    """The glass's sounds, from the prototype's snd(): a soft touch, a ring as the glass stands still, and
+    the water sliding, which is looped."""
+    touch = geode_tone(rate, 2240, 0.18, 0.005, 0.004)
+    ring = mix(
+        geode_tone(rate, 1870, 0.5, 0.016, 0.004),
+        geode_tone(rate, 3120, 0.35, 0.007, 0.004),
+        geode_tone(rate, 4790, 0.2, 0.003, 0.004),
+    )
+    # Noise through a band-pass, its end faded into its start so that it repeats cleanly.
+    n, x = seconds(1.6, rate), seconds(0.3, rate)
+    raw = bandpass(noise(n + x, rng), 620, 1.4, rate)
+    water = raw[:n]
+    for i in range(x):
+        water[i] = raw[n + i] * (1 - i / x) + water[i] * (i / x)
+    return {
+        "waterglass_touch": soft_finish(touch, rate, 0.03, 0.002, 0.02),
+        "waterglass_set": soft_finish(ring, rate, 0.13, 0.002, 0.02),
+        "waterglass_slide": normalise(water, 0.1),
+    }
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3286,6 +3308,9 @@ def main():
         write(name, clip, soft)
     # At 8000 Hz: the hum is two tones under 250 Hz.
     write("fridgedoor_hum", fridgedoor_hum(8000), 8000)
+    # At 22050 Hz: the highest thing in them is the ring's top partial at 4.8 kHz.
+    for name, clip in waterglass_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
 
 
 if __name__ == "__main__":

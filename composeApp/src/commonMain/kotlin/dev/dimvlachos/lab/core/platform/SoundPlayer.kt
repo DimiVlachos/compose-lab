@@ -335,7 +335,12 @@ internal enum class Sound(val file: String) {
     // Fridge door menu.
     FridgeDoorGive("fridgedoor_give"),
     FridgeDoorShut("fridgedoor_shut"),
-    FridgeDoorHum("fridgedoor_hum");
+    FridgeDoorHum("fridgedoor_hum"),
+
+    // Water glass swap.
+    WaterGlassTouch("waterglass_touch"),
+    WaterGlassSet("waterglass_set"),
+    WaterGlassSlide("waterglass_slide");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

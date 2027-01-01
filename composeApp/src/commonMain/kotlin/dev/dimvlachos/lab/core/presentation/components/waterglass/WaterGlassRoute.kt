@@ -103,6 +103,10 @@ internal class WaterGlassPictures {
                 it.plan.cardTop == plan.cardTop
         }
 
+    // The colours of what the strip shows, which lag the theme until its pictures are ready.
+    fun shown(plan: GlassPlan, colors: WaterGlassColors): WaterGlassColors =
+        (find(plan, colors) ?: last)?.colors ?: colors
+
     suspend fun bake(
         plan: GlassPlan,
         density: Float,

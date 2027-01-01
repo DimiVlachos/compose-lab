@@ -71,6 +71,7 @@ import dev.dimvlachos.lab.resources.demo_treering
 import dev.dimvlachos.lab.resources.demo_typewriter
 import dev.dimvlachos.lab.resources.demo_underdrawing
 import dev.dimvlachos.lab.resources.demo_vanishingglass
+import dev.dimvlachos.lab.resources.demo_waterglass
 import dev.dimvlachos.lab.resources.demo_watermark
 import dev.dimvlachos.lab.resources.demo_zipper
 import kotlin.test.Test
@@ -155,6 +156,7 @@ class CatalogTest {
                 "knittedwool.controls",
                 "sinkplug.clear",
                 "fridgedoor.menu",
+                "waterglass.swap",
             ),
             Catalog.demos.map { it.id },
         )
@@ -227,6 +229,7 @@ class CatalogTest {
                 Res.string.demo_knittedwool,
                 Res.string.demo_sinkplug,
                 Res.string.demo_fridgedoor,
+                Res.string.demo_waterglass,
             ),
             Catalog.demos.map { it.title },
         )
@@ -351,6 +354,7 @@ class CatalogTest {
                 "knittedwool.controls",
                 "sinkplug.clear",
                 "fridgedoor.menu",
+                "waterglass.swap",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
