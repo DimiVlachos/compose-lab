@@ -55,6 +55,7 @@ import dev.dimvlachos.lab.secretmirrordemo.SecretMirrorDemos
 import dev.dimvlachos.lab.shadowsculpturedemo.ShadowSculptureDemos
 import dev.dimvlachos.lab.shipinbottledemo.ShipBottleDemos
 import dev.dimvlachos.lab.singingglassesdemo.SingingGlassesDemos
+import dev.dimvlachos.lab.sinkplugdemo.SinkPlugDemos
 import dev.dimvlachos.lab.smokedemo.SmokeDemos
 import dev.dimvlachos.lab.snowfootprintsdemo.SnowFootprintsDemos
 import dev.dimvlachos.lab.snowglobedemo.SnowGlobeDemos
@@ -141,7 +142,8 @@ internal object Catalog {
                     PunchedCalendarDemos.all +
                     GeodeDemos.all +
                     RibbedGlassDemos.all +
-                    KnittedWoolDemos.all)
+                    KnittedWoolDemos.all +
+                    SinkPlugDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

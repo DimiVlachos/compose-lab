@@ -87,6 +87,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode) | `geode` | `geode.album` | A private album behind a plain creek pebble on the cover grid: draw a thumb along its hairline and it splits into a geode with the photos inside its crystals |
 | [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass) | `ribbedglass` | `ribbedglass.bars` | A photo app whose top bar, tab bar and options door are cut from reeded glass: the photos break into ribbons of color as they scroll under it |
 | [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool) | `knittedwool` | `knittedwool.controls` | Room controls knitted in wool: a new value knits itself in stitch by stitch, and the cloth stretches under your finger |
+| [Sink plug](#sink-plug-corepresentationcomponentssinkplug) | `sinkplug` | `sinkplug.clear` | A search field that is a shallow porcelain basin: the letters float, and pulling the plug sends the words round the drain and down |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -159,6 +160,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode)
 - [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass)
 - [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool)
+- [Sink plug](#sink-plug-corepresentationcomponentssinkplug)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1806,6 +1808,28 @@ The demo, `knittedwool.controls`, raises the heat, sweeps the lamps up and back,
 ```kotlin
 val room = remember { KnittedRoomState() }
 KnittedRoom(room, Modifier.fillMaxSize())
+```
+## Sink plug (`core/presentation/components/sinkplug/`)
+
+![](docs/media/sinkplug.clear.gif)
+
+A search field you empty by pulling the plug. The field is a shallow porcelain basin and the letters you type float in it. Where the × would be sits a plug on a chain: tap it, or pull it out, and the words go round the drain and down. Tap it again, or Undo, and the water wells up and brings them back.
+
+- **A real text field.** The caret, selection, scrolling, keyboard and autofill are the system's own; only the drawing of the letters is new. Joined scripts and emoji float as whole pieces.
+- **The value goes first.** The search is empty the moment you tap, before anything moves, so the results never wait for the water.
+- **Type while it drains.** New letters drop in, the water rises, and the plug drops back in last.
+- **Change your mind.** Pull the plug partway and push it home in one drag, and the words come back up.
+- **Water in two versions.** On Android 13 and later and on iOS a shader lights the basin and bends what lies under the surface. Older Android moves a mesh of pre-lit pictures.
+- **Still when it rests.** Nothing redraws once the water has settled.
+- **Wide and large.** Landscape puts the results beside the field, and long color names take two lines when they need to.
+- **Screen readers and keys.** The plug says what it will do and which words it would bring back, and clearing is announced.
+- **Reduced motion.** The field empties and fills in one step.
+
+The demo, `sinkplug.clear`, searches eighteen made-up paint colors for "sea glass", pulls the plug and brings the words back.
+
+```kotlin
+val field = remember { SinkPlugFieldState("sea glass") }
+SinkPlugField(field, Modifier.fillMaxWidth())
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
