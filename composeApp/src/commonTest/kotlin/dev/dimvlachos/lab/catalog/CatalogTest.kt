@@ -41,12 +41,14 @@ import dev.dimvlachos.lab.resources.demo_paper_plane
 import dev.dimvlachos.lab.resources.demo_paperbag
 import dev.dimvlachos.lab.resources.demo_paperfan
 import dev.dimvlachos.lab.resources.demo_pencilcup
+import dev.dimvlachos.lab.resources.demo_peppersghost
 import dev.dimvlachos.lab.resources.demo_photocopier
 import dev.dimvlachos.lab.resources.demo_pianoroll
 import dev.dimvlachos.lab.resources.demo_pigeonhole
 import dev.dimvlachos.lab.resources.demo_pinholeroom
 import dev.dimvlachos.lab.resources.demo_popup
 import dev.dimvlachos.lab.resources.demo_pull_cord
+import dev.dimvlachos.lab.resources.demo_punchedcalendar
 import dev.dimvlachos.lab.resources.demo_rubberband
 import dev.dimvlachos.lab.resources.demo_sandmandala
 import dev.dimvlachos.lab.resources.demo_secretmirror
@@ -60,6 +62,7 @@ import dev.dimvlachos.lab.resources.demo_spider
 import dev.dimvlachos.lab.resources.demo_stereocard
 import dev.dimvlachos.lab.resources.demo_stickers
 import dev.dimvlachos.lab.resources.demo_stickynote
+import dev.dimvlachos.lab.resources.demo_sunprint
 import dev.dimvlachos.lab.resources.demo_treering
 import dev.dimvlachos.lab.resources.demo_typewriter
 import dev.dimvlachos.lab.resources.demo_underdrawing
@@ -140,6 +143,9 @@ class CatalogTest {
                 "vanishingglass.erase",
                 "coldbreath.captions",
                 "leafveins.outline",
+                "peppersghost.room",
+                "sunprint.share",
+                "punchedcalendar.repeat",
                 "geode.album",
             ),
             Catalog.demos.map { it.id },
@@ -205,6 +211,9 @@ class CatalogTest {
                 Res.string.demo_vanishingglass,
                 Res.string.demo_coldbreath,
                 Res.string.demo_leafveins,
+                Res.string.demo_peppersghost,
+                Res.string.demo_sunprint,
+                Res.string.demo_punchedcalendar,
                 Res.string.demo_geode,
             ),
             Catalog.demos.map { it.title },
@@ -322,6 +331,9 @@ class CatalogTest {
                 "vanishingglass.erase",
                 "coldbreath.captions",
                 "leafveins.outline",
+                "peppersghost.room",
+                "sunprint.share",
+                "punchedcalendar.repeat",
                 "geode.album",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },

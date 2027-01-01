@@ -70,6 +70,8 @@ class CatalogFilterTest {
                 "tour.popup",
                 "cardfile.contacts",
                 "bookshelf.reading",
+                "peppersghost.room",
+                "punchedcalendar.repeat",
                 "geode.album",
             ),
             ids(CatalogQuery(text = "3d")),
