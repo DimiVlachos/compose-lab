@@ -90,6 +90,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Sink plug](#sink-plug-corepresentationcomponentssinkplug) | `sinkplug` | `sinkplug.clear` | A search field that is a shallow porcelain basin: the letters float, and pulling the plug sends the words round the drain and down |
 | [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor) | `fridgedoor` | `fridgedoor.menu` | A navigation drawer behind a fridge door: pull the page open on its seal and the menu is five jars on lit glass shelves, in cold mist |
 | [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass) | `waterglass` | `waterglass.swap` | A route with its own swap button: slide a glass of water across the two cities and the water turns the trip around |
+| [Bedsheet](#bedsheet-corepresentationcomponentsbedsheet) | `bedsheet` | `bedsheet.reserve` | A bottom sheet made of linen: throw the hem up and it fills with air, billows and floats down with a booking form printed on it |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -165,6 +166,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Sink plug](#sink-plug-corepresentationcomponentssinkplug)
 - [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor)
 - [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass)
+- [Bedsheet](#bedsheet-corepresentationcomponentsbedsheet)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1881,6 +1883,32 @@ The demo, `waterglass.swap`, looks for a flight from Boston to Denver. Its finge
 ```kotlin
 val glass = remember { WaterGlassState() }
 WaterGlassRoute(glass, boston, denver, glassPlan(width, height), wide = false)
+```
+
+## Bedsheet (`core/presentation/components/bedsheet/`)
+
+![](docs/media/bedsheet.reserve.gif)
+
+A bottom sheet that is a bedsheet. A strip of linen lies over the foot of a room's page. Flick its hem up and the cloth fills with air, billows over the page and floats down with a reservation form on it, flat and ready to use.
+
+- **Real cloth.** The hem follows your finger, and the rest of the sheet follows the hem. Only a quick throw traps air under it: pull slowly and it just rises.
+- **The form is on the linen.** It bends and catches the light with the cloth, then becomes ordinary text and buttons as it comes to rest. You can press a button while the sheet is still in the air, where you see it.
+- **Catch it.** Take the hem at any moment, hold it, throw it back. Tap the room to send the sheet down.
+- **The back gesture pulls the hem.** Swipe back and the sheet comes down a little with your finger; let go and it falls, or change your mind and it lies down again.
+- **No shader.** A lit mesh over a picture of the linen, the same on every Android version and on iOS.
+- **Nothing recomposes in the air.** A throw is drawn only, and nothing redraws once the cloth is still.
+- **Wide and large.** In landscape the form stands in two columns; large text scrolls under the hem.
+- **Screen readers and keys.** The hem is a button that opens and shuts the sheet in one step, and only what you can see is read or focused.
+- **Reduced motion.** The sheet is simply there, and follows a finger flat.
+
+The demo, `bedsheet.reserve`, books a room at an inn in Maine. Its finger throws the sheet up, lets it settle, and pulls it down again.
+
+```kotlin
+val sheet = remember { BedsheetState() }
+val loom = remember { BedsheetLoom() }
+BedsheetSheet(sheet, BedsheetColors.Light, loom, look = { booking }, page = { RoomPage() }) {
+    ReserveForm(booking)
+}
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
