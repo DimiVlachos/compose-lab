@@ -1919,4 +1919,20 @@
     <string name="ribbedglass_place_rain">Chicago, Illinois</string>
     <string name="ribbedglass_place_lake">Stanley, Idaho</string>
     <string name="ribbedglass_place_aurora">Fairbanks, Alaska</string>
+    <string name="knittedwool_room">Living room</string>
+    <string name="knittedwool_home">Dana and Lou are home</string>
+    <string name="knittedwool_heating">Heating</string>
+    <string name="knittedwool_lamps">Lamps</string>
+    <string name="knittedwool_percent">%1$d%</string>
+    <string name="knittedwool_music">Music</string>
+    <string name="knittedwool_fireplace">Fireplace</string>
+    <string name="knittedwool_day">Day</string>
+    <string name="knittedwool_evening">Evening</string>
+    <string name="knittedwool_night">Night</string>
+    <string name="knittedwool_scene">Scene</string>
+    <string name="knittedwool_raise">Raise the heating</string>
+    <string name="knittedwool_lower">Lower the heating</string>
+    <string name="knittedwool_degrees">%1$d degrees</string>
+    <string name="knittedwool_percent_spoken">%1$d percent</string>
+    <string name="knittedwool_said_scene">%1$s. Heating %2$d degrees, lamps %3$d percent</string>
 </resources>

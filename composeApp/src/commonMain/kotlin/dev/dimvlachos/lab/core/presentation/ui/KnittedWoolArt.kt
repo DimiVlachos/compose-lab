@@ -10,8 +10,14 @@ internal class KnittedWoolColors(
     val tape: Color,
     val tapeInk: Color,
     val tapeThread: Color,
+    val tapeWeft: Color,
+    val tapeEdge: Color,
+    val tapeSheen: Color,
+    val tapeShadow: Color,
     val focus: Color,
 ) {
+    val ground: Color = Color(felt or 0xFF000000.toInt())
+
     internal companion object {
         // One scene's yarns, 0xRRGGBB, in Yarn's order.
         private fun scene(
@@ -77,6 +83,10 @@ internal class KnittedWoolColors(
                 tape = Color(0xFFF5F0E5),
                 tapeInk = Color(0xFF22313A),
                 tapeThread = Color(0xFFB88634),
+                tapeWeft = Color(0xFF5A4C30),
+                tapeEdge = Color(0x335F4E2D),
+                tapeSheen = Color(0x29FFFFFF),
+                tapeShadow = Color(0xFF14120C),
                 focus = Color(0xFF17323F),
             )
         val Dark =
@@ -127,6 +137,10 @@ internal class KnittedWoolColors(
                 tape = Color(0xFF34383D),
                 tapeInk = Color(0xFFF1ECE1),
                 tapeThread = Color(0xFFC9A15A),
+                tapeWeft = Color(0xFFFFFFFF),
+                tapeEdge = Color(0x40000000),
+                tapeSheen = Color(0x12FFFFFF),
+                tapeShadow = Color(0xFF14120C),
                 focus = Color(0xFFF1ECE1),
             )
     }

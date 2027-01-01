@@ -1,22 +1,18 @@
 package dev.dimvlachos.lab.knittedwooldemo.presentation.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import dev.dimvlachos.lab.core.presentation.components.knittedwool.KnitTarget
-import dev.dimvlachos.lab.core.presentation.components.knittedwool.KnittedRoomPainter
+import dev.dimvlachos.lab.core.presentation.components.knittedwool.KnittedRoom
 import dev.dimvlachos.lab.core.presentation.components.knittedwool.KnittedRoomState
-import dev.dimvlachos.lab.core.presentation.components.knittedwool.bakeFeltNap
-import dev.dimvlachos.lab.core.presentation.components.knittedwool.bakeKnitAtlasNow
-import dev.dimvlachos.lab.core.presentation.components.knittedwool.bakeKnitFeltNow
+import dev.dimvlachos.lab.core.presentation.components.knittedwool.knitLabelHeight
 import dev.dimvlachos.lab.core.presentation.components.knittedwool.knitLayout
-import dev.dimvlachos.lab.core.presentation.ui.KnittedWoolColors
+import dev.dimvlachos.lab.core.presentation.ui.LabTheme
 
 // The moments the room's references were taken at.
 private enum class KnitMoment {
@@ -74,37 +70,22 @@ private fun KnittedRoomState.pose(moment: KnitMoment) {
     }
 }
 
-// The room at a moment, baked and posed on the caller's thread, for a preview's one frame.
-private fun knittedStill(
-    moment: KnitMoment,
-    width: Float,
-    height: Float,
-    density: Float,
-    colors: KnittedWoolColors,
-): KnittedRoomPainter {
-    val layout = knitLayout(width, height)
-    val state = KnittedRoomState().apply { arrange(layout) }
-    val atlas = bakeKnitAtlasNow(layout, density)
-    val felt = bakeKnitFeltNow(layout, colors.felt, bakeFeltNap())
-    state.pose(moment)
-    return KnittedRoomPainter(state, atlas, felt, colors).also { it.update() }
-}
-
+// The room at a moment, posed before it is drawn, for a preview's one frame.
 @Composable
-private fun Still(moment: KnitMoment, colors: KnittedWoolColors) {
-    val density = LocalDensity.current.density
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = maxWidth.value
-        val height = maxHeight.value
-        val painter =
-            remember(moment, colors, width, height, density) {
-                knittedStill(moment, width, height, density, colors)
-            }
-        Canvas(Modifier.fillMaxSize()) {
-            drawIntoCanvas { canvas ->
-                painter.drawFelt(canvas)
-                painter.cards.indices.forEach { painter.drawCard(canvas, it) }
-            }
+private fun Still(moment: KnitMoment, dark: Boolean) {
+    LabTheme(darkTheme = dark) {
+        val density = LocalDensity.current
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val width = constraints.maxWidth / density.density
+            val height = constraints.maxHeight / density.density
+            val state =
+                remember(moment, width, height) {
+                    KnittedRoomState().apply {
+                        arrange(knitLayout(width, height, knitLabelHeight(density)))
+                        pose(moment)
+                    }
+                }
+            KnittedRoom(state, Modifier.fillMaxSize(), reducedMotion = false)
         }
     }
 }
@@ -112,59 +93,83 @@ private fun Still(moment: KnitMoment, colors: KnittedWoolColors) {
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedDayPreview() {
-    Still(KnitMoment.Day, KnittedWoolColors.Light)
+    Still(KnitMoment.Day, dark = false)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedDayDarkPreview() {
-    Still(KnitMoment.Day, KnittedWoolColors.Dark)
+    Still(KnitMoment.Day, dark = true)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedEveningPreview() {
-    Still(KnitMoment.Evening, KnittedWoolColors.Light)
+    Still(KnitMoment.Evening, dark = false)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedEveningDarkPreview() {
-    Still(KnitMoment.Evening, KnittedWoolColors.Dark)
+    Still(KnitMoment.Evening, dark = true)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedNightPreview() {
-    Still(KnitMoment.Night, KnittedWoolColors.Light)
+    Still(KnitMoment.Night, dark = false)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedNightDarkPreview() {
-    Still(KnitMoment.Night, KnittedWoolColors.Dark)
+    Still(KnitMoment.Night, dark = true)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedStretchPreview() {
-    Still(KnitMoment.Stretch, KnittedWoolColors.Light)
+    Still(KnitMoment.Stretch, dark = false)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedStretchDarkPreview() {
-    Still(KnitMoment.Stretch, KnittedWoolColors.Dark)
+    Still(KnitMoment.Stretch, dark = true)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedNightHalfPreview() {
-    Still(KnitMoment.NightHalf, KnittedWoolColors.Light)
+    Still(KnitMoment.NightHalf, dark = false)
 }
 
 @Preview(widthDp = 411, heightDp = 891)
 @Composable
 private fun KnittedNightHalfDarkPreview() {
-    Still(KnitMoment.NightHalf, KnittedWoolColors.Dark)
+    Still(KnitMoment.NightHalf, dark = true)
+}
+
+@Preview(widthDp = 411, heightDp = 891, fontScale = 2f)
+@Composable
+private fun KnittedLargeTextPreview() {
+    Still(KnitMoment.Day, dark = false)
+}
+
+@Preview(widthDp = 411, heightDp = 891, fontScale = 2f)
+@Composable
+private fun KnittedLargeTextDarkPreview() {
+    Still(KnitMoment.Day, dark = true)
+}
+
+@Preview(widthDp = 891, heightDp = 270)
+@Composable
+private fun KnittedWidePreview() {
+    Still(KnitMoment.Day, dark = false)
+}
+
+@Preview(widthDp = 891, heightDp = 270)
+@Composable
+private fun KnittedWideDarkPreview() {
+    Still(KnitMoment.Day, dark = true)
 }
