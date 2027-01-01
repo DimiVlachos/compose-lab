@@ -3140,6 +3140,44 @@ def teasteep_clips(rng, rate):
     return {name: soft_finish(soft_tilt(clip, rate, 4200), rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
 
 
+# ---------- Soap drop ----------
+
+def soapdrop_tone(rate, f0, f1, dur, gain):
+    """The prototype's tone(): a sine sliding from f0 to f1 over six tenths of dur, under its gain ramp."""
+    n = seconds(dur, rate)
+    phase, out = 0.0, []
+    for i, level in enumerate(geode_env(n, rate, gain, 0.008, dur)):
+        phase += 2 * math.pi * f0 * (f1 / f0) ** min(1.0, i / (dur * 0.6 * rate)) / rate
+        out.append(math.sin(phase) * level)
+    return out
+
+
+def soapdrop_hush(rng, rate, f0, f1, dur, gain):
+    """The prototype's hush(): noise through a gliding band-pass, up in a line over a quarter of dur and
+    down by its end."""
+    n, up = seconds(dur, rate), max(1, seconds(dur * 0.25, rate))
+    env = [0.0001 + (gain - 0.0001) * i / up if i < up else
+           gain * (0.0001 / gain) ** ((i - up) / max(1, n - up)) for i in range(n)]
+    return mul(sweep_bandpass(noise(n, rng), f0, f1, 0.7, dur, rate), env)
+
+
+def soapdrop_clips(rng, rate):
+    """The soap's sounds, from the prototype's snd(): a drop and a hush as the controls leave, a longer
+    falling hush as they come back, and a plip as the last ring closes."""
+    clips = {
+        "soapdrop_open": geode_parts(rate, [
+            (0, soapdrop_tone(rate, 620, 1150, 0.11, 0.05)),
+            (0, soapdrop_hush(rng, rate, 900, 3200, 0.42, 0.022)),
+        ]),
+        "soapdrop_close": soapdrop_hush(rng, rate, 1800, 420, 0.6, 0.018),
+        "soapdrop_plip": soapdrop_tone(rate, 760, 430, 0.16, 0.028),
+    }
+    # One scale for all three keeps them as loud beside one another as in the prototype.
+    scale = 0.3 / max(abs(x) for x in clips["soapdrop_open"])
+    return {name: soft_finish(clip, rate, max(abs(x) for x in clip) * scale, 0.002, 0.02)
+            for name, clip in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3379,6 +3417,8 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the drop's glide ends at 1150 Hz.
     for name, clip in teasteep_clips(random.Random(3141), soft).items():
+        write(name, clip, soft)
+    for name, clip in soapdrop_clips(random.Random(104), soft).items():
         write(name, clip, soft)
 
 

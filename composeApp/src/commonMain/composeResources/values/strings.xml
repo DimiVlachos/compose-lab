@@ -2006,4 +2006,25 @@
     <string name="teasteep_hint_pull">Pull the tea down to warm the screen</string>
     <string name="teasteep_hint_let_go">Let go when it looks right</string>
     <string name="teasteep_hint_clear">Tap the lemon to clear it</string>
+    <string name="demo_soapdrop">Soap drop</string>
+    <string name="demo_soapdrop_description">Touch the photo and a drop of soap pushes every button and word off it; touch again and they float home</string>
+    <string name="soapdrop_photo_hide">Photo of a still mountain lake at dawn. Hide controls</string>
+    <string name="soapdrop_photo_show">Photo of a still mountain lake at dawn. Show controls</string>
+    <string name="soapdrop_hidden">Controls hidden</string>
+    <string name="soapdrop_shown">Controls shown</string>
+    <string name="soapdrop_back">Back</string>
+    <string name="soapdrop_place">Glacier, Montana</string>
+    <string name="soapdrop_hdr">HDR</string>
+    <string name="soapdrop_more">More options</string>
+    <string name="soapdrop_initials">NW</string>
+    <string name="soapdrop_first_name">Nora</string>
+    <string name="soapdrop_last_name">Whitfield</string>
+    <string name="soapdrop_time">6:12 AM</string>
+    <string name="soapdrop_byline">Nora Whitfield, 6:12 AM</string>
+    <string name="soapdrop_title">Bowman Lake</string>
+    <string name="soapdrop_caption">No wind for an hour. You could count the stones all the way to the far shore.</string>
+    <string name="soapdrop_like">Like, %1$d likes</string>
+    <string name="soapdrop_comments">Comments, %1$d</string>
+    <string name="soapdrop_save">Save</string>
+    <string name="soapdrop_share">Share</string>
 </resources>

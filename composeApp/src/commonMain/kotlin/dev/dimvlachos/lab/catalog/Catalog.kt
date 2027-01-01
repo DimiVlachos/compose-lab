@@ -61,6 +61,7 @@ import dev.dimvlachos.lab.sinkplugdemo.SinkPlugDemos
 import dev.dimvlachos.lab.smokedemo.SmokeDemos
 import dev.dimvlachos.lab.snowfootprintsdemo.SnowFootprintsDemos
 import dev.dimvlachos.lab.snowglobedemo.SnowGlobeDemos
+import dev.dimvlachos.lab.soapdropdemo.SoapDropDemos
 import dev.dimvlachos.lab.spiderdemo.SpiderDemos
 import dev.dimvlachos.lab.stereocarddemo.StereoCardDemos
 import dev.dimvlachos.lab.stickersdemo.StickerDemos
@@ -151,7 +152,8 @@ internal object Catalog {
                     FridgeDoorDemos.all +
                     WaterGlassDemos.all +
                     ButterMeltDemos.all +
-                    TeaSteepDemos.all)
+                    TeaSteepDemos.all +
+                    SoapDropDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

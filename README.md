@@ -92,6 +92,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass) | `waterglass` | `waterglass.swap` | A route with its own swap button: slide a glass of water across the two cities and the water turns the trip around |
 | [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt) | `buttermelt` | `buttermelt.undo` | Undo that melts: a deleted row turns into a pat of butter in a warm pan, and you can have it back until the butter is gone |
 | [Tea steep](#tea-steep-corepresentationcomponentsteasteep) | `teasteep` | `teasteep.warmth` | A warmth slider that is a tea bag: pull it down over the page and amber tea swirls out and warms the whole screen |
+| [Soap drop](#soap-drop-corepresentationcomponentssoapdrop) | `soapdrop` | `soapdrop.controls` | A photo viewer whose controls float on a thin film: touch the photo and a drop of soap opens the film and pushes them all off the screen |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -169,6 +170,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass)
 - [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt)
 - [Tea steep](#tea-steep-corepresentationcomponentsteasteep)
+- [Soap drop](#soap-drop-corepresentationcomponentssoapdrop)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1931,6 +1933,27 @@ The demo, `teasteep.warmth`, is a magazine story about a foggy lake. It tints on
 TeaSteepWarmth(tea, rememberTeaSteepPictures()) {
     Article()
 }
+```
+
+## Soap drop (`core/presentation/components/soapdrop/`)
+
+![](docs/media/soapdrop.controls.gif)
+
+A photo viewer whose buttons and words float on a thin film of dark water over the photo. Touch the photo and a drop of soap lands there: the film opens from that point in a soap-coloured ring and pushes every control off the screen. Touch again and the water closes, and they drift home.
+
+- **Where you touch matters.** The ring starts under your finger, and each piece leaves when the ring reaches it: light words quickly, heavy buttons behind them.
+- **Turn it round at any time.** Touch again halfway and everything goes back from where it is. Up to three drops can be open at once.
+- **Real water under it.** A small wave grid carries the wakes of moving pieces and the dip of a pressed button.
+- **Buttons work on their way home.** They take a touch where they are drawn, not where they will land.
+- **No shader.** Textured meshes with a colour at every corner, the same on every Android version and on iOS.
+- **Wide and large.** Landscape has its own picture of the lake, with the words on the left and the buttons on the right. With large text the caption goes first, then the title shrinks.
+- **Screen readers and keys.** The photo is one button that says whether the controls are shown, hidden controls leave the focus order, and the focus moves to the photo.
+- **Reduced motion.** The film and the controls fade instead.
+
+The demo, `soapdrop.controls`, is a photo of a mountain lake. Like and Save work; Watch hides and shows the controls.
+
+```kotlin
+SoapDropOverlay(remember { SoapDropState() }, insets = WindowInsets.safeDrawing)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
