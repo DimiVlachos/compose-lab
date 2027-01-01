@@ -6,6 +6,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -253,6 +254,53 @@ class BedsheetSkinTest {
                 }
             }
             sum / (Patch * Patch)
+        }
+    }
+
+    @Test
+    fun aRedrawWithTheClothAsItWasWorksNothingOut() {
+        val sheet = sheetAt()
+        val skin = BedsheetSkin(sheet.cloth)
+        skin.shape(density = 1f)
+        val lit = skin.lit
+        val cast = skin.shadow.version
+
+        skin.shape(density = 1f)
+        assertEquals(lit, skin.lit)
+
+        skin.shape(density = 1f, dent = 1f, dentU = 200f, dentV = 60f)
+        assertTrue(skin.lit > lit)
+        assertEquals(cast, skin.shadow.version)
+
+        sheet.tapHem()
+        sheet.advance(1f / 60)
+        skin.shape(density = 1f)
+        assertTrue(skin.shadow.version > cast)
+    }
+
+    // The light is made anew only around the dent: what is left must be as if all of it was.
+    @Test
+    fun aDentThatMovesAndGoesLeavesNoMark() {
+        val sheet = sheetAt()
+        val kept = BedsheetSkin(sheet.cloth)
+        val one = IntArray(kept.vertices)
+        val other = IntArray(kept.vertices)
+        val dents =
+            listOf(
+                Triple(1f, 200f, 200f),
+                Triple(.6f, 200f, 200f),
+                Triple(1f, 20f, 64f),
+                Triple(.3f, 380f, 430f),
+                Triple(0f, 380f, 430f),
+            )
+        kept.shape(density = 1f)
+        for ((dent, u, v) in dents) {
+            kept.shape(1f, dent, u, v)
+            kept.colours(Lamps, Headroom, one)
+            val fresh = BedsheetSkin(sheet.cloth)
+            fresh.shape(1f, dent, u, v)
+            fresh.colours(Lamps, Headroom, other)
+            assertContentEquals(other, one, "$dent at $u, $v")
         }
     }
 
