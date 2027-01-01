@@ -2768,6 +2768,104 @@ def leafveins_clips(rng, rate):
     clips["leafveins_rustle_bright"] = leafveins_rustle(rng, rate, 3000)
     clips["leafveins_rustle_dull"] = leafveins_rustle(rng, rate, 900)
     return clips
+def sunprint_hiss(rng, rate, duration, f0, f1, gain):
+    """The prototype's hiss: noise through a band-pass gliding from f0 to f1, swelling to gain at 0.4 of the way."""
+    n = seconds(duration, rate)
+    top, low = int(n * 0.4), 0.0001
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for i, x in enumerate(noise(n, rng)):
+        w = 2 * math.pi * f0 * (f1 / f0) ** (i / n) / rate
+        alpha = math.sin(w) / (2 * 0.8)
+        y = (alpha * x - alpha * x2 + 2 * math.cos(w) * y1 - (1 - alpha) * y2) / (1 + alpha)
+        x2, x1, y2, y1 = x1, x, y1, y
+        level = low * (gain / low) ** (i / top) if i < top else gain * (low / gain) ** ((i - top) / (n - top))
+        out.append(y * level)
+    return out
+
+
+def sunprint_water(rng, rate, duration=3.0, seam=0.25):
+    n, over = seconds(duration, rate), seconds(seam, rate)
+    water = lowpass(bandpass(noise(n + over, rng), 1150, 0.5, rate), 2600, rate)
+    loop = water[:n]
+    for i in range(over):
+        t = i / over
+        loop[i] = water[i] * math.sin(t * math.pi / 2) + water[n + i] * math.cos(t * math.pi / 2)
+    return normalise(loop)
+
+
+def sunprint_hum(rate, duration=10.0):
+    """Ten seconds holds a whole number of cycles of all three, so the loop has no seam."""
+    parts = [(196.0, 0.5), (293.7, 0.32), (392.6, 0.2)]
+    return [sum(g * math.sin(2 * math.pi * f * i / rate) for f, g in parts) for i in range(seconds(duration, rate))]
+
+
+def sunprint_clips(rng, rate):
+    """The sun print's sounds at the prototype's own levels; the water and the hum are at full level, for the app to turn down."""
+    brush = sunprint_hiss(rng, rate, 0.55, 900, 1700, 0.035)
+    second = sunprint_hiss(rng, rate, 0.6, 1000, 1500, 0.028)
+    return {
+        "sunprint_brush": (rate, mix(brush, [0.0] * seconds(0.5, rate) + second)),
+        "sunprint_lift": (rate, sunprint_hiss(rng, rate, 0.6, 500, 1100, 0.02)),
+        "sunprint_pick": (rate, sunprint_hiss(rng, rate, 0.07, 1900, 1400, 0.025)),
+        "sunprint_drop": (rate, sunprint_hiss(rng, rate, 0.10, 1200, 700, 0.02)),
+        "sunprint_water": (rate, sunprint_water(rng, rate)),
+        # At 8000 Hz: nothing in the hum is over 400 Hz, and its ten seconds stay small.
+        "sunprint_hum": (8000, sunprint_hum(8000)),
+    }
+
+
+# ---------- Pepper's ghost ----------
+# A chair that stands in a room as a reflection: the prototype's snd() and its slide noise.
+
+
+def ghost_tone(rate, f, gain, dur, attack=0.008):
+    """The prototype's tone(): a sine rising exponentially to gain over attack, then dying away by dur."""
+    out = []
+    for i in range(seconds(dur + 0.03, rate)):
+        t = i / rate
+        if t < attack:
+            env = 0.0001 * (gain / 0.0001) ** (t / attack)
+        elif t < dur:
+            env = gain * (0.0001 / gain) ** ((t - attack) / (dur - attack))
+        else:
+            env = 0.0
+        out.append(math.sin(2 * math.pi * f * t) * env)
+    return out
+
+
+def ghost_slide(rng, rate):
+    """The chair dragged over the floor, looped: the app sets its volume by the chair's speed."""
+    n, x = seconds(1.4, rate), seconds(0.2, rate)
+    raw = bandpass(noise(n + x, rng), 420, 0.7, rate)
+    loop = raw[:n]
+    for i in range(x):
+        a = i / x
+        loop[i] = loop[i] * math.sqrt(a) + raw[n + i] * math.sqrt(1 - a)
+    return normalise(loop, 0.16)
+
+
+def ghost_clips(rng, rate):
+    """The page's clips, from the prototype's snd('grab'|'ting'|'ting2'|'set'|'flat'|'thud'|'brush')."""
+    def hiss(f0, f1, gain, dur):
+        return lantern_air(rng, rate, "bandpass", f0, f1, gain, dur * 0.4, dur, 0.8)
+
+    def tones(*parts):
+        return band_mix(*((1.0, ghost_tone(rate, *part)) for part in parts))
+
+    clips = {
+        "ghost_grab": (hiss(3200, 2200, 0.012, 0.09), 0.1),
+        "ghost_ting": (tones((1568, 0.012, 1.6), (2489, 0.006, 1.1), (3951, 0.003, 0.6)), 0.2),
+        "ghost_ting_low": (tones((1319, 0.009, 1.2), (2093, 0.004, 0.8)), 0.16),
+        "ghost_set": (tones((220, 0.022, 1.2, 0.12), (330, 0.014, 1.2, 0.16), (440, 0.007, 0.9, 0.2)), 0.26),
+        "ghost_flat": (band_mix((1.0, ghost_tone(rate, 150, 0.04, 0.14)), (1.0, hiss(900, 500, 0.02, 0.12))), 0.24),
+        "ghost_thud": (band_mix((1.0, ghost_tone(rate, 96, 0.06, 0.16)), (1.0, hiss(500, 300, 0.018, 0.07))), 0.3),
+        "ghost_brush": (hiss(1500, 3000, 0.016, 0.7), 0.16),
+    }
+    out = {name: soft_finish(soft_room(soft_tilt(clip, rate, 4200), rate, 0.08), rate, peak, 0.002, 0.02)
+           for name, (clip, peak) in clips.items()}
+    # A loop has no room and no faded ends.
+    out["ghost_slide"] = ghost_slide(rng, rate)
+    return out
 # ---------- Punched calendar repeat ----------
 
 
@@ -3001,6 +3099,12 @@ def main():
     # At 22050 Hz: the highest band, the bright rustle's, sits around 3 kHz.
     for name, clip in leafveins_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
+    # At 22050 Hz: the highest partial, the ting's third, sits at 4 kHz.
+    for name, clip in ghost_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the pick's, sits under 2 kHz.
+    for name, (rate, clip) in sunprint_clips(random.Random(1231), soft).items():
+        write(name, clip, rate)
     # At 22050 Hz: the highest band, the tick's, sits at 4.2 kHz.
     for name, clip in calendar_clips(random.Random(1231), soft).items():
         write(name, clip, soft)

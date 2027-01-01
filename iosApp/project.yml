@@ -14,6 +14,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen: {}
+        # The share sheet offers Save Image for the sun print's picture.
+        NSPhotoLibraryAddUsageDescription: Lets you save a picture you share to your photo library.
         # Landscape too, so a landscape demo (book.turn) can ask the scene to turn.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -26,8 +28,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         # Matches app-versionName in gradle/libs.versions.toml.
-        MARKETING_VERSION: "0.6.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "0.7.0"
+        CURRENT_PROJECT_VERSION: "7"
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
         OTHER_LDFLAGS: $(inherited) -framework ComposeApp
