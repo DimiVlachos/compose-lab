@@ -293,6 +293,7 @@ private fun ButterStage(
             containsControls = true,
         ) ?: LifeMs
     val sound by rememberUpdatedState(onSound)
+    val touched by rememberUpdatedState(onTouch)
     SideEffect { state.lifeSeconds = max(LifeMs, life) / 1000f }
     DisposableEffect(state, text) {
         fun say(words: String, row: ButterRow) {
@@ -409,7 +410,7 @@ private fun ButterStage(
         }
 
         Box(
-            Modifier.fillMaxSize().pointerInput(state) { butterGesture(state, onTouch) },
+            Modifier.fillMaxSize().pointerInput(state) { butterGesture(state) { touched() } },
         ) {
             Canvas(Modifier.fillMaxSize()) { with(painter) { draw(state, kit) } }
             ButterHeading(state, text.words, texts, layout)

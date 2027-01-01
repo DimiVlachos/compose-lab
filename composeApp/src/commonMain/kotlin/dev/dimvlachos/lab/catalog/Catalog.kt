@@ -4,6 +4,7 @@ import dev.dimvlachos.lab.amberpindemo.AmberPinDemos
 import dev.dimvlachos.lab.birdcagedemo.BirdcageDemos
 import dev.dimvlachos.lab.bookdemo.BookDemos
 import dev.dimvlachos.lab.bookshelfdemo.BookshelfDemos
+import dev.dimvlachos.lab.buttermeltdemo.ButterMeltDemos
 import dev.dimvlachos.lab.cardfiledemo.CardFileDemos
 import dev.dimvlachos.lab.charcoalrubbingdemo.CharcoalRubbingDemos
 import dev.dimvlachos.lab.cloudsteamdemo.CloudSteamDemos
@@ -147,7 +148,8 @@ internal object Catalog {
                     KnittedWoolDemos.all +
                     SinkPlugDemos.all +
                     FridgeDoorDemos.all +
-                    WaterGlassDemos.all)
+                    WaterGlassDemos.all +
+                    ButterMeltDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }
