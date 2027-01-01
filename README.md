@@ -94,6 +94,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt) | `buttermelt` | `buttermelt.undo` | Undo that melts: a deleted row turns into a pat of butter in a warm pan, and you can have it back until the butter is gone |
 | [Tea steep](#tea-steep-corepresentationcomponentsteasteep) | `teasteep` | `teasteep.warmth` | A warmth slider that is a tea bag: pull it down over the page and amber tea swirls out and warms the whole screen |
 | [Soap drop](#soap-drop-corepresentationcomponentssoapdrop) | `soapdrop` | `soapdrop.controls` | A photo viewer whose controls float on a thin film: touch the photo and a drop of soap opens the film and pushes them all off the screen |
+| [Puffer nylon](#puffer-nylon-corepresentationcomponentspuffernylon) | `puffernylon` | `puffernylon.player` | A music player sewn from a down jacket: every control is a stuffed chamber that dents and creases under your finger and fills up again |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -173,6 +174,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt)
 - [Tea steep](#tea-steep-corepresentationcomponentsteasteep)
 - [Soap drop](#soap-drop-corepresentationcomponentssoapdrop)
+- [Puffer nylon](#puffer-nylon-corepresentationcomponentspuffernylon)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1982,6 +1984,32 @@ The demo, `soapdrop.controls`, is a photo of a mountain lake. Like and Save work
 
 ```kotlin
 SoapDropOverlay(remember { SoapDropState() }, insets = WindowInsets.safeDrawing)
+```
+
+## Puffer nylon (`core/presentation/components/puffernylon/`)
+
+![](docs/media/puffernylon.player.gif)
+
+A music player sewn from a down jacket. Every control is a chamber of air between stitched seams. Press one and the nylon dents and creases towards your finger while the chambers around it swell; let go and it fills up again. Triangle and bars are the same eighteen stitches, pulled into place.
+
+- **Creases follow your finger.** Swipe over the sewn sun and hills: the cloth wrinkles along the way, and the oldest creases smooth out first.
+- **Volume is air.** The row fills one chamber after another, and the last one only as far as the volume reaches.
+- **A new song is a new dye.** It crosses the cover as a wave while the name slides through the woven label.
+- **No shader.** The jacket is lit once on worker threads and blended by pressure; only the cloth you touch is lit again. The same on every Android version and on iOS.
+- **It never falls behind.** The time a phone needs for a patch of cloth decides how many are lit per frame.
+- **Quiet when still.** Paused and smoothed out, nothing is drawn.
+- **Wide and large.** In landscape the cover lies left and the controls right; large text takes its room from the cover.
+- **Screen readers and keys.** Every chamber has its name and state, the song position and the volume are sliders, and the keys press the cloth too.
+- **Reduced motion.** No springs, no breathing and no wave: dents and colours change in place.
+
+The demo, `puffernylon.player`, has three invented songs. Its finger plays one, turns the volume up and back, strokes the cover and pauses.
+
+```kotlin
+PufferPlayer(
+    state = remember { PufferPlayerState() },
+    onSound = { sound -> play(sound) },
+    onNote = { high, rate, volume -> playNote(high, rate, volume) },
+)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)

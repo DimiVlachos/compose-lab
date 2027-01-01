@@ -51,6 +51,7 @@ import dev.dimvlachos.lab.resources.demo_pianoroll
 import dev.dimvlachos.lab.resources.demo_pigeonhole
 import dev.dimvlachos.lab.resources.demo_pinholeroom
 import dev.dimvlachos.lab.resources.demo_popup
+import dev.dimvlachos.lab.resources.demo_puffernylon
 import dev.dimvlachos.lab.resources.demo_pull_cord
 import dev.dimvlachos.lab.resources.demo_punchedcalendar
 import dev.dimvlachos.lab.resources.demo_ribbedglass
@@ -165,6 +166,7 @@ class CatalogTest {
                 "buttermelt.undo",
                 "teasteep.warmth",
                 "soapdrop.controls",
+                "puffernylon.player",
             ),
             Catalog.demos.map { it.id },
         )
@@ -242,6 +244,7 @@ class CatalogTest {
                 Res.string.demo_buttermelt,
                 Res.string.demo_teasteep,
                 Res.string.demo_soapdrop,
+                Res.string.demo_puffernylon,
             ),
             Catalog.demos.map { it.title },
         )
@@ -371,6 +374,7 @@ class CatalogTest {
                 "buttermelt.undo",
                 "teasteep.warmth",
                 "soapdrop.controls",
+                "puffernylon.player",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )
