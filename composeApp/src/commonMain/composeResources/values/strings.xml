@@ -1978,4 +1978,6 @@
     <string name="waterglass_continue">Continue</string>
     <string name="waterglass_held">Held for 10 minutes</string>
     <string name="waterglass_held_said">Fare held for 10 minutes.</string>
+    <string name="bedsheet_open">Reserve your stay, $186 a night</string>
+    <string name="bedsheet_close">Close the reservation sheet</string>
 </resources>

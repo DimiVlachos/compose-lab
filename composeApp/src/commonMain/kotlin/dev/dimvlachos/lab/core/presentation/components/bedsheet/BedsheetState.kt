@@ -36,7 +36,7 @@ internal class SheetPlace(
     val shut: Float,
 ) {
     val sheetWidth: Float
-        get() = min(width - 2 * Inset, Widest)
+        get() = widthOn(width)
 
     val left: Float
         get() = (width - sheetWidth) / 2
@@ -53,6 +53,10 @@ internal class SheetPlace(
             shut == other.shut
 
     override fun hashCode(): Int = listOf(width, height, cuff, open, shut).hashCode()
+
+    companion object {
+        fun widthOn(width: Float): Float = min(width - 2 * Inset, Widest)
+    }
 }
 
 internal const val SheetSlop = 5f
