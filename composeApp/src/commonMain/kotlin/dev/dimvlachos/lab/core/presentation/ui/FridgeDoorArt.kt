@@ -18,6 +18,7 @@ internal class FridgeDoorColors(
     val interior: Color,
     val void: Color,
     val glow: Color,
+    val mist: Color,
     // How strong the halo at the gap is with the door just ajar, and wide open.
     val haloAjar: Float,
     val haloOpen: Float,
@@ -58,6 +59,7 @@ internal class FridgeDoorColors(
                 interior = Color(0xFFD6DCDF),
                 void = Color(0xFF0A1319),
                 glow = Color(0xFFE8F6FF),
+                mist = Color(0xFFF4FBFF),
                 haloAjar = .9f,
                 haloOpen = .25f,
                 sheen =
@@ -107,6 +109,7 @@ internal class FridgeDoorColors(
                 interior = Color(0xFF3D4D59),
                 void = Color(0xFF04080B),
                 glow = Color(0xFFBEE0F6),
+                mist = Color(0xFFC5E1F4),
                 haloAjar = 1f,
                 haloOpen = .42f,
                 sheen =

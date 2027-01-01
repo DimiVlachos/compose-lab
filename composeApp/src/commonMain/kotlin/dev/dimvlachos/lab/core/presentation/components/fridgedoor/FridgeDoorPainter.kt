@@ -43,10 +43,18 @@ internal interface FridgeDoorPose {
     val pull: Float
     val seal: Float
     val light: Float
+    val mist: Float
+        get() = 0f
+
+    val fall: Float
+        get() = 0f
+
+    val mistTime: Float
+        get() = 0f
 }
 
 private const val CornerSize = 11f
-private const val PullShift = 5f
+internal const val PullShift = 5f
 private const val GasketWidth = 20f
 private const val GasketRib = 5f
 private const val CastWidth = 70f

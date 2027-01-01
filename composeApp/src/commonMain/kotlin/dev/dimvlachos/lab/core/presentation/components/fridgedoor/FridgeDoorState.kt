@@ -93,14 +93,13 @@ internal class FridgeDoorState : FridgeDoorPose {
     override var light by mutableFloatStateOf(0f)
         private set
 
-    var mist by mutableFloatStateOf(0f)
+    override var mist by mutableFloatStateOf(0f)
         private set
 
-    // How far down the gap the cold has fallen.
-    var fall by mutableFloatStateOf(0f)
+    override var fall by mutableFloatStateOf(0f)
         private set
 
-    var mistTime by mutableFloatStateOf(0f)
+    override var mistTime by mutableFloatStateOf(0f)
         private set
 
     var stuck by mutableStateOf(true)
