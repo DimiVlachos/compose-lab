@@ -90,6 +90,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Sink plug](#sink-plug-corepresentationcomponentssinkplug) | `sinkplug` | `sinkplug.clear` | A search field that is a shallow porcelain basin: the letters float, and pulling the plug sends the words round the drain and down |
 | [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor) | `fridgedoor` | `fridgedoor.menu` | A navigation drawer behind a fridge door: pull the page open on its seal and the menu is five jars on lit glass shelves, in cold mist |
 | [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass) | `waterglass` | `waterglass.swap` | A route with its own swap button: slide a glass of water across the two cities and the water turns the trip around |
+| [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt) | `buttermelt` | `buttermelt.undo` | Undo that melts: a deleted row turns into a pat of butter in a warm pan, and you can have it back until the butter is gone |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -165,6 +166,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Sink plug](#sink-plug-corepresentationcomponentssinkplug)
 - [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor)
 - [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass)
+- [Butter melt](#butter-melt-corepresentationcomponentsbuttermelt)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1881,6 +1883,29 @@ The demo, `waterglass.swap`, looks for a flight from Boston to Denver. Its finge
 ```kotlin
 val glass = remember { WaterGlassState() }
 WaterGlassRoute(glass, boston, denver, glassPlan(width, height), wide = false)
+```
+
+## Butter melt (`core/presentation/components/buttermelt/`)
+
+![](docs/media/buttermelt.undo.gif)
+
+A delete whose time to undo is a pat of butter. Swipe a recipe away and its row thickens into butter, drops into a warm cast-iron pan and starts to melt with the recipe's name pressed into it. Undo works until the butter is gone: you see how long is left instead of guessing.
+
+- **The row becomes the butter.** The swipe changes the row's own shape under your finger, so nothing is swapped halfway. Let go early and it is a row again.
+- **The melt is the clock.** The pat slumps, a pool spreads under it, and at the end a thin film dries away. Undo sets the butter and throws it back into its place in the list.
+- **Hold to wait.** A finger on the butter stops the melting; a tap on it undoes.
+- **One pan.** Delete another while the first melts and the first is gone for good; the new one takes the pan.
+- **No shader.** Lit meshes over pictures made once at opening, the same on every Android version and on iOS.
+- **Made for deletions you care about.** The pan takes more room than a snackbar, so it suits a recipe, not an inbox.
+- **Wide and large.** In landscape the list stands on the left and the pan on the right; large text makes taller rows.
+- **Screen readers and keys.** Every row has a Delete action and answers the Delete key, what happens is announced, and the time to undo follows the system's setting for how long messages stay.
+- **Reduced motion.** The pat fades into the pan and melts without bubbles or sizzle.
+
+The demo, `buttermelt.undo`, is a list of ten family recipes. Its finger swipes the cornbread away, waits for half of it to melt, and takes it back.
+
+```kotlin
+val list = remember { ButterMeltState(recipes) }
+ButterMeltList(list, rememberButterMeltText(list.rows.size), ButterMeltColors.Light)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
