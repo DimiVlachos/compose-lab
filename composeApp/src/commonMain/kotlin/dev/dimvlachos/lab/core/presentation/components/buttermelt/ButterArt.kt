@@ -1,5 +1,9 @@
 package dev.dimvlachos.lab.core.presentation.components.buttermelt
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import co.touchlab.kermit.Logger
 import dev.dimvlachos.lab.core.presentation.canvas2d.freeze
@@ -55,10 +59,12 @@ internal suspend fun loadButterPan(dark: Boolean): ImageBitmap {
     val name = if (dark) "dark" else "light"
     return Res.readBytes("files/buttermelt/pan_$name.webp").decodeToImageBitmap().also {
         it.freeze()
+        it.prepareToDraw()
     }
 }
 
-private fun picture(size: Int, pixels: IntArray) = imageBitmapOf(pixels, size, size)
+private fun picture(size: Int, pixels: IntArray) =
+    imageBitmapOf(pixels, size, size).also { it.prepareToDraw() }
 
 private inline fun pixels(size: Int, at: (x: Int, y: Int) -> Int): IntArray {
     val out = IntArray(size * size)
@@ -233,3 +239,32 @@ internal fun butterBubblePixels(): IntArray =
         }
         argb(alpha, channel(.9f, 1f), channel(.76f, .96f), channel(.41f, .85f))
     }
+
+// The pictures that depend on nothing on the stage, kept while the list is composed again.
+@Stable
+internal class ButterMeltKept {
+    var art: ButterArt? = null
+    val pans = arrayOfNulls<ImageBitmap>(2)
+}
+
+// Watch starts the demo afresh: these are kept, so the pan does not vanish and bake again, and are
+// let go on leaving.
+private object KeptButter {
+    class Run(val kept: ButterMeltKept, val number: Int)
+
+    private var kept: ButterMeltKept? = null
+    private var runs = 0
+
+    fun take(): Run = Run(kept ?: ButterMeltKept().also { kept = it }, ++runs)
+
+    fun release(run: Run) {
+        if (run.number == runs) kept = null
+    }
+}
+
+@Composable
+internal fun rememberButterMeltKept(): ButterMeltKept {
+    val run = remember { KeptButter.take() }
+    DisposableEffect(run) { onDispose { KeptButter.release(run) } }
+    return run.kept
+}

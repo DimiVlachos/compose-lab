@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.dimvlachos.lab.buttermeltdemo.ButterMeltRecipes
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.ButterKit
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.ButterLayout
+import dev.dimvlachos.lab.core.presentation.components.buttermelt.ButterMeltList
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.ButterMeltState
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.ButterPainter
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.ButterPhase
@@ -25,13 +26,14 @@ import dev.dimvlachos.lab.core.presentation.components.buttermelt.butterShootRow
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.butterTexts
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.loadButterPan
 import dev.dimvlachos.lab.core.presentation.components.buttermelt.rememberButterFonts
+import dev.dimvlachos.lab.core.presentation.components.buttermelt.rememberButterMeltText
 import dev.dimvlachos.lab.core.presentation.components.geode.GeodePreviewFiles
 import dev.dimvlachos.lab.core.presentation.ui.ButterMeltColors
 import dev.dimvlachos.lab.core.presentation.ui.isWideStage
 import dev.dimvlachos.lab.resources.Res
-import dev.dimvlachos.lab.resources.buttermelt_deleted
 import dev.dimvlachos.lab.resources.buttermelt_paused
 import dev.dimvlachos.lab.resources.buttermelt_saved
+import dev.dimvlachos.lab.resources.buttermelt_status_deleted
 import dev.dimvlachos.lab.resources.buttermelt_title
 import dev.dimvlachos.lab.resources.buttermelt_undo
 import kotlinx.coroutines.runBlocking
@@ -118,7 +120,7 @@ private fun Stage(pose: Pose, dark: Boolean) {
             stringResource(Res.string.buttermelt_title),
             List(ButterMeltRecipes.size + 1) { stringResource(Res.string.buttermelt_saved, it) },
             stringResource(Res.string.buttermelt_undo),
-            stringResource(Res.string.buttermelt_deleted),
+            stringResource(Res.string.buttermelt_status_deleted),
             stringResource(Res.string.buttermelt_paused),
         )
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -246,3 +248,36 @@ private fun WideFallingDarkPreview() = Stage(Pose.Falling, dark = true)
 @Preview(widthDp = WideWidth, heightDp = WideHeight)
 @Composable
 private fun WideHalfLightPreview() = Stage(Pose.Half, dark = false)
+
+// The list's own two states that no posed stage shows.
+@Composable
+private fun WholeList(dark: Boolean, emptied: Boolean) {
+    val state = remember {
+        ButterMeltState(ButterMeltRecipes).apply {
+            if (emptied) rows.forEach { it.gone = true }
+        }
+    }
+    ButterMeltList(
+        state,
+        rememberButterMeltText(ButterMeltRecipes.size),
+        if (dark) ButterMeltColors.Dark else ButterMeltColors.Light,
+        Modifier.fillMaxSize(),
+        reducedMotion = false,
+    )
+}
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun EmptyLightPreview() = WholeList(dark = false, emptied = true)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight)
+@Composable
+private fun EmptyDarkPreview() = WholeList(dark = true, emptied = true)
+
+@Preview(widthDp = PreviewWidth, heightDp = PreviewHeight, fontScale = 2f)
+@Composable
+private fun LargeTextPreview() = WholeList(dark = false, emptied = false)
+
+@Preview(widthDp = WideWidth, heightDp = WideHeight, fontScale = 2f)
+@Composable
+private fun WideLargeTextPreview() = WholeList(dark = true, emptied = false)

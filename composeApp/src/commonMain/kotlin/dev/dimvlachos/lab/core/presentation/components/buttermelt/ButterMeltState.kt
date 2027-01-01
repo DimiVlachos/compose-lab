@@ -128,7 +128,7 @@ internal class ButterLayout(
     val rowCentre = rowLeft + rowWidth / 2
     val panWidth = min((if (wide) width / 2 else width) - 24f, 372f)
     val panLeft = if (wide) width * .75f - panWidth / 2 else (width - panWidth) / 2
-    val panRest = height - 82f
+    val panRest = height - bottomInset - 82f
     val panDrop = 162f + bottomInset
     // Where the pat lies in the pan, moved left only where it would reach under Undo.
     val patX = panLeft + min(122f, panWidth - 98f - 91f - 6f)
@@ -567,7 +567,7 @@ internal class ButterMeltState(recipes: List<Recipe>) {
     private fun revealed(row: ButterRow, l: ButterLayout): Float? {
         val top = l.listTop + slot(row, l)
         val covered = !l.wide && (undoable != null || pan > .5f)
-        val foot = if (covered) l.panRest - PanHalfHeight else l.height
+        val foot = if (covered) l.panRest - PanHalfHeight else l.height - l.bottomInset
         val target =
             when {
                 top - scroll < l.listTop -> top - l.listTop
@@ -881,7 +881,7 @@ internal class ButterMeltState(recipes: List<Recipe>) {
     }
 
     private fun scrollLimit(l: ButterLayout, height: Float) =
-        max(0f, l.listTop + height + l.bottomRoom - l.height)
+        max(0f, l.listTop + height + l.bottomRoom + l.bottomInset - l.height)
 
     private fun slot(row: ButterRow, l: ButterLayout): Float {
         var n = 0

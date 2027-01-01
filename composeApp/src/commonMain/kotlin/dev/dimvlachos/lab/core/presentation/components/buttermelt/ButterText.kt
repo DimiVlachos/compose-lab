@@ -262,15 +262,14 @@ internal fun butterFinishRow(shot: ButterRowShot): ButterRowArt {
     // The prototype's blur and dent were drawn for three pixels to the dp.
     val radius = max(1, (2 * shot.density / 3).roundToInt())
     val soft = blurred(blurred(alpha, width, height, radius), width, height, radius)
+    // Sent to the screen ahead, so the first frame that shows them waits for nothing.
+    fun sent(pixels: IntArray) = imageBitmapOf(pixels, width, height).also { it.prepareToDraw() }
+    shot.small.prepareToDraw()
     return ButterRowArt(
         shot.name,
-        imageBitmapOf(mask(alpha), width, height),
-        imageBitmapOf(mask(soft), width, height),
-        imageBitmapOf(
-            dented(soft, width, height, max(1, (shot.density * 2 / 3).roundToInt())),
-            width,
-            height,
-        ),
+        sent(mask(alpha)),
+        sent(mask(soft)),
+        sent(dented(soft, width, height, max(1, (shot.density * 2 / 3).roundToInt()))),
         shot.small,
     )
 }

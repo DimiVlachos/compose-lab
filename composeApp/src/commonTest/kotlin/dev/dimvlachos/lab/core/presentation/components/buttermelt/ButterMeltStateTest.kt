@@ -514,6 +514,18 @@ class ButterMeltStateTest {
     }
 
     @Test
+    fun aFocusedRowComesAboveTheNavigationBar() {
+        val state = ButterMeltState(butterRecipes())
+        state.arrange(ButterLayout(780f, 270f, density = 2f, bottomInset = 48f))
+
+        state.focusChanged(state.rows[5], true)
+        repeat(180) { state.step(Frame) }
+
+        val bottom = state.rowTop(state.rows[5]) + 62f
+        assertTrue(bottom <= 270f - 48f, "$bottom")
+    }
+
+    @Test
     fun withReducedMotionThePatIsInThePanAtOnce() {
         val bench = Bench(reduced = true)
         bench.state.delete(bench.rows[1])
@@ -544,5 +556,16 @@ class ButterMeltStateTest {
 
         val bottom = bench.state.rowTop(bench.rows[9]) + 62f
         assertTrue(bottom <= bench.layout.panRest - 66f, "$bottom")
+    }
+
+    @Test
+    fun aBottomInsetLiftsThePanAndTheListScrollsClearOfIt() {
+        val state = ButterMeltState(butterRecipes())
+        state.arrange(ButterLayout(360f, 690f, density = 2f, bottomInset = 24f))
+
+        assertEquals(690f - 24f - 82f, checkNotNull(state.layout).panRest)
+        state.scrollBy(10_000f)
+        val bottom = state.rowTop(state.rows.last()) + 62f
+        assertEquals(690f - 24f - 164f, bottom, .5f)
     }
 }
