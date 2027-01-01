@@ -85,6 +85,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint) | `sunprint` | `sunprint.share` | Share chat messages as a blue print: lay them on coated paper, drag the sun across the sky, pour water over it, and what they covered washes white on blue |
 | [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar) | `punchedcalendar` | `punchedcalendar.repeat` | An event's repeat setting as a January page on a light box: fold the month into one week, punch a day through every layer, open it and the holes are the dates |
 | [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode) | `geode` | `geode.album` | A private album behind a plain creek pebble on the cover grid: draw a thumb along its hairline and it splits into a geode with the photos inside its crystals |
+| [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass) | `ribbedglass` | `ribbedglass.bars` | A photo app whose top bar, tab bar and options door are cut from reeded glass: the photos break into ribbons of color as they scroll under it |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -155,6 +156,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Sun print share image](#sun-print-share-image-corepresentationcomponentssunprint)
 - [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar)
 - [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode)
+- [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1759,6 +1761,27 @@ The demo, `geode.album`, is six albums with made-up photos from around the Unite
 
 ```kotlin
 GeodeAlbums(albums, pebble = "Creek bed", photos, unlock = { true }, modifier = Modifier.fillMaxSize())
+```
+
+## Ribbed glass bars (`core/presentation/components/ribbedglass/`)
+
+![](docs/media/ribbedglass.bars.gif)
+
+A photo app whose top bar, tab bar and options door are cut from reeded glass. Each rib is a small lens, so the photos break into ribbons of color as they scroll underneath. The glass melts smooth around the selected tab: drag that clear spot along the bar and the pages follow. Tap a photo's three dots, or hold the photo, and a glass door slides in with its options; hold a finger on the door and a window melts open under it, showing the photo behind.
+
+- **Photos behind the labels, never words.** Names and places under the bars are left out of what the glass bends, so a label never sits on another line of text. Look through a melted window and they are there.
+- **Readable on any photo.** The glass keeps its brightness within limits, light in the light theme and dark in the dark one.
+- **A real lens.** On Android 13 and later and on iOS a shader bends the live page, with highlights along the ribs, a scalloped edge and a striped shadow. Older Android draws each rib as its own flipped strip of the photo.
+- **Springs.** The pages, the clear spot, the door and the window are critically damped springs, so catching any of them halfway never jumps.
+- **Still when it rests.** Nothing redraws until something moves.
+- **Wide and large.** Landscape shows Home in two columns with a small tab bar at the left and the door at the right. Bars and rows grow with the text size, and the door's list scrolls when it doesn't fit.
+- **Screen readers and keys.** Tabs, photos, hearts, the door and its rows are controls of their own, and back closes the door.
+- **Reduced motion.** Pages and the door change in one step.
+
+The demo, `ribbedglass.bars`, is six made-up photos from around the United States. Its script scrolls, drags the clear spot to Saved and back, opens the door, melts a window in it and pushes it shut.
+
+```kotlin
+RibbedGlassApp(photos, modifier = Modifier.fillMaxSize())
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
