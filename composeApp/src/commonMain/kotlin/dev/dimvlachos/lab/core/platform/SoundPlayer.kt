@@ -325,7 +325,12 @@ internal enum class Sound(val file: String) {
     // Knitted wool controls.
     KnittedWoolPress("knittedwool_press"),
     KnittedWoolNeedles("knittedwool_needles"),
-    KnittedWoolWave("knittedwool_wave");
+    KnittedWoolWave("knittedwool_wave"),
+    SinkPlugPop("sinkplug_pop"),
+    SinkPlugSeat("sinkplug_seat"),
+    SinkPlugDrop("sinkplug_drop"),
+    SinkPlugGurgle("sinkplug_gurgle"),
+    SinkPlugRun("sinkplug_run");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

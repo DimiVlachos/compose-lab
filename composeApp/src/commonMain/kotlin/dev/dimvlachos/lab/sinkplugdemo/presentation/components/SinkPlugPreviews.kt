@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -36,6 +37,7 @@ import dev.dimvlachos.lab.resources.Res
 import dev.dimvlachos.lab.resources.instrument_sans_bold
 import dev.dimvlachos.lab.resources.instrument_sans_medium
 import dev.dimvlachos.lab.resources.sinkplug_placeholder
+import dev.dimvlachos.lab.sinkplugdemo.PaintColors
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringResource
 
@@ -154,3 +156,22 @@ private fun SinkPlugLightPreview() = SinkPlugBoard(SinkPlugColors.Light)
 @Preview(widthDp = 411, heightDp = 480)
 @Composable
 private fun SinkPlugDarkPreview() = SinkPlugBoard(SinkPlugColors.Dark)
+
+@Preview(widthDp = 411, heightDp = 430)
+@Composable
+private fun PaintResultsLightPreview() = PaintResultsBoard(SinkPlugColors.Light)
+
+@Preview(widthDp = 411, heightDp = 430)
+@Composable
+private fun PaintResultsDarkPreview() = PaintResultsBoard(SinkPlugColors.Dark)
+
+@Composable
+private fun PaintResultsBoard(colors: SinkPlugColors) {
+    val matching = remember { mutableStateOf(PaintColors.matching(SearchAtFirst)) }
+    PaintResults(
+        matching,
+        colors,
+        reducedMotion = true,
+        Modifier.fillMaxSize().background(colors.screen),
+    )
+}

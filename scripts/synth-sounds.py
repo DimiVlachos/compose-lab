@@ -2993,6 +2993,44 @@ def knittedwool_clips(rng, rate):
     return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
 
 
+def sinkplug_tone(rate, f0, f1, dur, gain):
+    """The prototype's tone(): a sine sliding from f0 to f1, under its gain ramp."""
+    n = seconds(dur, rate)
+    phase, out = 0.0, []
+    for i, level in enumerate(geode_env(n, rate, gain, 0.008, dur)):
+        phase += 2 * math.pi * f0 * (f1 / f0) ** (i / n) / rate
+        out.append(math.sin(phase) * level)
+    return out
+
+
+def sinkplug_run(rng, rate, duration=1.5, seam=0.2):
+    """Water running down the drain: a narrow band of noise, its end folded into its start."""
+    n, over = seconds(duration, rate), seconds(seam, rate)
+    water = bandpass(noise(n + over, rng), 780, 2.4, rate)
+    loop = water[:n]
+    for i in range(over):
+        t = i / over
+        loop[i] = water[i] * math.sin(t * math.pi / 2) + water[n + i] * math.cos(t * math.pi / 2)
+    return normalise(loop, 0.28)
+
+
+def sinkplug_clips(rng, rate):
+    """The plug's sounds, from the prototype's snd(): the pop as it comes out, the seat as it goes
+    home, a drop for a typed letter, and the gurgle of the last water."""
+    tone = lambda *args: sinkplug_tone(rate, *args)
+    clips = {
+        "sinkplug_pop": (geode_parts(rate, [(0, tone(190, 520, 0.09, 0.06)), (0.03, tone(3100, 2500, 0.05, 0.006))]), 0.3),
+        "sinkplug_seat": (geode_parts(rate, [(0.1, tone(420, 170, 0.1, 0.05))]), 0.26),
+        "sinkplug_drop": (geode_parts(rate, [(0.14, tone(750, 1250, 0.07, 0.018))]), 0.12),
+        "sinkplug_gurgle": (geode_parts(rate, [
+            (i * 0.075, tone(230 + i * 60, 420 + i * 90, 0.08, 0.035 - i * 0.006)) for i in range(4)
+        ]), 0.24),
+    }
+    out = {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+    out["sinkplug_run"] = sinkplug_run(rng, rate)
+    return out
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3215,6 +3253,9 @@ def main():
         write(name, clip, soft)
     # At 22050 Hz: the highest band, the second needle's, sits at 2.8 kHz.
     for name, clip in knittedwool_clips(random.Random(1231), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest thing in them is the pop's click at 3.1 kHz.
+    for name, clip in sinkplug_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

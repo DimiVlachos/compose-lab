@@ -57,6 +57,7 @@ import dev.dimvlachos.lab.resources.demo_secretmirror
 import dev.dimvlachos.lab.resources.demo_shadowsculpture
 import dev.dimvlachos.lab.resources.demo_shipinbottle
 import dev.dimvlachos.lab.resources.demo_singingglasses
+import dev.dimvlachos.lab.resources.demo_sinkplug
 import dev.dimvlachos.lab.resources.demo_smoke
 import dev.dimvlachos.lab.resources.demo_snowfootprints
 import dev.dimvlachos.lab.resources.demo_snowglobe
@@ -151,6 +152,7 @@ class CatalogTest {
                 "geode.album",
                 "ribbedglass.bars",
                 "knittedwool.controls",
+                "sinkplug.clear",
             ),
             Catalog.demos.map { it.id },
         )
@@ -221,6 +223,7 @@ class CatalogTest {
                 Res.string.demo_geode,
                 Res.string.demo_ribbedglass,
                 Res.string.demo_knittedwool,
+                Res.string.demo_sinkplug,
             ),
             Catalog.demos.map { it.title },
         )
@@ -343,6 +346,7 @@ class CatalogTest {
                 "geode.album",
                 "ribbedglass.bars",
                 "knittedwool.controls",
+                "sinkplug.clear",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

@@ -1945,4 +1945,14 @@
     <string name="sinkplug_emptied">Emptied</string>
     <string name="sinkplug_cleared">Cleared %1$s</string>
     <string name="sinkplug_back">%1$s is back</string>
+    <string name="demo_sinkplug">Sink plug</string>
+    <string name="demo_sinkplug_description">Pull the plug and a search goes down the drain</string>
+    <string name="sinkplug_title">Paint colors</string>
+    <string name="sinkplug_undo">Undo</string>
+    <string name="sinkplug_none">No color by that name</string>
+    <string name="sinkplug_all">All %1$d colors</string>
+    <plurals name="sinkplug_count">
+        <item quantity="one">%1$d color</item>
+        <item quantity="other">%1$d colors</item>
+    </plurals>
 </resources>
