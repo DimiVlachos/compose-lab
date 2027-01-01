@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
+Thirteen components. Ten turn an everyday object into a control: ribbed glass, knitted wool, a sink plug, a fridge door, a glass of water, a bedsheet, melting butter, a tea bag, soap on water and a puffer jacket. With them come a sun print of a chat, a punched calendar page and a pebble that hides an album.
+
 ### Added
 
 - **Sun print share image** (`sunprint`): share chat messages as a sun print. Pick a few, choose Share as image and they fly onto a sheet of coated paper; drag the sun across the sky to expose it, swipe down to pour water over it, and what the bubbles covered washes white on blue. Share sends the print through the system sheet as a PNG with no names on it, and pulling it down brings the chat back. One shader on Android 13 and later and on iOS, baked bitmaps and a mesh below that. Synthesized brush, paper, water and hum sounds; a button for every move, predictive back and announcements for screen readers. Its demo is a chat about a hike.
@@ -166,7 +170,8 @@ The first release: five components, the apps that demo them, and Moodboard.
 - **Moodboard** (`moodboard/`): a Kotlin Multiplatform app that shares data, logic and ViewModels, with a SwiftUI UI on iOS 26 and a Material 3 Expressive UI on Android.
 - Scripted demos for every component, and tools to record them as clips and GIFs.
 
-[Unreleased]: https://github.com/DimiVlachos/compose-lab/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/DimiVlachos/compose-lab/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/DimiVlachos/compose-lab/compare/v0.4.0...v0.5.0
