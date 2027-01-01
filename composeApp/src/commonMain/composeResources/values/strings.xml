@@ -1955,4 +1955,12 @@
         <item quantity="one">%1$d color</item>
         <item quantity="other">%1$d colors</item>
     </plurals>
+    <string name="demo_fridgedoor">Fridge door menu</string>
+    <string name="demo_fridgedoor_description">Pull the page open like a fridge door and pick a jar</string>
+    <string name="fridgedoor_menu">Main menu</string>
+    <string name="fridgedoor_open">Open menu</string>
+    <string name="fridgedoor_close">Close menu</string>
+    <string name="fridgedoor_item">%1$s, %2$s</string>
+    <string name="fridgedoor_said_open">Menu open</string>
+    <string name="fridgedoor_said_closed">Menu closed. %1$s</string>
 </resources>

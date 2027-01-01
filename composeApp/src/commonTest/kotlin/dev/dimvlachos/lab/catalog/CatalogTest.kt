@@ -22,6 +22,7 @@ import dev.dimvlachos.lab.resources.demo_fog
 import dev.dimvlachos.lab.resources.demo_fog_bathroom
 import dev.dimvlachos.lab.resources.demo_fog_reflection
 import dev.dimvlachos.lab.resources.demo_frenchpress
+import dev.dimvlachos.lab.resources.demo_fridgedoor
 import dev.dimvlachos.lab.resources.demo_frostcard
 import dev.dimvlachos.lab.resources.demo_geode
 import dev.dimvlachos.lab.resources.demo_graveundo
@@ -153,6 +154,7 @@ class CatalogTest {
                 "ribbedglass.bars",
                 "knittedwool.controls",
                 "sinkplug.clear",
+                "fridgedoor.menu",
             ),
             Catalog.demos.map { it.id },
         )
@@ -224,6 +226,7 @@ class CatalogTest {
                 Res.string.demo_ribbedglass,
                 Res.string.demo_knittedwool,
                 Res.string.demo_sinkplug,
+                Res.string.demo_fridgedoor,
             ),
             Catalog.demos.map { it.title },
         )
@@ -347,6 +350,7 @@ class CatalogTest {
                 "ribbedglass.bars",
                 "knittedwool.controls",
                 "sinkplug.clear",
+                "fridgedoor.menu",
             ),
             Catalog.entries.filterIsInstance<CatalogEntry.Single>().map { it.demo.id },
         )

@@ -330,7 +330,12 @@ internal enum class Sound(val file: String) {
     SinkPlugSeat("sinkplug_seat"),
     SinkPlugDrop("sinkplug_drop"),
     SinkPlugGurgle("sinkplug_gurgle"),
-    SinkPlugRun("sinkplug_run");
+    SinkPlugRun("sinkplug_run"),
+
+    // Fridge door menu.
+    FridgeDoorGive("fridgedoor_give"),
+    FridgeDoorShut("fridgedoor_shut"),
+    FridgeDoorHum("fridgedoor_hum");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
