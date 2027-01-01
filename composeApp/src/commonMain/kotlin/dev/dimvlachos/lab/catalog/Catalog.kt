@@ -45,6 +45,7 @@ import dev.dimvlachos.lab.pigeonholedemo.PigeonholeDemos
 import dev.dimvlachos.lab.pinholeroomdemo.PinholeRoomDemos
 import dev.dimvlachos.lab.planedemo.PlaneDemos
 import dev.dimvlachos.lab.popupdemo.PopUpDemos
+import dev.dimvlachos.lab.puffernylondemo.PufferNylonDemos
 import dev.dimvlachos.lab.pullcorddemo.PullCordDemos
 import dev.dimvlachos.lab.punchedcalendardemo.PunchedCalendarDemos
 import dev.dimvlachos.lab.resources.Res
@@ -155,7 +156,8 @@ internal object Catalog {
                     BedsheetDemos.all +
                     ButterMeltDemos.all +
                     TeaSteepDemos.all +
-                    SoapDropDemos.all)
+                    SoapDropDemos.all +
+                    PufferNylonDemos.all)
                 .map {
                     CatalogEntry.Single(it)
                 }

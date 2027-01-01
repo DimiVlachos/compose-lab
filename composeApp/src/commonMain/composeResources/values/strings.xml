@@ -2069,6 +2069,8 @@
     <string name="soapdrop_comments">Comments, %1$d</string>
     <string name="soapdrop_save">Save</string>
     <string name="soapdrop_share">Share</string>
+    <string name="demo_puffernylon">Puffer jacket player</string>
+    <string name="demo_puffernylon_description">A music player sewn from a down jacket, with air in every control</string>
     <string name="puffernylon_title">Cold Weather Mix</string>
     <string name="puffernylon_song1_title">First Snow, Duluth</string>
     <string name="puffernylon_song1_artist">Marlow Pines</string>

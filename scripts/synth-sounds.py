@@ -3088,6 +3088,8 @@ def bedsheet_wind(rng, rate, centre):
         w = i / fade
         loop[i] = body[i] * math.sqrt(w) + body[n + i] * math.sqrt(1 - w)
     return normalise(loop, SOFT_PEAK)
+
+
 def buttermelt_note(rate, f0, f1):
     """The prototype's snd(): a sine sliding from f0 to f1 over .16 s, at its level in .015 s and gone by
     .24 s."""
@@ -3187,6 +3189,45 @@ def soapdrop_clips(rng, rate):
     scale = 0.3 / max(abs(x) for x in clips["soapdrop_open"])
     return {name: soft_finish(clip, rate, max(abs(x) for x in clip) * scale, 0.002, 0.02)
             for name, clip in clips.items()}
+
+
+# ---------- Puffer jacket player ----------
+
+def puffernylon_hiss(rng, rate, dur, f0, f1, gain):
+    """The prototype's rustle: grainy noise through a band-pass that glides from f0 to f1, loudest a quarter
+    of the way in."""
+    n = seconds(dur, rate)
+    out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
+    for i in range(n):
+        x = rng.uniform(-1.0, 1.0) * (0.35 + 0.65 * rng.random() ** 3)
+        w = 2 * math.pi * f0 * (f1 / f0) ** (i / n) / rate
+        alpha = math.sin(w) / (2 * 0.7)
+        y = (alpha * (x - x2) + 2 * math.cos(w) * y1 - (1 - alpha) * y2) / (1 + alpha)
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
+    return mul(out, geode_env(n, rate, gain, dur * 0.25, dur))
+
+
+def puffernylon_note(rate, freq):
+    """One note of the prototype's tune, a triangle wave that the player plays faster or slower."""
+    n = seconds(1.1, rate)
+    wave_ = [2 / math.pi * math.asin(math.sin(2 * math.pi * freq * i / rate)) for i in range(n)]
+    return mul(wave_, geode_env(n, rate, 0.5, 0.02, 1.1))
+
+
+def puffernylon_clips(rng, rate):
+    """The jacket's sounds, from the prototype's snd() and music(): a press, the air coming back, the wave of a
+    skip, the rustle of play and pause, and a low and a high note for the tune."""
+    hiss = lambda *args: puffernylon_hiss(rng, rate, *args)
+    clips = {
+        "puffernylon_press": (hiss(0.16, 2600, 900, 0.05), 0.3),
+        "puffernylon_refill": (hiss(0.9, 500, 1500, 0.016), 0.1),
+        "puffernylon_wave": (hiss(1.0, 700, 2400, 0.03), 0.2),
+        "puffernylon_rustle": (hiss(0.3, 3200, 2000, 0.02), 0.14),
+        "puffernylon_note_low": (puffernylon_note(rate, 220), 0.5),
+        "puffernylon_note_high": (puffernylon_note(rate, 440), 0.5),
+    }
+    return {name: soft_finish(clip, rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
 
 
 def main():
@@ -3432,6 +3473,9 @@ def main():
     for name, clip in teasteep_clips(random.Random(3141), soft).items():
         write(name, clip, soft)
     for name, clip in soapdrop_clips(random.Random(104), soft).items():
+        write(name, clip, soft)
+    # At 22050 Hz: the highest band, the rustle's, starts at 3.2 kHz.
+    for name, clip in puffernylon_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
 
 

@@ -360,7 +360,15 @@ internal enum class Sound(val file: String) {
     // Soap drop.
     SoapDropOpen("soapdrop_open"),
     SoapDropClose("soapdrop_close"),
-    SoapDropPlip("soapdrop_plip");
+    SoapDropPlip("soapdrop_plip"),
+
+    // Puffer jacket player.
+    PufferPress("puffernylon_press"),
+    PufferRefill("puffernylon_refill"),
+    PufferWave("puffernylon_wave"),
+    PufferRustle("puffernylon_rustle"),
+    PufferNoteLow("puffernylon_note_low"),
+    PufferNoteHigh("puffernylon_note_high");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String
