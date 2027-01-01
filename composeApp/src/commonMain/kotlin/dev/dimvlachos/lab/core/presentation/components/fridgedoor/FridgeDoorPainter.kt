@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
@@ -31,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import dev.dimvlachos.lab.core.presentation.canvas2d.imageBitmapOf
 import dev.dimvlachos.lab.core.presentation.components.perspective.Homography
 import dev.dimvlachos.lab.core.presentation.ui.FridgeDoorColors
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -67,6 +70,7 @@ internal fun Modifier.fridgeInterior(
     colors: FridgeDoorColors,
     pose: FridgeDoorPose,
     picture: () -> ImageBitmap?,
+    shown: () -> Float = { 1f },
 ): Modifier = drawWithCache {
     val layout = FridgeDoorLayout(size.width / density, size.height / density)
     val cast =
@@ -79,22 +83,37 @@ internal fun Modifier.fridgeInterior(
             endX = CastWidth,
         )
     onDrawWithContent {
-        drawRect(colors.interior)
-        picture()?.let {
-            drawImage(it, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
-        }
-        drawContent()
         val angle = pose.angle
-        val back = layout.screenX(layout.doorWidth, angle, DoorDepth, pose.pull * PullShift)
-        scale(density, Offset.Zero) {
-            val strength = smooth(4f, 30f, angle)
-            if (strength > 0f) {
-                translate(left = back - (CastWidth - 1f)) {
-                    drawRect(cast, size = Size(CastWidth, layout.height), alpha = strength)
+        val shift = pose.pull * PullShift
+        // What the page covers is not drawn under it: from past its round corners to short of
+        // the hinge, with a dp to spare for its soft edges.
+        val covered = layout.screenX(layout.doorWidth - CornerSize - 1f, angle, shift = shift) + 1f
+        val hinge = layout.width + min(0f, shift) - 1f
+        // On whole pixels: a soft clip changes how the edges of what is under it are drawn.
+        val from = ceil(covered * density)
+        clipRect(
+            left = from,
+            right = max(from, floor(hinge * density)),
+            clipOp = ClipOp.Difference,
+        ) {
+            drawRect(colors.interior)
+            picture()?.let {
+                val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                drawImage(it, dstSize = whole, alpha = shown())
+            }
+            this@onDrawWithContent.drawContent()
+            val back = layout.screenX(layout.doorWidth, angle, DoorDepth, shift)
+            scale(density, Offset.Zero) {
+                val strength = smooth(4f, 30f, angle)
+                if (strength > 0f) {
+                    translate(left = back - (CastWidth - 1f)) {
+                        drawRect(cast, size = Size(CastWidth, layout.height), alpha = strength)
+                    }
                 }
             }
+            val dark = (1f - pose.light).coerceIn(0f, 1f)
+            if (dark > 0f) drawRect(colors.void, alpha = dark)
         }
-        drawRect(colors.void, alpha = (1f - pose.light).coerceIn(0f, 1f))
     }
 }
 

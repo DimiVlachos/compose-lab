@@ -30,12 +30,24 @@ internal suspend fun loadFridgeInterior(
     width: Int,
     height: Int,
     density: Float,
+    bottomInset: Float = 0f,
 ): ImageBitmap =
     withContext(Dispatchers.Default) {
-        val wide = FridgeDoorLayout(width / density, height / density).wide
-        val picture = readFridgePicture(fridgeInteriorName(dark, wide))
-        stretchFridgeInterior(picture, width, height, density).also { it.prepareToDraw() }
+        readFridgeInterior(dark, width, height, density, bottomInset).also { it.prepareToDraw() }
     }
+
+// On the caller's thread, for a preview, which draws only one frame.
+internal suspend fun readFridgeInterior(
+    dark: Boolean,
+    width: Int,
+    height: Int,
+    density: Float,
+    bottomInset: Float = 0f,
+): ImageBitmap {
+    val wide = FridgeDoorLayout(width / density, height / density).wide
+    val picture = readFridgePicture(fridgeInteriorName(dark, wide))
+    return stretchFridgeInterior(picture, width, height, density, bottomInset)
+}
 
 internal suspend fun loadFridgeLake(): ImageBitmap =
     withContext(Dispatchers.Default) {
@@ -50,8 +62,9 @@ internal fun stretchFridgeInterior(
     width: Int,
     height: Int,
     density: Float,
+    bottomInset: Float = 0f,
 ): ImageBitmap {
-    val to = FridgeDoorLayout(width / density, height / density)
+    val to = FridgeDoorLayout(width / density, height / density, bottomInset)
     val from =
         if (to.wide) FridgeDoorLayout(WideWidth, WideHeight)
         else FridgeDoorLayout(TallWidth, TallHeight)

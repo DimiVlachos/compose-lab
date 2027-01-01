@@ -143,6 +143,20 @@ internal class FridgeDoorState : FridgeDoorPose {
                 mist == 0f
         }
 
+    // A preview draws one frame, so the door is put there before it: [angle] open, as it looks
+    // with a finger holding it, or settled when it is wide open.
+    fun pose(angle: Float) {
+        stuck = angle <= 0f
+        this.angle = angle
+        to = if (angle >= MaxAngle) MaxAngle else 0f
+        heading = to == MaxAngle
+        seal = if (stuck) 1f else 0f
+        light = lightAt(angle)
+        mist = if (stuck) 0f else (if (open) .22f else .76f) * smooth(3f, 22f, angle)
+        fall = if (stuck) 0f else 1.4f
+        mistTime = if (stuck) 0f else 1.5f
+    }
+
     fun size(width: Float, height: Float) {
         val old = layout
         if (old != null && old.width == width && old.height == height) return

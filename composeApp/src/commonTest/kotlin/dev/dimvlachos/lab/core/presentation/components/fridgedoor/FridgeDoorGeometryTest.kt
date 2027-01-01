@@ -7,6 +7,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private val Angles = floatArrayOf(0f, 2.4f, 30f, 64f, 69f)
@@ -110,5 +111,17 @@ class FridgeDoorGeometryTest {
 
     private fun assertAt(expected: Offset, seen: Offset, angle: Float) {
         assertTrue((seen - expected).getDistance() < .1f, "$angle: $seen, not $expected")
+    }
+
+    @Test
+    fun theLowestShelfStandsClearOfTheSystemsBar() {
+        for ((width, height) in listOf(411f to 790f, 780f to 270f)) {
+            val plain = FridgeDoorLayout(width, height)
+            val barred = FridgeDoorLayout(width, height, bottomInset = 48f)
+            val gestures = FridgeDoorLayout(width, height, bottomInset = 24f)
+
+            assertTrue(barred.shelves.last() <= height - 48f, "$width: ${barred.shelves.last()}")
+            assertEquals(plain.shelves.last(), gestures.shelves.last(), "$width")
+        }
     }
 }

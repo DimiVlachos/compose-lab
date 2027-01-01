@@ -5,6 +5,7 @@ import dev.dimvlachos.lab.core.presentation.components.perspective.Homography
 import dev.dimvlachos.lab.core.presentation.ui.isWideStage
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -35,18 +36,26 @@ private const val SearchAngle = 73f
 private const val NearestRadius = 20f
 
 private const val JarInset = 47f
+private const val ItemInset = 8f
+private const val ItemClearOfDoor = 4f
+private const val LastItem = 4
+private const val BarHeight = 52f
+private const val TitleHeight = 71f
+private const val PageFoot = 26f
+private const val Foot = 42f
+private const val WideFoot = 38f
+private const val RowHeight = 60f
+private const val PhotoGap = 4f
+private const val WidePhotoFoot = 8f
 private const val JarHalfWidth = 28f
 private const val BladeWidth = 12f
 
 private val ShelfClearances = floatArrayOf(52f, 50f, 58f, 44f, 46f)
 private val WideShelfClearances = floatArrayOf(58f, 46f)
 
-/**
- * The fridge on a stage of [width] x [height] dp: its shelves, its jars, and where the traced
- * picture of the inside is cut so that it stretches to the stage. A wide stage has two shelves,
- * three jars over two.
- */
-internal class FridgeDoorLayout(val width: Float, val height: Float) {
+private val MarkHeights = floatArrayOf(19f, 24f, 19f, 18f, 21f)
+
+internal class FridgeDoorLayout(val width: Float, val height: Float, bottomInset: Float = 0f) {
     val wide = isWideStage(width.dp, height.dp)
     val doorWidth = width - RevealStrip
     val eyeAcross = width * EyeAcross
@@ -55,16 +64,28 @@ internal class FridgeDoorLayout(val width: Float, val height: Float) {
     val column: Float
     val cutsX: FloatArray
     val cutsY: FloatArray
+    val top: Float
+    val rowHeight: Float
+    val homeRows: Int
+    val photoHeight: Float
 
     init {
         if (wide) {
-            val row = (height - 50f) / 2f
+            val row = (height - 12f - max(WideFoot, bottomInset)) / 2f
+            top = 12f
+            rowHeight = row
+            homeRows = Int.MAX_VALUE
+            photoHeight = max(0f, height - BarHeight - TitleHeight - WidePhotoFoot - bottomInset)
             jarScale = ((row - 34f) / 62f).coerceIn(.9f, 1f)
             shelves = floatArrayOf(row + 12f, row * 2f + 12f)
             column = (screenX(doorWidth, MaxAngle, DoorDepth) - 18f) / 3f
         } else {
-            val top = (height * .165f).coerceIn(96f, 128f)
-            val row = (height - 42f - top) / 5f
+            top = (height * .165f).coerceIn(96f, 128f)
+            val row = (height - max(Foot, bottomInset) - top) / 5f
+            rowHeight = row
+            val room = height - BarHeight - TitleHeight - max(PageFoot, bottomInset)
+            homeRows = floor((room - width * .5f) / RowHeight).toInt().coerceIn(3, 5)
+            photoHeight = max(0f, min(room - homeRows * RowHeight - PhotoGap, width * .82f))
             jarScale = (row / 88f).coerceIn(1f, 1.3f)
             shelves = FloatArray(5) { top + row * (it + 1) }
             column = 0f
@@ -159,6 +180,21 @@ internal class FridgeDoorLayout(val width: Float, val height: Float) {
 
     fun jarX(item: Int): Float =
         if (wide) JarInset + column * (item % 3) else JarInset * (1f + (jarScale - 1f) * .8f)
+
+    fun itemLeft(item: Int): Float =
+        if (wide) markX(item) - JarHalfWidth * jarScale - ItemClearOfDoor else ItemInset
+
+    fun itemWidth(item: Int): Float {
+        val beside = wide && item % 3 < 2 && item < LastItem
+        val end =
+            if (beside) itemLeft(item + 1)
+            else screenX(doorWidth, MaxAngle, DoorDepth) - ItemClearOfDoor
+        return end - itemLeft(item)
+    }
+
+    fun markX(item: Int): Float = roomX(jarX(item), JarDepth)
+
+    fun markY(item: Int): Float = roomY(shelfOf(item) - MarkHeights[item] * jarScale, JarDepth)
 
     private fun roomX(x: Float, depth: Float): Float {
         val eye = width * RoomEyeAcross
