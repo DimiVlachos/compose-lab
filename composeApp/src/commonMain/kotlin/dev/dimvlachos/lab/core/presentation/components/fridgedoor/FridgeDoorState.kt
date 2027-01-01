@@ -57,7 +57,9 @@ internal class FridgeDoorState : FridgeDoorPose {
         var speed = 0f
     }
 
-    private var layout: FridgeDoorLayout? = null
+    var layout: FridgeDoorLayout? = null
+        private set
+
     private var press by mutableStateOf<Press?>(null)
     private var drag by mutableStateOf<Drag?>(null)
     // Kept for the whole of a back gesture that took the door: a handler that let go of it half

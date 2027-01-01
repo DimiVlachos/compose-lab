@@ -3031,6 +3031,30 @@ def sinkplug_clips(rng, rate):
     return out
 
 
+# ---------- Fridge door menu ----------
+
+
+def fridgedoor_hum(rate):
+    """A second holds a whole number of cycles of both tones, so the loop has no seam."""
+    return normalise([math.sin(2 * math.pi * 120 * i / rate) + 0.3 * math.sin(2 * math.pi * 241 * i / rate)
+                      for i in range(rate)], 0.5)
+
+
+def fridgedoor_clips(rng, rate):
+    """The door's sounds, from the prototype's snd(): the seal giving, the door meeting it again, and the hum
+    of the light, which the app turns down to follow the light."""
+    def thud(freq, dur, gain):
+        return frost_tone(rate, freq, freq * 0.55, gain, dur)
+
+    give = [0.0] * seconds(0.93, rate)
+    place(give, lantern_air(rng, rate, "bandpass", 260, 900, 0.1, 0.024, 0.16, 0.9), 0)
+    place(give, lantern_air(rng, rate, "lowpass", 900, 300, 0.025, 0.12, 0.8, 0.9), seconds(0.08, rate))
+    place(give, thud(130, 0.1, 0.05), 0)
+    shut = band_mix((1.0, thud(92, 0.2, 0.16)), (1.0, lantern_air(rng, rate, "lowpass", 700, 160, 0.12, 0.024, 0.16, 0.9)))
+    clips = {"fridgedoor_give": (give, 0.3), "fridgedoor_shut": (shut, 0.42)}
+    return {name: soft_finish(soft_tilt(clip, rate, 4200), rate, peak, 0.002, 0.02) for name, (clip, peak) in clips.items()}
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3257,6 +3281,11 @@ def main():
     # At 22050 Hz: the highest thing in them is the pop's click at 3.1 kHz.
     for name, clip in sinkplug_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
+    # At 22050 Hz: the highest band, the seal's, tops out at 900 Hz.
+    for name, clip in fridgedoor_clips(random.Random(101), soft).items():
+        write(name, clip, soft)
+    # At 8000 Hz: the hum is two tones under 250 Hz.
+    write("fridgedoor_hum", fridgedoor_hum(8000), 8000)
 
 
 if __name__ == "__main__":

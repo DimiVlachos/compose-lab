@@ -73,6 +73,7 @@ class CatalogFilterTest {
                 "peppersghost.room",
                 "punchedcalendar.repeat",
                 "geode.album",
+                "fridgedoor.menu",
             ),
             ids(CatalogQuery(text = "3d")),
         )
@@ -90,6 +91,7 @@ class CatalogFilterTest {
                 "pinholeroom.camera",
                 "leafveins.outline",
                 "ribbedglass.bars",
+                "fridgedoor.menu",
             ),
             ids(CatalogQuery(tags = setOf(DemoTag.Camera, DemoTag.Navigation))),
         )

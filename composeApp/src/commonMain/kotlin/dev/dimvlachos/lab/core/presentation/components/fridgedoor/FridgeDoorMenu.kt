@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -123,6 +124,10 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.dimvlachos.lab.core.platform.SilentSoundPlayer
+import dev.dimvlachos.lab.core.platform.Sound
+import dev.dimvlachos.lab.core.platform.SoundLoop
+import dev.dimvlachos.lab.core.platform.SoundPlayer
 import dev.dimvlachos.lab.core.platform.keepSystemGesturesOff
 import dev.dimvlachos.lab.core.platform.rememberReducedMotion
 import dev.dimvlachos.lab.core.presentation.ui.FridgeDoorColors
@@ -182,6 +187,12 @@ internal class FridgeDoorImages {
     var grain by mutableStateOf<ImageBitmap?>(null)
 }
 
+internal val FridgeDoorSounds =
+    setOf(Sound.FridgeDoorGive, Sound.FridgeDoorShut, Sound.FridgeDoorHum)
+
+// The prototype's hum, at the level it has there, from a clip recorded much louder.
+private const val HumLevel = .0156f
+
 private const val Items = 5
 private const val FadeMs = 300
 private const val FitTries = 12
@@ -199,6 +210,7 @@ internal fun FridgeDoorMenu(
     onTick: (page: Int, row: Int) -> Unit,
     modifier: Modifier = Modifier,
     images: FridgeDoorImages = remember { FridgeDoorImages() },
+    sounds: SoundPlayer = SilentSoundPlayer,
     bottomInset: Dp = 0.dp,
     onTouch: () -> Unit = {},
 ) {
@@ -208,7 +220,16 @@ internal fun FridgeDoorMenu(
     SideEffect { state.reducedMotion = reduced }
     val latestTouch = rememberUpdatedState(onTouch)
     // A preview keeps the pose it was given: run on, a door held by no finger would swing shut.
-    if (!LocalInspectionMode.current) FrameLoop(state)
+    if (!LocalInspectionMode.current) FrameLoop(state, sounds)
+    DisposableEffect(state, sounds) {
+        state.onEvent = {
+            when (it) {
+                FridgeDoorEvent.Gave -> sounds.play(Sound.FridgeDoorGive)
+                FridgeDoorEvent.Shut -> sounds.play(Sound.FridgeDoorShut)
+            }
+        }
+        onDispose { state.onEvent = null }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.cancel() }
     BackShutsTheDoor(state) { latestTouch.value() }
 
@@ -276,24 +297,37 @@ internal fun FridgeDoorMenu(
 }
 
 @Composable
-private fun FrameLoop(state: FridgeDoorState) {
+private fun FrameLoop(state: FridgeDoorState, sounds: SoundPlayer) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(state, lifecycle) {
+    LaunchedEffect(state, sounds, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var last = 0L
-            while (true) {
-                // At rest the loop sleeps, until a touch or a button wakes it.
-                if (state.settled) {
-                    val seen = state.wake
-                    snapshotFlow { state.wake }.first { it != seen }
-                    last = 0L
+            var hum: SoundLoop? = null
+            try {
+                while (true) {
+                    val level = state.light * HumLevel
+                    if (level > 0f) {
+                        val loop = hum ?: sounds.loop(Sound.FridgeDoorHum, level).also { hum = it }
+                        loop.setVolume(level)
+                    } else {
+                        hum?.stop()
+                        hum = null
+                    }
+                    if (state.settled) {
+                        val seen = state.wake
+                        snapshotFlow { state.wake }.first { it != seen }
+                        last = 0L
+                    }
+                    withFrameNanos { now ->
+                        // The first frame moves nothing; a stall can't blow the spring up.
+                        val seconds =
+                            if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
+                        last = now
+                        state.step(seconds)
+                    }
                 }
-                withFrameNanos { now ->
-                    // The first frame moves nothing; a stall can't blow the spring up.
-                    val seconds = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.15f)
-                    last = now
-                    state.step(seconds)
-                }
+            } finally {
+                hum?.stop()
             }
         }
     }
