@@ -20,7 +20,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -47,7 +46,6 @@ private const val Bands = 4
 
 // Neighbours further apart than this are sampled again, nine times over.
 private const val Rough = 6f / 255
-private val SinLift = sin(.2f)
 
 internal class Picture(val pixels: IntArray, val width: Int, val height: Int)
 
@@ -350,7 +348,7 @@ internal fun bakeMirror(plan: GlassPlan, colors: WaterGlassColors): MirrorMap {
     val bottom = (plan.foot - plan.sheetTop - plan.sheetHeight - 4) / radius
     for (j in 0 until MirrorRows) {
         val y = lerp(top, bottom, j / (MirrorRows - 1f))
-        val half = glassRadius(y * cos(.2f)) - .01f
+        val half = glassRadius(y * CosLift) - .01f
         for (i in 0 until MirrorColumns) {
             val x = -half * cos(PI.toFloat() * i / (MirrorColumns - 1))
             val n = j * MirrorColumns + i

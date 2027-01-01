@@ -33,11 +33,11 @@ private const val Bottom = .36f
 internal const val WaterLine = 2.72f
 
 // How far we look down at the glass.
-private val SinLift = sin(.2f)
-private val CosLift = cos(.2f)
+internal val SinLift = sin(.2f)
+internal val CosLift = cos(.2f)
 
-private const val SunElevation = .66f
-private const val SunAzimuth = .5f
+internal const val SunElevation = .66f
+internal const val SunAzimuth = .5f
 private val SunX = sin(SunAzimuth) * cos(SunElevation)
 private val SunY = -sin(SunElevation)
 private val SunZ = -cos(SunAzimuth) * cos(SunElevation)
