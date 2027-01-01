@@ -3077,6 +3077,19 @@ def waterglass_clips(rng, rate):
     }
 
 
+def bedsheet_wind(rng, rate, centre):
+    """The cloth in the air, from the prototype's looped noise: low while it drifts, high while it
+    rushes. The tail is cross-faded into the head so it repeats cleanly."""
+    n = seconds(1.6, rate)
+    fade = seconds(0.3, rate)
+    body = bandpass(noise(n + fade, rng), centre, 0.6, rate)
+    loop = body[:n]
+    for i in range(fade):
+        w = i / fade
+        loop[i] = body[i] * math.sqrt(w) + body[n + i] * math.sqrt(1 - w)
+    return normalise(loop, SOFT_PEAK)
+
+
 def main():
     rng = random.Random(2026)
     fast, soft = 44100, 22050
@@ -3311,6 +3324,8 @@ def main():
     # At 22050 Hz: the highest thing in them is the ring's top partial at 4.8 kHz.
     for name, clip in waterglass_clips(random.Random(1231), soft).items():
         write(name, clip, soft)
+    write("bedsheet_low", bedsheet_wind(random.Random(1232), soft, 500), soft)
+    write("bedsheet_high", bedsheet_wind(random.Random(1233), soft, 1500), soft)
 
 
 if __name__ == "__main__":

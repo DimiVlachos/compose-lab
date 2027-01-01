@@ -340,7 +340,11 @@ internal enum class Sound(val file: String) {
     // Water glass swap.
     WaterGlassTouch("waterglass_touch"),
     WaterGlassSet("waterglass_set"),
-    WaterGlassSlide("waterglass_slide");
+    WaterGlassSlide("waterglass_slide"),
+
+    // Bedsheet.
+    BedsheetLow("bedsheet_low"),
+    BedsheetHigh("bedsheet_high");
 
     /** The clip's path, as `Res.readBytes` takes it. */
     val path: String

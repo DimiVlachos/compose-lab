@@ -97,6 +97,9 @@ internal class BedsheetState(var reducedMotion: Boolean = false) {
     val place: SheetPlace
         get() = checkNotNull(placed)
 
+    val isPlaced: Boolean
+        get() = placed != null
+
     val cloth: BedsheetCloth
         get() = checkNotNull(woven)
 
