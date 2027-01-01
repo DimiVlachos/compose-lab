@@ -86,6 +86,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar) | `punchedcalendar` | `punchedcalendar.repeat` | An event's repeat setting as a January page on a light box: fold the month into one week, punch a day through every layer, open it and the holes are the dates |
 | [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode) | `geode` | `geode.album` | A private album behind a plain creek pebble on the cover grid: draw a thumb along its hairline and it splits into a geode with the photos inside its crystals |
 | [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass) | `ribbedglass` | `ribbedglass.bars` | A photo app whose top bar, tab bar and options door are cut from reeded glass: the photos break into ribbons of color as they scroll under it |
+| [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool) | `knittedwool` | `knittedwool.controls` | Room controls knitted in wool: a new value knits itself in stitch by stitch, and the cloth stretches under your finger |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -157,6 +158,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Punched calendar repeat](#punched-calendar-repeat-corepresentationcomponentspunchedcalendar)
 - [Geode locked album](#geode-locked-album-corepresentationcomponentsgeode)
 - [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass)
+- [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1782,6 +1784,28 @@ The demo, `ribbedglass.bars`, is six made-up photos from around the United State
 
 ```kotlin
 RibbedGlassApp(photos, modifier = Modifier.fillMaxSize())
+```
+
+## Knitted wool controls (`core/presentation/components/knittedwool/`)
+
+![](docs/media/knittedwool.controls.gif)
+
+A living room's controls, knitted. The temperature with its + and −, the lamp slider, the two switches and the three scenes are all stitches of spun wool on one grid. Change a value and the stitches that differ knit themselves again, one after the other. Choose Night and the whole room turns blue, starting under your finger. Drag across the wool anywhere and it stretches, digits and all, then slowly recovers.
+
+- **One grid.** Digits, icons, buttons and the slider's track are patterns in the same cloth, so the cloth can be pulled through any of them.
+- **Every stitch is drawn.** A height map of one stitch is lit in 32 tilts and 16 shades before the room appears, and the cloth is a mesh of those pictures. It needs no shader, so it looks the same on every Android version and on iOS.
+- **Woven labels.** The words are real text on sewn tape, and ride along when the wool under them moves.
+- **The scenes remember.** Day, Evening and Night each keep the values you last gave them.
+- **Still when it rests.** Nothing redraws once the wool has settled.
+- **Wide and large.** Landscape sets the cards side by side, and labels grow with the text size.
+- **Screen readers and keys.** Every control is its own, with its value; a scene change is announced.
+- **Reduced motion.** Values and scenes change at once and the wool stays flat.
+
+The demo, `knittedwool.controls`, raises the heat, sweeps the lamps up and back, chooses Night, pulls at the digits and goes back to Day.
+
+```kotlin
+val room = remember { KnittedRoomState() }
+KnittedRoom(room, Modifier.fillMaxSize())
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
