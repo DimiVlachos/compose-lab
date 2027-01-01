@@ -1963,4 +1963,19 @@
     <string name="fridgedoor_item">%1$s, %2$s</string>
     <string name="fridgedoor_said_open">Menu open</string>
     <string name="fridgedoor_said_closed">Menu closed. %1$s</string>
+    <string name="waterglass_swap">Swap direction. Now %1$s to %2$s</string>
+    <string name="waterglass_route">%1$s to %2$s.</string>
+    <string name="demo_waterglass">Water glass swap</string>
+    <string name="demo_waterglass_description">Slide a glass of water across a route to swap it</string>
+    <string name="waterglass_title">Flights</string>
+    <string name="waterglass_boston">Boston</string>
+    <string name="waterglass_boston_airport">BOS Logan</string>
+    <string name="waterglass_denver">Denver</string>
+    <string name="waterglass_denver_airport">DEN Intl</string>
+    <string name="waterglass_date">Thu, Jan 14</string>
+    <string name="waterglass_who">1 adult, economy</string>
+    <string name="waterglass_fare">%1$s to %2$s, %3$s, %4$s</string>
+    <string name="waterglass_continue">Continue</string>
+    <string name="waterglass_held">Held for 10 minutes</string>
+    <string name="waterglass_held_said">Fare held for 10 minutes.</string>
 </resources>

@@ -89,6 +89,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool) | `knittedwool` | `knittedwool.controls` | Room controls knitted in wool: a new value knits itself in stitch by stitch, and the cloth stretches under your finger |
 | [Sink plug](#sink-plug-corepresentationcomponentssinkplug) | `sinkplug` | `sinkplug.clear` | A search field that is a shallow porcelain basin: the letters float, and pulling the plug sends the words round the drain and down |
 | [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor) | `fridgedoor` | `fridgedoor.menu` | A navigation drawer behind a fridge door: pull the page open on its seal and the menu is five jars on lit glass shelves, in cold mist |
+| [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass) | `waterglass` | `waterglass.swap` | A route with its own swap button: slide a glass of water across the two cities and the water turns the trip around |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -163,6 +164,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool)
 - [Sink plug](#sink-plug-corepresentationcomponentssinkplug)
 - [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor)
+- [Water glass swap](#water-glass-swap-corepresentationcomponentswaterglass)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1855,6 +1857,30 @@ The demo, `fridgedoor.menu`, is a family's planner for a Friday in Burlington, V
 ```kotlin
 val door = remember { FridgeDoorState() }
 FridgeDoorMenu(door, household, pages, notes, ticked, onTick, Modifier.fillMaxSize())
+```
+
+## Water glass swap (`core/presentation/components/waterglass/`)
+
+![](docs/media/waterglass.swap.gif)
+
+A flight search where the button that swaps the two cities is a glass of water standing beside them. Water in a round glass mirrors what is behind it, so the route reads backwards inside it. Slide the glass across and the trip turns around for real: the cities, the times and the prices all change over as it passes.
+
+- **Real water.** The glass is traced once, ray by ray, when the demo opens. What you see in it is the route itself, bent the way a round glass of water bends it.
+- **Light through it.** The sun falls through the glass onto the table, with a bright line in the shadow that moves and trembles with the water.
+- **It has weight.** The water tips as the glass starts and stops, and settles after it is set down. Catch the glass on its way and it turns back.
+- **The list follows.** Each time and price rolls over as the glass passes it, not all at once.
+- **No shader.** Meshes and pictures, the same on every Android version and on iOS.
+- **Nothing recomposes.** A slide is drawn only, and nothing redraws once the water is still.
+- **Edge to edge.** The glass can be taken right from the edge of the screen without setting off the back gesture.
+- **Wide and large.** In landscape the fares stand beside the glass; large text wraps and scrolls.
+- **Screen readers and keys.** The glass is a button that says which way the route goes, and announces the new one.
+- **Reduced motion.** The route changes over at once.
+
+The demo, `waterglass.swap`, looks for a flight from Boston to Denver. Its finger slides the glass across, sets it down, and taps it back.
+
+```kotlin
+val glass = remember { WaterGlassState() }
+WaterGlassRoute(glass, boston, denver, glassPlan(width, height), wide = false)
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
