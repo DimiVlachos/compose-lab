@@ -88,6 +88,7 @@ Each component lives in its own package under `composeApp/src/commonMain/kotlin/
 | [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass) | `ribbedglass` | `ribbedglass.bars` | A photo app whose top bar, tab bar and options door are cut from reeded glass: the photos break into ribbons of color as they scroll under it |
 | [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool) | `knittedwool` | `knittedwool.controls` | Room controls knitted in wool: a new value knits itself in stitch by stitch, and the cloth stretches under your finger |
 | [Sink plug](#sink-plug-corepresentationcomponentssinkplug) | `sinkplug` | `sinkplug.clear` | A search field that is a shallow porcelain basin: the letters float, and pulling the plug sends the words round the drain and down |
+| [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor) | `fridgedoor` | `fridgedoor.menu` | A navigation drawer behind a fridge door: pull the page open on its seal and the menu is five jars on lit glass shelves, in cold mist |
 | [Moodboard](#moodboard-native-on-both-platforms-moodboard) | `moodboard/` | showcase | A KMP app that shares logic and keeps each platform's UI native |
 
 The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
@@ -161,6 +162,7 @@ The scripted fingertip in every clip is `touch/ScriptedTouch.kt`.
 - [Ribbed glass bars](#ribbed-glass-bars-corepresentationcomponentsribbedglass)
 - [Knitted wool controls](#knitted-wool-controls-corepresentationcomponentsknittedwool)
 - [Sink plug](#sink-plug-corepresentationcomponentssinkplug)
+- [Fridge door menu](#fridge-door-menu-corepresentationcomponentsfridgedoor)
 - [Moodboard: native on both platforms](#moodboard-native-on-both-platforms-moodboard)
 - [App shell](#app-shell)
 - [Project structure](#project-structure)
@@ -1830,6 +1832,29 @@ The demo, `sinkplug.clear`, searches eighteen made-up paint colors for "sea glas
 ```kotlin
 val field = remember { SinkPlugFieldState("sea glass") }
 SinkPlugField(field, Modifier.fillMaxWidth())
+```
+
+## Fridge door menu (`core/presentation/components/fridgedoor/`)
+
+![](docs/media/fridgedoor.menu.gif)
+
+A side menu kept in the fridge. The whole page is the door, hinged on the right. Pull its edge and the seal holds for a moment, gives, and the door swings open onto a lit interior where the menu is five jars on glass shelves. Cold mist rolls out. Pick a jar and the door closes with that page on it.
+
+- **A seal that gives.** The door resists the first few millimeters, then comes free with a soft kick. Let it go barely open and the seal pulls it back.
+- **A door with weight.** It swings on its own momentum, so it can be thrown open, caught halfway and pushed shut.
+- **In perspective.** The page, its thick edge and the gasket turn as one solid, and light from the fridge falls on them as they do.
+- **One mist everywhere.** The cold is a soft mesh, the same on every Android version and on iOS. It rolls out as the door opens and keeps drifting while the menu is open.
+- **Nothing recomposes.** A swing is drawn only, and nothing redraws once the door is shut.
+- **Back where you expect it.** Back shuts an open door. Only the finger pull keeps the system's edge swipe off, so anywhere else along that side still goes back; on iPhone a swipe from the left edge of a shut door is always back.
+- **Wide and large.** Landscape puts the jars on two shelves, and labels shrink to stay clear of the next jar.
+- **Screen readers and keys.** The menu button, the jars and the page's rows are controls of their own, and the closed side is out of reach.
+- **Reduced motion.** The door opens and shuts at once.
+
+The demo, `fridgedoor.menu`, is a family's planner for a Friday in Burlington, Vermont. Its finger pulls the door open, lets the mist settle and swings it shut.
+
+```kotlin
+val door = remember { FridgeDoorState() }
+FridgeDoorMenu(door, household, pages, notes, ticked, onTick, Modifier.fillMaxSize())
 ```
 
 ## Moodboard: native on both platforms (`moodboard/`)
