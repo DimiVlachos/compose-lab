@@ -98,11 +98,12 @@ internal class TeaPlace(
         get() = anchor - LemonFromBag
 }
 
-internal fun teaPlace(width: Float, height: Float): TeaPlace {
+// [end] is what the system holds at the stage's end, such as a side navigation bar.
+internal fun teaPlace(width: Float, height: Float, end: Float = 0f): TeaPlace {
     val wide = isWideStage(width.dp, height.dp)
     val taken = if (wide) WideTaken else PortraitTaken
     val range = (min(height - taken, LongestPull) - DeadPull).coerceAtLeast(1f)
-    return TeaPlace(width, height, wide, width - BagFromEdge, BagRest, range)
+    return TeaPlace(width, height, wide, width - end - BagFromEdge, BagRest, range)
 }
 
 internal fun teaKelvin(step: Int): Int = 6500 - step * 100
@@ -304,11 +305,14 @@ internal class TeaSteepState {
                 hintRoll == 1f &&
                 hint == wantedHint()
 
-    fun size(width: Float, height: Float) {
+    fun size(width: Float, height: Float, end: Float = 0f) {
         val old = place
-        if (old != null && old.width == width && old.height == height) return
+        val new = teaPlace(width, height, end)
+        if (old != null && old.width == width && old.height == height && old.anchor == new.anchor) {
+            return
+        }
         cancel()
-        place = teaPlace(width, height)
+        place = new
         before = strength
         wipe = true
         wake++
