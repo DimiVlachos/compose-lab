@@ -1,6 +1,7 @@
 package dev.dimvlachos.lab.core.presentation.components.fridgedoor
 
 import androidx.compose.ui.unit.dp
+import dev.dimvlachos.lab.core.presentation.components.perspective.Homography
 import dev.dimvlachos.lab.core.presentation.ui.isWideStage
 import kotlin.math.PI
 import kotlin.math.cos
@@ -15,6 +16,7 @@ internal const val DoorDepth = 24f
 
 // The eye that sees the door stands near the left side, so the gap shows early.
 private const val EyeAcross = .12f
+private const val EyeDown = .46f
 private const val EyeAway = 3.05f
 
 // The room's own camera, which the pictures were traced with: 900 in front of the door's plane.
@@ -25,6 +27,12 @@ private const val JarDepth = 66f
 private const val BackDepth = 250f
 private const val RoomOverlap = 14f
 private const val RoomSide = 8f
+
+private const val EdgeInset = .4f
+
+// Further than the door ever swings, so a finger past the stop still finds its angle.
+private const val SearchAngle = 73f
+private const val NearestRadius = 20f
 
 private const val JarInset = 47f
 private const val JarHalfWidth = 28f
@@ -65,15 +73,87 @@ internal class FridgeDoorLayout(val width: Float, val height: Float) {
     }
 
     fun screenX(radius: Float, angle: Float, depth: Float = 0f, shift: Float = 0f): Float {
-        val turn = angle * (PI.toFloat() / 180f)
-        val sin = sin(turn)
-        val cos = cos(turn)
+        val sin = sin(radians(angle))
+        val cos = cos(radians(angle))
         val eye = width * EyeAcross
         val away = width * EyeAway
         val x = width + shift - radius * cos - depth * sin
         val nearer = radius * sin - depth * cos
         return eye + (x - eye) * away / (away - nearer)
     }
+
+    fun angleFor(radius: Float, x: Float): Float {
+        var low = 0f
+        var high = SearchAngle
+        repeat(22) {
+            val middle = (low + high) / 2f
+            if (screenX(radius, middle) < x) low = middle else high = middle
+        }
+        return (low + high) / 2f
+    }
+
+    fun radiusAt(x: Float, angle: Float): Float {
+        var low = NearestRadius
+        var high = doorWidth
+        repeat(20) {
+            val middle = (low + high) / 2f
+            if (screenX(middle, angle) > x) low = middle else high = middle
+        }
+        return (low + high) / 2f
+    }
+
+    fun pageProjection(angle: Float, shift: Float, density: Float, out: FloatArray): FloatArray {
+        val sin = sin(radians(angle))
+        val cos = cos(radians(angle))
+        return seen(
+            x = width + shift - width * cos,
+            z = -width * sin,
+            ux = cos,
+            uz = sin,
+            density = density,
+            out = out,
+        )
+    }
+
+    fun edgeProjection(angle: Float, shift: Float, density: Float, out: FloatArray): FloatArray {
+        val sin = sin(radians(angle))
+        val cos = cos(radians(angle))
+        val radius = doorWidth - EdgeInset
+        return seen(
+            x = width + shift - radius * cos,
+            z = -radius * sin,
+            ux = -sin,
+            uz = cos,
+            density = density,
+            out = out,
+        )
+    }
+
+    private fun seen(
+        x: Float,
+        z: Float,
+        ux: Float,
+        uz: Float,
+        density: Float,
+        out: FloatArray,
+    ): FloatArray =
+        Homography.of(
+            ox = x * density,
+            oy = 0f,
+            oz = z * density,
+            ux = ux,
+            uy = 0f,
+            uz = uz,
+            vx = 0f,
+            vy = 1f,
+            vz = 0f,
+            cx = width * EyeAcross * density,
+            cy = height * EyeDown * density,
+            perspective = width * EyeAway * density,
+            out = out,
+        )
+
+    private fun radians(degrees: Float): Float = degrees * (PI.toFloat() / 180f)
 
     fun shelfOf(item: Int): Float = shelves[if (wide) item / 3 else item]
 
