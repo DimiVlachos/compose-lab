@@ -367,7 +367,7 @@ class SoapDropOverlayUiTest {
 
     @OptIn(InternalComposeTracingApi::class)
     @Test
-    fun `a Like, a hide and a show compose nothing`() {
+    fun `a Like and a hide and a show compose nothing`() {
         val composed = Composed()
         Composer.setTracer(composed)
         try {
