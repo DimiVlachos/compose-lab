@@ -70,10 +70,10 @@ class SoapDropCancelTest {
         runSkikoComposeUiTest(testTimeout = SlowUiTest) {
             show()
 
-            downThenCancel(Offset(12f, 300f))
+            downThenCancel(Offset(120f, 300f))
 
             assertFalse(state.hidden)
-            assertTrue(state.holes.all { !it.opening && it.x == 12f && it.y == 300f })
+            assertTrue(state.holes.all { !it.opening && it.x == 120f && it.y == 300f })
             pass(3000)
             assertTrue(state.holes.isEmpty())
             assertTrue(state.pieces.filter { it.present }.all { !it.parked && it.atHome })

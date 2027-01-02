@@ -145,7 +145,7 @@ class SoapDropStateTest {
         val state = testState()
 
         state.touch(205f, 350f)
-        state.lift()
+        state.lift(205f, 350f)
         state.cancel()
 
         assertTrue(state.hidden)

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Soap drop: a back swipe from the screen's edge no longer flashes a soap ring. Touches at the edge
+  drop their soap when the finger lifts.
+
 ## [0.8.0] - 2027-01-01
 
 Thirteen components. Ten turn an everyday object into a control: ribbed glass, knitted wool, a sink plug, a fridge door, a glass of water, a bedsheet, melting butter, a tea bag, soap on water and a puffer jacket. With them come a sun print of a chat, a punched calendar page and a pebble that hides an album.

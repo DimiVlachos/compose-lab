@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -140,6 +141,7 @@ import org.jetbrains.compose.resources.stringResource
 private val Margin = 12.dp
 private const val DegreesPerRadian = 57.29578f
 private const val SmallestTarget = 48f
+private val LeastEdge = 24.dp
 
 private val logger = Logger.withTag("SoapDrop")
 
@@ -207,6 +209,7 @@ private fun Stage(
     val work = remember { Work() }
     val latestSound by rememberUpdatedState(onSound)
     val latestTouch by rememberUpdatedState(onTouch)
+    val gestures by rememberUpdatedState(WindowInsets.systemGestures)
     SideEffect {
         state.reducedMotion = reducedMotion
         state.onSound = { latestSound(it) }
@@ -244,8 +247,16 @@ private fun Stage(
                     latestTouch()
                     val scale = this.density
                     var held = state.buttonAt(down.position.x / scale, down.position.y / scale)
-                    if (held != null) state.press(held.button)
-                    else state.touch(down.position.x / scale, down.position.y / scale)
+                    val leftEdge =
+                        maxOf(gestures.getLeft(this, LayoutDirection.Ltr), LeastEdge.roundToPx())
+                    val rightEdge =
+                        maxOf(gestures.getRight(this, LayoutDirection.Ltr), LeastEdge.roundToPx())
+                    when {
+                        held != null -> state.press(held.button)
+                        down.position.x < leftEdge || down.position.x > size.width - rightEdge ->
+                            state.waitForLift()
+                        else -> state.touch(down.position.x / scale, down.position.y / scale)
+                    }
                     down.consume()
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
@@ -262,7 +273,7 @@ private fun Stage(
                         }
                         if (!change.pressed) {
                             state.release()
-                            state.lift()
+                            state.lift(at.x, at.y)
                             if (held != null && !state.hidden) state.act(held.button)
                             break
                         }
