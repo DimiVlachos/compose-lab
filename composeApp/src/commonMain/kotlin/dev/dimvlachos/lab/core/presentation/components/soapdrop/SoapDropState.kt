@@ -311,6 +311,7 @@ internal class SoapDropState {
     private var calm = 0f
     private var sinceWake = 0f
     private var touched: Offset? = null
+    private var waiting = false
     private var silent = false
 
     val pieceAlpha
@@ -441,17 +442,27 @@ internal class SoapDropState {
     // The soap starts as the finger lands, so [cancel] takes it back if the system claims the
     // gesture.
     fun touch(x: Float, y: Float) {
+        waiting = false
         toggle(x, y)
         touched = Offset(x, y)
     }
 
-    fun lift() {
+    // A touch at the screen's edge may be the start of a back swipe, so it drops its soap only once
+    // the finger lifts.
+    fun waitForLift() {
+        waiting = true
+    }
+
+    fun lift(x: Float, y: Float) {
+        if (waiting) toggle(x, y)
+        waiting = false
         touched = null
     }
 
     // [silently] also keeps quiet about the last hole closing.
     fun cancel(silently: Boolean = false) {
         release()
+        waiting = false
         val point = touched ?: return
         touched = null
         toggle(point.x, point.y, silently)
@@ -490,6 +501,7 @@ internal class SoapDropState {
     private fun cover(x: Float, y: Float) = hypot(max(x, width - x), max(y, height - y)) + 70f
 
     fun press(button: SoapButton) {
+        waiting = false
         calm = 0f
         pressed = button
         pushWater(button, -.8f)

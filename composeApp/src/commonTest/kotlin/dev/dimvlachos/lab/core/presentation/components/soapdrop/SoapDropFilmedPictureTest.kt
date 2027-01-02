@@ -48,7 +48,7 @@ class SoapDropFilmedPictureTest {
         painted.paintFilm(testState(), image, pictureHorizon(false), SoapDropColors.Light)
         val state = testState()
         state.touch(200f, 400f)
-        state.lift()
+        state.lift(200f, 400f)
         state.run(.3f)
         assertTrue(state.holes.isNotEmpty())
 

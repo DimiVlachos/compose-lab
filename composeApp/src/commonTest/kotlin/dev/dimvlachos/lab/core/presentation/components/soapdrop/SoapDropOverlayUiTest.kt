@@ -282,16 +282,71 @@ class SoapDropOverlayUiTest {
             taken = false
         }
 
-        swipedAway(8f, 300f)
+        swipedAway(120f, 300f)
         assertFalse(state.hidden)
-        assertTrue(state.holes.all { !it.opening && it.x == 8f && it.y == 300f })
+        assertTrue(state.holes.all { !it.opening && it.x == 120f && it.y == 300f })
         pass(3000)
         assertTrue(state.holes.isEmpty() && state.away.isEmpty())
 
         touch(180f, 250f)
         pass(2000)
-        swipedAway(8f, 300f)
+        swipedAway(120f, 300f)
         assertTrue(state.hidden)
+    }
+
+    @Test
+    fun `a touch at the edge drops the soap when the finger lifts`() = runComposeUiTest {
+        val state = stage()
+        listOf(8f, 352f).forEachIndexed { turn, x ->
+            onRoot().performTouchInput { down(Offset(x, 300f)) }
+            pass(500)
+            assertEquals(turn, state.toggles)
+            onRoot().performTouchInput {
+                moveTo(Offset(150f, 260f))
+                up()
+            }
+            pass(50)
+            assertEquals(turn + 1, state.toggles)
+            assertTrue(state.holes.any { it.x == 150f && it.y == 260f })
+            pass(2000)
+        }
+    }
+
+    @Test
+    fun `a back swipe from the edge leaves the film alone`() = runComposeUiTest {
+        var taken = false
+        val sounds = mutableListOf<SoapSound>()
+        val state = stage(taken = { taken }, onSound = { sounds += it })
+
+        listOf(8f, 352f).forEach { x ->
+            onRoot().performTouchInput { down(Offset(x, 300f)) }
+            pass(100)
+            taken = true
+            onRoot().performTouchInput { up() }
+            pass(100)
+            taken = false
+        }
+
+        assertEquals(0, state.toggles)
+        assertTrue(sounds.isEmpty())
+    }
+
+    @Test
+    fun `a pause with a finger waiting at the edge drops nothing`() = runComposeUiTest {
+        val host = Host()
+        val sounds = mutableListOf<SoapSound>()
+        val state = stage(host = host, onSound = { sounds += it })
+
+        onRoot().performTouchInput { down(Offset(8f, 300f)) }
+        pass(100)
+        runOnIdle { host.registry.currentState = Lifecycle.State.STARTED }
+        pass(100)
+        runOnIdle { host.registry.currentState = Lifecycle.State.RESUMED }
+        onRoot().performTouchInput { up() }
+        pass(100)
+
+        assertEquals(0, state.toggles)
+        assertTrue(sounds.isEmpty())
     }
 
     @Test
@@ -312,7 +367,7 @@ class SoapDropOverlayUiTest {
 
     @OptIn(InternalComposeTracingApi::class)
     @Test
-    fun `a Like, a hide and a show compose nothing`() {
+    fun `a Like and a hide and a show compose nothing`() {
         val composed = Composed()
         Composer.setTracer(composed)
         try {
@@ -474,7 +529,7 @@ class SoapDropOverlayUiTest {
             val sounds = mutableListOf<SoapSound>()
             val state = stage(host = host, onSound = { sounds += it })
 
-            onRoot().performTouchInput { down(Offset(8f, 300f)) }
+            onRoot().performTouchInput { down(Offset(120f, 300f)) }
             pass(100)
             runOnIdle { host.registry.currentState = Lifecycle.State.STARTED }
             pass(100)
