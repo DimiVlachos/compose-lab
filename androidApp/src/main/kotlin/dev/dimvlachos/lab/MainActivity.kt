@@ -1,13 +1,10 @@
 package dev.dimvlachos.lab
 
-import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -15,16 +12,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val record = intent.getBooleanExtra("record", false)
-        // A clip's bars are hidden and its theme always dark, as it has always been. Otherwise the
-        // bars start out following the system's theme, and the app sets their icons to its own
-        // theme from then on.
-        val barStyle =
-            if (record) SystemBarStyle.dark(Color.TRANSPARENT)
-            else SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
-        // The auto style puts a translucent scrim behind three-button navigation; the app draws
-        // its own content under the bar and keeps it clear of the buttons itself.
-        if (!record) window.isNavigationBarContrastEnforced = false
+        // Not the activity's enableEdgeToEdge: that one sets the bars up again each time the phone
+        // turns, which puts a scrim behind three-button navigation and resets the icons' colours.
+        WindowCompat.enableEdgeToEdge(window)
         super.onCreate(savedInstanceState)
         val demoId = intent.getStringExtra("demo")
         val label = intent.getBooleanExtra("label", false)

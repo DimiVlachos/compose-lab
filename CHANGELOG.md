@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Soap drop: a back swipe from the screen's edge no longer flashes a soap ring. Touches at the edge
   drop their soap when the finger lifts.
+- Android: turning the phone no longer leaves an opaque strip behind three-button navigation, or
+  resets the colours of the system bars' icons.
 
 ## [0.8.0] - 2027-01-01
 
